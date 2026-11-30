@@ -53,6 +53,10 @@ public typealias ActionPlan = PresetAction
     @Published public private(set) var presets: [AppPreset] = []
     @Published public private(set) var overrides: [String: AppOverride] = [:]
     @Published public private(set) var error: String?
+    /// Revision of the signed defaults in use, or 0 for the defaults built into this version.
+    @Published public private(set) var defaultsRevision = 0
+    /// When this Mac first applied `defaultsRevision`. Nil for built-in defaults and older caches.
+    @Published public private(set) var defaultsUpdatedAt: Date?
     private let file: URL
     private let cacheFile: URL
     private var currentRevision = 0
@@ -87,6 +91,8 @@ public typealias ActionPlan = PresetAction
            let feed = try? verify(cache.payload, signature: cache.signature) {
             presets = feed.presets
             currentRevision = feed.revision
+            defaultsRevision = feed.revision
+            defaultsUpdatedAt = cache.appliedAt
         }
         // Cache provenance belongs to the cached file, not the most recent app launch.
     }
@@ -110,11 +116,13 @@ public typealias ActionPlan = PresetAction
                 let receivedSignature = try await signature
                 let feed = try verify(receivedPayload, signature: receivedSignature)
                 if feed.revision > currentRevision {
-                    let cache = CachedPresetFeed(payload: receivedPayload, signature: receivedSignature, build: appBuild)
+                    let cache = CachedPresetFeed(payload: receivedPayload, signature: receivedSignature, build: appBuild, appliedAt: now)
                     try FileManager.default.createDirectory(at: cacheFile.deletingLastPathComponent(), withIntermediateDirectories: true)
                     try JSONEncoder().encode(cache).write(to: cacheFile, options: .atomic)
                     presets = feed.presets
                     currentRevision = feed.revision
+                    defaultsRevision = feed.revision
+                    defaultsUpdatedAt = now
                 }
                 defaults.set(Date(), forKey: "presetsLastSuccess")
                 return

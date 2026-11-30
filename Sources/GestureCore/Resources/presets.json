@@ -71,6 +71,77 @@
     "verification": "Starter preset \u2022 physical verification pending"
   },
   {
+    "bundleIdentifier": "com.apple.SafariTechnologyPreview",
+    "name": "Safari Technology Preview",
+    "actions": {
+      "nextTab": {
+        "menuPaths": [
+          [
+            "Window",
+            "Show Next Tab"
+          ]
+        ],
+        "shortcut": "cmd+shift+]"
+      },
+      "previousTab": {
+        "menuPaths": [
+          [
+            "Window",
+            "Show Previous Tab"
+          ]
+        ],
+        "shortcut": "cmd+shift+["
+      },
+      "closeTab": {
+        "menuPaths": [
+          [
+            "File",
+            "Close Tab"
+          ]
+        ],
+        "shortcut": "cmd+w"
+      },
+      "newTab": {
+        "menuPaths": [
+          [
+            "File",
+            "New Tab"
+          ]
+        ],
+        "shortcut": "cmd+t"
+      },
+      "reopenClosedTab": {
+        "menuPaths": [
+          [
+            "History",
+            "Reopen Last Closed Tab"
+          ],
+          [
+            "File",
+            "Reopen Closed Tab"
+          ]
+        ],
+        "shortcut": "cmd+shift+t"
+      },
+      "toggleLeftSidebar": {
+        "menuPaths": [
+          [
+            "View",
+            "Show Sidebar"
+          ],
+          [
+            "View",
+            "Hide Sidebar"
+          ]
+        ],
+        "shortcut": "cmd+shift+l"
+      }
+    },
+    "rotateEnabled": true,
+    "closeEnabled": true,
+    "verification": "Starter preset \u2022 physical verification pending"
+  },
+  {
     "bundleIdentifier": "com.google.Chrome",
     "name": "Google Chrome",
     "actions": {
@@ -131,14 +202,294 @@
         ],
         "shortcut": "cmd+shift+t"
       },
-    "toggleLeftSidebar": {
-      "menuPaths": [],
-      "shortcut": "cmd+shift+l"
+      "toggleLeftSidebar": {
+        "menuPaths": [],
+        "shortcut": "cmd+shift+l"
+      },
+      "toggleRightSidebar": {
+        "menuPaths": [],
+        "shortcut": "ctrl+g"
+      }
     },
-    "toggleRightSidebar": {
-      "menuPaths": [],
-      "shortcut": "ctrl+g"
-    }
+    "rotateEnabled": true,
+    "closeEnabled": true,
+    "verification": "Starter preset \u2022 physical verification pending"
+  },
+  {
+    "bundleIdentifier": "com.google.Chrome.beta",
+    "name": "Chrome Beta",
+    "actions": {
+      "nextTab": {
+        "menuPaths": [
+          [
+            "Window",
+            "Show Next Tab"
+          ],
+          [
+            "Tab",
+            "Next Tab"
+          ]
+        ],
+        "shortcut": "ctrl+tab"
+      },
+      "previousTab": {
+        "menuPaths": [
+          [
+            "Window",
+            "Show Previous Tab"
+          ],
+          [
+            "Tab",
+            "Previous Tab"
+          ]
+        ],
+        "shortcut": "ctrl+shift+tab"
+      },
+      "closeTab": {
+        "menuPaths": [
+          [
+            "File",
+            "Close Tab"
+          ]
+        ],
+        "shortcut": "cmd+w"
+      },
+      "newTab": {
+        "menuPaths": [
+          [
+            "File",
+            "New Tab"
+          ]
+        ],
+        "shortcut": "cmd+t"
+      },
+      "reopenClosedTab": {
+        "menuPaths": [
+          [
+            "History",
+            "Reopen Last Closed Tab"
+          ],
+          [
+            "File",
+            "Reopen Closed Tab"
+          ]
+        ],
+        "shortcut": "cmd+shift+t"
+      },
+      "toggleLeftSidebar": {
+        "menuPaths": [],
+        "shortcut": "cmd+shift+l"
+      },
+      "toggleRightSidebar": {
+        "menuPaths": [],
+        "shortcut": "ctrl+g"
+      }
+    },
+    "rotateEnabled": true,
+    "closeEnabled": true,
+    "verification": "Starter preset \u2022 physical verification pending"
+  },
+  {
+    "bundleIdentifier": "com.google.Chrome.canary",
+    "name": "Chrome Canary",
+    "actions": {
+      "nextTab": {
+        "menuPaths": [
+          [
+            "Window",
+            "Show Next Tab"
+          ],
+          [
+            "Tab",
+            "Next Tab"
+          ]
+        ],
+        "shortcut": "ctrl+tab"
+      },
+      "previousTab": {
+        "menuPaths": [
+          [
+            "Window",
+            "Show Previous Tab"
+          ],
+          [
+            "Tab",
+            "Previous Tab"
+          ]
+        ],
+        "shortcut": "ctrl+shift+tab"
+      },
+      "closeTab": {
+        "menuPaths": [
+          [
+            "File",
+            "Close Tab"
+          ]
+        ],
+        "shortcut": "cmd+w"
+      },
+      "newTab": {
+        "menuPaths": [
+          [
+            "File",
+            "New Tab"
+          ]
+        ],
+        "shortcut": "cmd+t"
+      },
+      "reopenClosedTab": {
+        "menuPaths": [
+          [
+            "History",
+            "Reopen Last Closed Tab"
+          ],
+          [
+            "File",
+            "Reopen Closed Tab"
+          ]
+        ],
+        "shortcut": "cmd+shift+t"
+      },
+      "toggleLeftSidebar": {
+        "menuPaths": [],
+        "shortcut": "cmd+shift+l"
+      },
+      "toggleRightSidebar": {
+        "menuPaths": [],
+        "shortcut": "ctrl+g"
+      }
+    },
+    "rotateEnabled": true,
+    "closeEnabled": true,
+    "verification": "Starter preset \u2022 physical verification pending"
+  },
+  {
+    "bundleIdentifier": "com.vivaldi.Vivaldi",
+    "name": "Vivaldi",
+    "actions": {
+      "nextTab": {
+        "menuPaths": [
+          [
+            "Window",
+            "Show Next Tab"
+          ],
+          [
+            "Tab",
+            "Next Tab"
+          ]
+        ],
+        "shortcut": "ctrl+tab"
+      },
+      "previousTab": {
+        "menuPaths": [
+          [
+            "Window",
+            "Show Previous Tab"
+          ],
+          [
+            "Tab",
+            "Previous Tab"
+          ]
+        ],
+        "shortcut": "ctrl+shift+tab"
+      },
+      "closeTab": {
+        "menuPaths": [
+          [
+            "File",
+            "Close Tab"
+          ]
+        ],
+        "shortcut": "cmd+w"
+      },
+      "newTab": {
+        "menuPaths": [
+          [
+            "File",
+            "New Tab"
+          ]
+        ],
+        "shortcut": "cmd+t"
+      },
+      "reopenClosedTab": {
+        "menuPaths": [
+          [
+            "History",
+            "Reopen Last Closed Tab"
+          ],
+          [
+            "File",
+            "Reopen Closed Tab"
+          ]
+        ],
+        "shortcut": "cmd+shift+t"
+      }
+    },
+    "rotateEnabled": true,
+    "closeEnabled": true,
+    "verification": "Starter preset \u2022 physical verification pending"
+  },
+  {
+    "bundleIdentifier": "com.operasoftware.Opera",
+    "name": "Opera",
+    "actions": {
+      "nextTab": {
+        "menuPaths": [
+          [
+            "Window",
+            "Show Next Tab"
+          ],
+          [
+            "Tab",
+            "Next Tab"
+          ]
+        ],
+        "shortcut": "ctrl+tab"
+      },
+      "previousTab": {
+        "menuPaths": [
+          [
+            "Window",
+            "Show Previous Tab"
+          ],
+          [
+            "Tab",
+            "Previous Tab"
+          ]
+        ],
+        "shortcut": "ctrl+shift+tab"
+      },
+      "closeTab": {
+        "menuPaths": [
+          [
+            "File",
+            "Close Tab"
+          ]
+        ],
+        "shortcut": "cmd+w"
+      },
+      "newTab": {
+        "menuPaths": [
+          [
+            "File",
+            "New Tab"
+          ]
+        ],
+        "shortcut": "cmd+t"
+      },
+      "reopenClosedTab": {
+        "menuPaths": [
+          [
+            "History",
+            "Reopen Last Closed Tab"
+          ],
+          [
+            "File",
+            "Reopen Closed Tab"
+          ]
+        ],
+        "shortcut": "cmd+shift+t"
+      }
     },
     "rotateEnabled": true,
     "closeEnabled": true,
@@ -343,6 +694,138 @@
     "verification": "Starter preset \u2022 physical verification pending"
   },
   {
+    "bundleIdentifier": "org.mozilla.firefoxdeveloperedition",
+    "name": "Firefox Developer Edition",
+    "actions": {
+      "nextTab": {
+        "menuPaths": [
+          [
+            "Window",
+            "Show Next Tab"
+          ],
+          [
+            "Tab",
+            "Next Tab"
+          ]
+        ],
+        "shortcut": "ctrl+tab"
+      },
+      "previousTab": {
+        "menuPaths": [
+          [
+            "Window",
+            "Show Previous Tab"
+          ],
+          [
+            "Tab",
+            "Previous Tab"
+          ]
+        ],
+        "shortcut": "ctrl+shift+tab"
+      },
+      "closeTab": {
+        "menuPaths": [
+          [
+            "File",
+            "Close Tab"
+          ]
+        ],
+        "shortcut": "cmd+w"
+      },
+      "newTab": {
+        "menuPaths": [
+          [
+            "File",
+            "New Tab"
+          ]
+        ],
+        "shortcut": "cmd+t"
+      },
+      "reopenClosedTab": {
+        "menuPaths": [
+          [
+            "History",
+            "Reopen Last Closed Tab"
+          ],
+          [
+            "File",
+            "Reopen Closed Tab"
+          ]
+        ],
+        "shortcut": "cmd+shift+t"
+      }
+    },
+    "rotateEnabled": true,
+    "closeEnabled": true,
+    "verification": "Starter preset \u2022 physical verification pending"
+  },
+  {
+    "bundleIdentifier": "app.zen-browser.zen",
+    "name": "Zen",
+    "actions": {
+      "nextTab": {
+        "menuPaths": [
+          [
+            "Window",
+            "Show Next Tab"
+          ],
+          [
+            "Tab",
+            "Next Tab"
+          ]
+        ],
+        "shortcut": "ctrl+tab"
+      },
+      "previousTab": {
+        "menuPaths": [
+          [
+            "Window",
+            "Show Previous Tab"
+          ],
+          [
+            "Tab",
+            "Previous Tab"
+          ]
+        ],
+        "shortcut": "ctrl+shift+tab"
+      },
+      "closeTab": {
+        "menuPaths": [
+          [
+            "File",
+            "Close Tab"
+          ]
+        ],
+        "shortcut": "cmd+w"
+      },
+      "newTab": {
+        "menuPaths": [
+          [
+            "File",
+            "New Tab"
+          ]
+        ],
+        "shortcut": "cmd+t"
+      },
+      "reopenClosedTab": {
+        "menuPaths": [
+          [
+            "History",
+            "Reopen Last Closed Tab"
+          ],
+          [
+            "File",
+            "Reopen Closed Tab"
+          ]
+        ],
+        "shortcut": "cmd+shift+t"
+      }
+    },
+    "rotateEnabled": true,
+    "closeEnabled": true,
+    "verification": "Starter preset \u2022 physical verification pending"
+  },
+  {
     "bundleIdentifier": "company.thebrowser.Browser",
     "name": "Arc",
     "actions": {
@@ -389,6 +872,10 @@
           ]
         ],
         "shortcut": null
+      },
+      "toggleLeftSidebar": {
+        "menuPaths": [],
+        "shortcut": "cmd+s"
       }
     },
     "rotateEnabled": true,
@@ -580,7 +1067,7 @@
   },
   {
     "bundleIdentifier": "com.todesktop.230313mzl4w4u92",
-    "name": "Cursor",
+    "name": "Grok Build",
     "actions": {
       "nextTab": {
         "menuPaths": [
@@ -809,7 +1296,7 @@
             "Next Tab"
           ]
         ],
-        "shortcut": null
+        "shortcut": "cmd+alt+right"
       },
       "previousTab": {
         "menuPaths": [
@@ -822,7 +1309,7 @@
             "Previous Tab"
           ]
         ],
-        "shortcut": null
+        "shortcut": "cmd+alt+left"
       },
       "closeTab": {
         "menuPaths": [
@@ -831,16 +1318,44 @@
             "Close Tab"
           ]
         ],
-        "shortcut": null
+        "shortcut": "cmd+w"
       },
       "newTab": {
-        "menuPaths": [
-          [
-            "File",
-            "New Tab"
-          ]
-        ],
-        "shortcut": null
+        "menuPaths": [],
+        "shortcut": "cmd+p"
+      },
+      "toggleLeftSidebar": {
+        "menuPaths": [],
+        "shortcut": "cmd+b"
+      },
+      "toggleRightSidebar": {
+        "menuPaths": [],
+        "shortcut": "cmd+r"
+      }
+    },
+    "rotateEnabled": true,
+    "closeEnabled": true,
+    "verification": "Starter preset \u2022 physical verification pending"
+  },
+  {
+    "bundleIdentifier": "com.sublimetext.4",
+    "name": "Sublime Text",
+    "actions": {
+      "nextTab": {
+        "menuPaths": [],
+        "shortcut": "cmd+alt+right"
+      },
+      "previousTab": {
+        "menuPaths": [],
+        "shortcut": "cmd+alt+left"
+      },
+      "closeTab": {
+        "menuPaths": [],
+        "shortcut": "cmd+w"
+      },
+      "newTab": {
+        "menuPaths": [],
+        "shortcut": "cmd+p"
       }
     },
     "rotateEnabled": true,
@@ -894,10 +1409,35 @@
           ]
         ],
         "shortcut": null
+      },
+      "toggleLeftSidebar": {
+        "menuPaths": [],
+        "shortcut": "cmd+\\"
+      },
+      "toggleRightSidebar": {
+        "menuPaths": [],
+        "shortcut": "cmd+j"
       }
     },
     "rotateEnabled": true,
     "closeEnabled": true,
+    "verification": "Starter preset \u2022 physical verification pending"
+  },
+  {
+    "bundleIdentifier": "com.dabbledev.Notico",
+    "name": "Notico",
+    "actions": {
+      "toggleLeftSidebar": {
+        "menuPaths": [],
+        "shortcut": "cmd+\\"
+      },
+      "toggleRightSidebar": {
+        "menuPaths": [],
+        "shortcut": "cmd+j"
+      }
+    },
+    "rotateEnabled": false,
+    "closeEnabled": false,
     "verification": "Starter preset \u2022 physical verification pending"
   },
   {
@@ -973,9 +1513,25 @@
           ]
         ],
         "shortcut": null
+      },
+      "toggleRightSidebar": {
+        "menuPaths": [],
+        "shortcut": "cmd+."
+      },
+      "nextTab": {
+        "menuPaths": [],
+        "shortcut": "cmd+shift+]"
+      },
+      "previousTab": {
+        "menuPaths": [],
+        "shortcut": "cmd+shift+["
+      },
+      "newTab": {
+        "menuPaths": [],
+        "shortcut": "cmd+n"
       }
     },
-    "rotateEnabled": false,
+    "rotateEnabled": true,
     "closeEnabled": false,
     "verification": "Starter preset \u2022 physical verification pending"
   },
@@ -990,9 +1546,55 @@
       "toggleRightSidebar": {
         "menuPaths": [],
         "shortcut": "cmd+alt+b"
+      },
+      "nextTab": {
+        "menuPaths": [
+          [
+            "View",
+            "Next Sidebar Item"
+          ],
+          [
+            "Window",
+            "Next Sidebar Item"
+          ],
+          [
+            "Go",
+            "Next Sidebar Item"
+          ],
+          [
+            "Chat",
+            "Next Sidebar Item"
+          ]
+        ],
+        "shortcut": "alt+cmd+]"
+      },
+      "previousTab": {
+        "menuPaths": [
+          [
+            "View",
+            "Previous Sidebar Item"
+          ],
+          [
+            "Window",
+            "Previous Sidebar Item"
+          ],
+          [
+            "Go",
+            "Previous Sidebar Item"
+          ],
+          [
+            "Chat",
+            "Previous Sidebar Item"
+          ]
+        ],
+        "shortcut": "alt+cmd+["
+      },
+      "newTab": {
+        "menuPaths": [],
+        "shortcut": "cmd+n"
       }
     },
-    "rotateEnabled": false,
+    "rotateEnabled": true,
     "closeEnabled": false,
     "verification": "Starter preset \u2022 physical verification pending"
   },
@@ -1215,6 +1817,14 @@
           ]
         ],
         "shortcut": null
+      },
+      "toggleLeftSidebar": {
+        "menuPaths": [],
+        "shortcut": "alt+cmd+1"
+      },
+      "toggleRightSidebar": {
+        "menuPaths": [],
+        "shortcut": "alt+cmd+2"
       }
     },
     "rotateEnabled": false,
@@ -1362,7 +1972,7 @@
   },
   {
     "bundleIdentifier": "com.openai.codex",
-    "name": "ChatGPT",
+    "name": "Codex",
     "actions": {
       "toggleLeftSidebar": {
         "menuPaths": [],
@@ -1501,6 +2111,256 @@
           ]
         ],
         "shortcut": "ctrl+cmd+s"
+      }
+    },
+    "rotateEnabled": true,
+    "closeEnabled": false,
+    "verification": "Starter preset \u2022 physical verification pending"
+  },
+  {
+    "bundleIdentifier": "com.tinyspeck.slackmacgap",
+    "name": "Slack",
+    "actions": {
+      "toggleLeftSidebar": {
+        "menuPaths": [],
+        "shortcut": "cmd+shift+d"
+      }
+    },
+    "rotateEnabled": false,
+    "closeEnabled": false,
+    "verification": "Starter preset \u2022 physical verification pending"
+  },
+  {
+    "bundleIdentifier": "com.apple.iWork.Pages",
+    "name": "Pages",
+    "actions": {
+      "nextTab": {
+        "menuPaths": [
+          [
+            "Window",
+            "Show Next Tab"
+          ]
+        ],
+        "shortcut": null
+      },
+      "previousTab": {
+        "menuPaths": [
+          [
+            "Window",
+            "Show Previous Tab"
+          ]
+        ],
+        "shortcut": null
+      },
+      "toggleRightSidebar": {
+        "menuPaths": [],
+        "shortcut": "alt+cmd+i"
+      }
+    },
+    "rotateEnabled": true,
+    "closeEnabled": false,
+    "verification": "Starter preset \u2022 physical verification pending"
+  },
+  {
+    "bundleIdentifier": "com.apple.iWork.Numbers",
+    "name": "Numbers",
+    "actions": {
+      "nextTab": {
+        "menuPaths": [
+          [
+            "Window",
+            "Show Next Tab"
+          ]
+        ],
+        "shortcut": null
+      },
+      "previousTab": {
+        "menuPaths": [
+          [
+            "Window",
+            "Show Previous Tab"
+          ]
+        ],
+        "shortcut": null
+      },
+      "toggleRightSidebar": {
+        "menuPaths": [],
+        "shortcut": "alt+cmd+i"
+      }
+    },
+    "rotateEnabled": true,
+    "closeEnabled": false,
+    "verification": "Starter preset \u2022 physical verification pending"
+  },
+  {
+    "bundleIdentifier": "com.apple.iWork.Keynote",
+    "name": "Keynote",
+    "actions": {
+      "nextTab": {
+        "menuPaths": [
+          [
+            "Window",
+            "Show Next Tab"
+          ]
+        ],
+        "shortcut": null
+      },
+      "previousTab": {
+        "menuPaths": [
+          [
+            "Window",
+            "Show Previous Tab"
+          ]
+        ],
+        "shortcut": null
+      },
+      "toggleRightSidebar": {
+        "menuPaths": [],
+        "shortcut": "alt+cmd+i"
+      }
+    },
+    "rotateEnabled": true,
+    "closeEnabled": false,
+    "verification": "Starter preset \u2022 physical verification pending"
+  },
+  {
+    "bundleIdentifier": "com.apple.Music",
+    "name": "Music",
+    "actions": {
+      "toggleLeftSidebar": {
+        "menuPaths": [
+          [
+            "View",
+            "Show Sidebar"
+          ],
+          [
+            "View",
+            "Hide Sidebar"
+          ]
+        ],
+        "shortcut": null
+      }
+    },
+    "rotateEnabled": false,
+    "closeEnabled": false,
+    "verification": "Starter preset \u2022 physical verification pending"
+  },
+  {
+    "bundleIdentifier": "com.apple.podcasts",
+    "name": "Podcasts",
+    "actions": {
+      "toggleLeftSidebar": {
+        "menuPaths": [
+          [
+            "View",
+            "Show Sidebar"
+          ],
+          [
+            "View",
+            "Hide Sidebar"
+          ]
+        ],
+        "shortcut": null
+      }
+    },
+    "rotateEnabled": false,
+    "closeEnabled": false,
+    "verification": "Starter preset \u2022 physical verification pending"
+  },
+  {
+    "bundleIdentifier": "com.apple.MobileSMS",
+    "name": "Messages",
+    "actions": {
+      "toggleLeftSidebar": {
+        "menuPaths": [
+          [
+            "View",
+            "Show Sidebar"
+          ],
+          [
+            "View",
+            "Hide Sidebar"
+          ]
+        ],
+        "shortcut": null
+      }
+    },
+    "rotateEnabled": false,
+    "closeEnabled": false,
+    "verification": "Starter preset \u2022 physical verification pending"
+  },
+  {
+    "bundleIdentifier": "com.apple.iBooksX",
+    "name": "Books",
+    "actions": {
+      "toggleLeftSidebar": {
+        "menuPaths": [
+          [
+            "View",
+            "Show Sidebar"
+          ],
+          [
+            "View",
+            "Hide Sidebar"
+          ]
+        ],
+        "shortcut": null
+      }
+    },
+    "rotateEnabled": false,
+    "closeEnabled": false,
+    "verification": "Starter preset \u2022 physical verification pending"
+  },
+  {
+    "bundleIdentifier": "com.apple.freeform",
+    "name": "Freeform",
+    "actions": {
+      "toggleLeftSidebar": {
+        "menuPaths": [
+          [
+            "View",
+            "Show Sidebar"
+          ],
+          [
+            "View",
+            "Hide Sidebar"
+          ]
+        ],
+        "shortcut": null
+      }
+    },
+    "rotateEnabled": false,
+    "closeEnabled": false,
+    "verification": "Starter preset \u2022 physical verification pending"
+  },
+  {
+    "bundleIdentifier": "com.spotify.client",
+    "name": "Spotify",
+    "actions": {
+      "toggleLeftSidebar": {
+        "menuPaths": [],
+        "shortcut": "alt+shift+l"
+      },
+      "toggleRightSidebar": {
+        "menuPaths": [],
+        "shortcut": "alt+shift+r"
+      }
+    },
+    "rotateEnabled": false,
+    "closeEnabled": false,
+    "verification": "Starter preset \u2022 physical verification pending"
+  },
+  {
+    "bundleIdentifier": "com.microsoft.Excel",
+    "name": "Microsoft Excel",
+    "actions": {
+      "nextTab": {
+        "menuPaths": [],
+        "shortcut": "alt+right"
+      },
+      "previousTab": {
+        "menuPaths": [],
+        "shortcut": "alt+left"
       }
     },
     "rotateEnabled": true,

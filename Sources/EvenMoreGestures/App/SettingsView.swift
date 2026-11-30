@@ -292,7 +292,7 @@ struct SettingsView: View {
                 ContentUnavailableView("No apps found",systemImage:"magnifyingglass",description:Text("Try a different search or filter."))
                     .frame(maxWidth:.infinity,minHeight:240)
             }
-            Text("Terminal close gestures and rotation in image apps are off by default. Default actions follow app menus when available.").font(.caption).foregroundStyle(.secondary)
+            Text("Some gestures start off where they could get in the way, like pinch to close in Terminal or twist in photo apps.").font(.caption).foregroundStyle(.secondary)
         }
     }
     private var filteredApps: [InstalledApp] {
@@ -372,19 +372,20 @@ struct SettingsView: View {
                 HStack { Label("Accessibility",systemImage: model.permission ? "checkmark.circle.fill" : "exclamationmark.circle").foregroundStyle(model.permission ? .green : .orange); Spacer(); Button(model.permission ? "System Settings…" : "Allow…") { model.requestPermission() } }
                 Divider()
                 HStack { Text(model.input.status).foregroundStyle(.secondary); Spacer(); Button("Reconnect") { model.input.start() } }
-                Text("If a connected trackpad is silent on your macOS version, check Input Monitoring, then reconnect.").font(.caption).foregroundStyle(.secondary)
+                Text("If gestures stop responding, check Input Monitoring, then click Reconnect.").font(.caption).foregroundStyle(.secondary)
                 Button("Input Monitoring settings…") { model.openInputMonitoring() }.buttonStyle(.link)
             }.font(.system(size:12)).padding(16).card()
             sectionLabel("COMPATIBILITY")
             if model.conflicts.isEmpty { banner("No other gesture utilities detected.",icon:"checkmark.shield",color:.green) }
             ForEach(model.conflicts,id:\.self) { banner($0,icon:"exclamationmark.triangle",color:.orange) }
-            Text("Four-finger swipes also belong to macOS. Sidebar changes are reverted when a Spaces change is detected within 0.6 seconds; this needs validation on your Mac.").font(.caption).foregroundStyle(.secondary)
+            Text("In full-screen apps or when switching Spaces, some gestures may not work as expected.").font(.caption).foregroundStyle(.secondary)
             sectionLabel("UPDATES & ABOUT")
             VStack(alignment:.leading,spacing:9) {
                 Text("Even More Gestures \(Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "")").fontWeight(.medium)
                 Link("paularterburn.com/even-more-gestures", destination: URL(string: "https://paularterburn.com/even-more-gestures/")!)
                     .font(.system(size:12))
                 Text("App updates download securely in the background. Gesture defaults refresh daily so supported apps can stay current. Your custom shortcuts always take priority.").foregroundStyle(.secondary)
+                DefaultsRevisionLine(store: model.store)
                 HStack(spacing:10) {
                     Button("Show setup again") { model.showOnboarding = true }
                     Button("Check for Updates…") { model.checkForUpdates() }
@@ -400,6 +401,20 @@ struct SettingsView: View {
     }
     private func sectionLabel(_ text: String) -> some View { Text(text).font(.system(size:10,weight:.semibold)).tracking(1).foregroundStyle(.secondary) }
     private func banner(_ text: String,icon: String,color: Color) -> some View { HStack(spacing:10) { Image(systemName:icon).foregroundStyle(color); Text(text).font(.system(size:12)); Spacer(minLength:0) }.padding(14).frame(maxWidth:.infinity,alignment:.leading).background(color.opacity(0.07),in:RoundedRectangle(cornerRadius:10)) }
+}
+/// "Gesture defaults: revision 4, updated Nov 30" under Updates & About.
+private struct DefaultsRevisionLine: View {
+    @ObservedObject var store: PresetStore
+    var body: some View {
+        Text(text).font(.caption).foregroundStyle(.tertiary)
+    }
+    private var text: String {
+        guard store.defaultsRevision > 0 else { return "Gesture defaults: included with this version" }
+        guard let date = store.defaultsUpdatedAt else { return "Gesture defaults: revision \(store.defaultsRevision)" }
+        let sameYear = Calendar.current.isDate(date, equalTo: Date(), toGranularity: .year)
+        let day = date.formatted(sameYear ? .dateTime.month(.abbreviated).day() : .dateTime.month(.abbreviated).day().year())
+        return "Gesture defaults: revision \(store.defaultsRevision), updated \(day)"
+    }
 }
 private extension View {
     func card() -> some View { background(Color(nsColor:.controlBackgroundColor),in:RoundedRectangle(cornerRadius:10)).overlay(RoundedRectangle(cornerRadius:10).stroke(.secondary.opacity(0.12),lineWidth:0.5)) }

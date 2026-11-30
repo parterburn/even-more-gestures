@@ -13,6 +13,8 @@ struct CachedPresetFeed: Codable {
     let signature: Data
     // Legacy caches have no build and are refreshed rather than replacing new bundled defaults.
     let build: Int?
+    // When this revision was first applied. Older caches have none.
+    var appliedAt: Date? = nil
 }
 
 public enum PresetFeedVerifier {

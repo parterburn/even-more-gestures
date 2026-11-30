@@ -6,7 +6,7 @@ final class PresetTests: XCTestCase {
     @MainActor func testSafeDefaultsAndExplicitOverrides() throws {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString).appendingPathComponent("overrides.json")
         let store = PresetStore(file:file)
-        XCTAssertEqual(store.presets.count,30)
+        XCTAssertEqual(store.presets.count,50)
         XCTAssertNil(store.error)
         for id in ["com.apple.Terminal","com.googlecode.iterm2","com.mitchellh.ghostty","dev.warp.Warp-Stable"] { XCTAssertNil(store.plan(action:.closeTab,bundleIdentifier:id)) }
         for id in ["com.apple.Preview","com.apple.Photos","com.apple.Maps"] { XCTAssertNil(store.plan(action:.nextTab,bundleIdentifier:id)) }
@@ -68,6 +68,56 @@ final class PresetTests: XCTestCase {
             XCTAssertNil(store.plan(action:.closeTab,bundleIdentifier:id), id)
         }
         XCTAssertNotNil(store.plan(action:.nextTab,bundleIdentifier:"com.apple.mail"))
+        XCTAssertEqual(store.plan(action:.toggleLeftSidebar,bundleIdentifier:"com.apple.Preview")?.shortcut,"alt+cmd+1")
+        XCTAssertEqual(store.plan(action:.toggleRightSidebar,bundleIdentifier:"com.apple.Preview")?.shortcut,"alt+cmd+2")
+        XCTAssertEqual(store.plan(action:.toggleRightSidebar,bundleIdentifier:"com.anthropic.claudefordesktop")?.shortcut,"cmd+.")
+        XCTAssertTrue(store.plan(action:.toggleLeftSidebar,bundleIdentifier:"com.anthropic.claudefordesktop")?.menuPaths.contains(["View","Toggle Sidebar"]) == true)
+        XCTAssertNotNil(KeyShortcut.parse("cmd+."))
+        let chatgpt = "com.openai.chat"
+        XCTAssertTrue(store.plan(action:.nextTab,bundleIdentifier:chatgpt)?.menuPaths.contains(["View","Next Sidebar Item"]) == true)
+        XCTAssertEqual(store.plan(action:.nextTab,bundleIdentifier:chatgpt)?.shortcut,"alt+cmd+]")
+        XCTAssertEqual(store.plan(action:.previousTab,bundleIdentifier:chatgpt)?.shortcut,"alt+cmd+[")
+        XCTAssertNil(store.plan(action:.closeTab,bundleIdentifier:chatgpt))
+        XCTAssertEqual(store.plan(action:.newTab,bundleIdentifier:chatgpt)?.shortcut,"cmd+n")
+        XCTAssertNil(store.plan(action:.nextTab,bundleIdentifier:"com.openai.codex"))
+        XCTAssertEqual(store.plan(action:.nextTab,bundleIdentifier:"com.microsoft.Excel")?.shortcut,"alt+right")
+        XCTAssertEqual(store.plan(action:.previousTab,bundleIdentifier:"com.microsoft.Excel")?.shortcut,"alt+left")
+        XCTAssertNil(store.plan(action:.closeTab,bundleIdentifier:"com.microsoft.Excel"))
+        XCTAssertNotNil(KeyShortcut.parse("alt+right"))
+        let claude = "com.anthropic.claudefordesktop"
+        XCTAssertEqual(store.plan(action:.nextTab,bundleIdentifier:claude)?.shortcut,"cmd+shift+]")
+        XCTAssertEqual(store.plan(action:.previousTab,bundleIdentifier:claude)?.shortcut,"cmd+shift+[")
+        XCTAssertNil(store.plan(action:.closeTab,bundleIdentifier:claude))
+        XCTAssertEqual(store.plan(action:.newTab,bundleIdentifier:claude)?.shortcut,"cmd+n")
+        XCTAssertEqual(store.preset(for:"com.openai.codex")?.name,"Codex")
+        XCTAssertEqual(store.plan(action:.toggleLeftSidebar,bundleIdentifier:"company.thebrowser.Browser")?.shortcut,"cmd+s")
+        XCTAssertEqual(store.plan(action:.toggleLeftSidebar,bundleIdentifier:"notion.id")?.shortcut,"cmd+\\")
+        XCTAssertNotNil(KeyShortcut.parse("cmd+\\"))
+        // Notico wraps Notion's web editor, so Notion's sidebar key works; it has no tabs.
+        XCTAssertEqual(store.plan(action:.toggleLeftSidebar,bundleIdentifier:"com.dabbledev.Notico")?.shortcut,"cmd+\\")
+        XCTAssertNil(store.plan(action:.nextTab,bundleIdentifier:"com.dabbledev.Notico"))
+        for id in ["notion.id","com.dabbledev.Notico"] { XCTAssertEqual(store.plan(action:.toggleRightSidebar,bundleIdentifier:id)?.shortcut,"cmd+j",id) }
+        XCTAssertNil(store.plan(action:.closeTab,bundleIdentifier:"com.dabbledev.Notico"))
+        XCTAssertEqual(store.plan(action:.toggleRightSidebar,bundleIdentifier:"dev.zed.Zed")?.shortcut,"cmd+r")
+        XCTAssertEqual(store.plan(action:.newTab,bundleIdentifier:"dev.zed.Zed")?.shortcut,"cmd+p")
+        XCTAssertEqual(store.plan(action:.toggleLeftSidebar,bundleIdentifier:"com.tinyspeck.slackmacgap")?.shortcut,"cmd+shift+d")
+        XCTAssertEqual(store.plan(action:.toggleLeftSidebar,bundleIdentifier:"com.spotify.client")?.shortcut,"alt+shift+l")
+        XCTAssertEqual(store.plan(action:.toggleRightSidebar,bundleIdentifier:"com.spotify.client")?.shortcut,"alt+shift+r")
+        XCTAssertNotNil(KeyShortcut.parse("alt+shift+l"))
+        XCTAssertNil(store.plan(action:.nextTab,bundleIdentifier:"com.tinyspeck.slackmacgap"))
+        XCTAssertEqual(store.plan(action:.nextTab,bundleIdentifier:"com.sublimetext.4")?.shortcut,"cmd+alt+right")
+        for id in ["com.google.Chrome.beta","com.google.Chrome.canary","com.vivaldi.Vivaldi","com.operasoftware.Opera","org.mozilla.firefoxdeveloperedition","app.zen-browser.zen","com.apple.SafariTechnologyPreview"] {
+            XCTAssertEqual(store.plan(action:.closeTab,bundleIdentifier:id)?.shortcut,"cmd+w",id)
+        }
+        for id in ["com.apple.iWork.Pages","com.apple.iWork.Numbers","com.apple.iWork.Keynote"] {
+            XCTAssertEqual(store.plan(action:.toggleRightSidebar,bundleIdentifier:id)?.shortcut,"alt+cmd+i",id)
+            XCTAssertNotNil(store.plan(action:.nextTab,bundleIdentifier:id),id)
+            XCTAssertNil(store.plan(action:.closeTab,bundleIdentifier:id),id)
+        }
+        for id in ["com.apple.Music","com.apple.podcasts","com.apple.MobileSMS","com.apple.iBooksX","com.apple.freeform"] {
+            XCTAssertTrue(store.plan(action:.toggleLeftSidebar,bundleIdentifier:id)?.menuPaths.contains(["View","Show Sidebar"]) == true,id)
+            XCTAssertNil(store.plan(action:.toggleLeftSidebar,bundleIdentifier:id)?.shortcut,id)
+        }
     }
     @MainActor func testEnablingRemovedAppRestoresItsPreservedSettings() {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
