@@ -1420,6 +1420,19 @@
     "verification": "Starter preset \u2022 physical verification pending"
   },
   {
+    "bundleIdentifier": "com.dabbledev.Notico",
+    "name": "Notico",
+    "actions": {
+      "toggleLeftSidebar": {
+        "menuPaths": [],
+        "shortcut": "cmd+\\"
+      }
+    },
+    "rotateEnabled": false,
+    "closeEnabled": false,
+    "verification": "Starter preset \u2022 physical verification pending"
+  },
+  {
     "bundleIdentifier": "md.obsidian",
     "name": "Obsidian",
     "actions": {

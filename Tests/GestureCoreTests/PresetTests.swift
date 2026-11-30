@@ -6,7 +6,7 @@ final class PresetTests: XCTestCase {
     @MainActor func testSafeDefaultsAndExplicitOverrides() throws {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString).appendingPathComponent("overrides.json")
         let store = PresetStore(file:file)
-        XCTAssertEqual(store.presets.count,48)
+        XCTAssertEqual(store.presets.count,49)
         XCTAssertNil(store.error)
         for id in ["com.apple.Terminal","com.googlecode.iterm2","com.mitchellh.ghostty","dev.warp.Warp-Stable"] { XCTAssertNil(store.plan(action:.closeTab,bundleIdentifier:id)) }
         for id in ["com.apple.Preview","com.apple.Photos","com.apple.Maps"] { XCTAssertNil(store.plan(action:.nextTab,bundleIdentifier:id)) }
@@ -77,6 +77,10 @@ final class PresetTests: XCTestCase {
         XCTAssertEqual(store.plan(action:.toggleLeftSidebar,bundleIdentifier:"company.thebrowser.Browser")?.shortcut,"cmd+s")
         XCTAssertEqual(store.plan(action:.toggleLeftSidebar,bundleIdentifier:"notion.id")?.shortcut,"cmd+\\")
         XCTAssertNotNil(KeyShortcut.parse("cmd+\\"))
+        // Notico wraps Notion's web editor, so Notion's sidebar key works; it has no tabs.
+        XCTAssertEqual(store.plan(action:.toggleLeftSidebar,bundleIdentifier:"com.dabbledev.Notico")?.shortcut,"cmd+\\")
+        XCTAssertNil(store.plan(action:.nextTab,bundleIdentifier:"com.dabbledev.Notico"))
+        XCTAssertNil(store.plan(action:.closeTab,bundleIdentifier:"com.dabbledev.Notico"))
         XCTAssertEqual(store.plan(action:.toggleRightSidebar,bundleIdentifier:"dev.zed.Zed")?.shortcut,"cmd+r")
         XCTAssertEqual(store.plan(action:.newTab,bundleIdentifier:"dev.zed.Zed")?.shortcut,"cmd+p")
         XCTAssertEqual(store.plan(action:.toggleLeftSidebar,bundleIdentifier:"com.tinyspeck.slackmacgap")?.shortcut,"cmd+shift+d")
