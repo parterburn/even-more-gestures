@@ -1550,10 +1550,60 @@
       "toggleRightSidebar": {
         "menuPaths": [],
         "shortcut": "cmd+alt+b"
+      },
+      "nextTab": {
+        "menuPaths": [
+          [
+            "View",
+            "Next Sidebar Item"
+          ],
+          [
+            "Window",
+            "Next Sidebar Item"
+          ],
+          [
+            "Go",
+            "Next Sidebar Item"
+          ],
+          [
+            "Chat",
+            "Next Sidebar Item"
+          ]
+        ],
+        "shortcut": "alt+cmd+]"
+      },
+      "previousTab": {
+        "menuPaths": [
+          [
+            "View",
+            "Previous Sidebar Item"
+          ],
+          [
+            "Window",
+            "Previous Sidebar Item"
+          ],
+          [
+            "Go",
+            "Previous Sidebar Item"
+          ],
+          [
+            "Chat",
+            "Previous Sidebar Item"
+          ]
+        ],
+        "shortcut": "alt+cmd+["
+      },
+      "closeTab": {
+        "menuPaths": [],
+        "shortcut": "cmd+w"
+      },
+      "newTab": {
+        "menuPaths": [],
+        "shortcut": "cmd+n"
       }
     },
-    "rotateEnabled": false,
-    "closeEnabled": false,
+    "rotateEnabled": true,
+    "closeEnabled": true,
     "verification": "Starter preset \u2022 physical verification pending"
   },
   {

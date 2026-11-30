@@ -73,6 +73,13 @@ final class PresetTests: XCTestCase {
         XCTAssertEqual(store.plan(action:.toggleRightSidebar,bundleIdentifier:"com.anthropic.claudefordesktop")?.shortcut,"cmd+.")
         XCTAssertTrue(store.plan(action:.toggleLeftSidebar,bundleIdentifier:"com.anthropic.claudefordesktop")?.menuPaths.contains(["View","Toggle Sidebar"]) == true)
         XCTAssertNotNil(KeyShortcut.parse("cmd+."))
+        let chatgpt = "com.openai.chat"
+        XCTAssertTrue(store.plan(action:.nextTab,bundleIdentifier:chatgpt)?.menuPaths.contains(["View","Next Sidebar Item"]) == true)
+        XCTAssertEqual(store.plan(action:.nextTab,bundleIdentifier:chatgpt)?.shortcut,"alt+cmd+]")
+        XCTAssertEqual(store.plan(action:.previousTab,bundleIdentifier:chatgpt)?.shortcut,"alt+cmd+[")
+        XCTAssertEqual(store.plan(action:.closeTab,bundleIdentifier:chatgpt)?.shortcut,"cmd+w")
+        XCTAssertEqual(store.plan(action:.newTab,bundleIdentifier:chatgpt)?.shortcut,"cmd+n")
+        XCTAssertNil(store.plan(action:.nextTab,bundleIdentifier:"com.openai.codex"))
         let claude = "com.anthropic.claudefordesktop"
         XCTAssertEqual(store.plan(action:.nextTab,bundleIdentifier:claude)?.shortcut,"cmd+shift+]")
         XCTAssertEqual(store.plan(action:.previousTab,bundleIdentifier:claude)?.shortcut,"cmd+shift+[")
