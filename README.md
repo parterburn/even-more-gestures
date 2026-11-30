@@ -6,7 +6,7 @@ Useful trackpad actions for the Mac apps you already use — already set up for 
 
 > Download the notarized installer, drag the app to Applications, then open it and allow Accessibility access when macOS asks.
 
-![Even More Gestures showing ready-to-use gesture defaults](docs/images/gestures.png)
+![Twist to switch tabs, pinch to close, swipe four fingers for a sidebar](Assets/Readme/demo.gif)
 
 Even More Gestures is a small menu-bar app that gives your trackpad a few helpful jobs. Rotate to move between tabs, pinch to close one, spread to open or bring one back, swipe with four fingers to show a sidebar, and click or tap with three fingers to middle-click. It stays out of the Dock and gets out of your way.
 
@@ -16,6 +16,8 @@ Even More Gestures is a small menu-bar app that gives your trackpad a few helpfu
 | Two- or three-finger pinch / spread | Close, open, or undo a tab |
 | Four-finger swipe | Toggle a left or right sidebar |
 | Three-finger click or tap | Middle-click a link to open it in a new tab, or close a browser tab |
+
+![Even More Gestures showing ready-to-use gesture defaults](docs/images/gestures.png)
 
 ## Ready before you change a thing
 
