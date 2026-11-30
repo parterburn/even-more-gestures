@@ -1526,17 +1526,13 @@
         "menuPaths": [],
         "shortcut": "cmd+shift+["
       },
-      "closeTab": {
-        "menuPaths": [],
-        "shortcut": "cmd+w"
-      },
       "newTab": {
         "menuPaths": [],
         "shortcut": "cmd+n"
       }
     },
     "rotateEnabled": true,
-    "closeEnabled": true,
+    "closeEnabled": false,
     "verification": "Starter preset \u2022 physical verification pending"
   },
   {
@@ -1593,17 +1589,13 @@
         ],
         "shortcut": "alt+cmd+["
       },
-      "closeTab": {
-        "menuPaths": [],
-        "shortcut": "cmd+w"
-      },
       "newTab": {
         "menuPaths": [],
         "shortcut": "cmd+n"
       }
     },
     "rotateEnabled": true,
-    "closeEnabled": true,
+    "closeEnabled": false,
     "verification": "Starter preset \u2022 physical verification pending"
   },
   {
