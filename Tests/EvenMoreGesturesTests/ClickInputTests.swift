@@ -19,8 +19,10 @@ final class ClickInputTests: XCTestCase {
         controller.shouldHandle = { false }
         var posted: [CGEvent] = []
         controller.postEvent = { posted.append($0) }
-        XCTAssertNotNil(controller.handle(type: .leftMouseDown, event: event(.leftMouseDown)))
-        XCTAssertNotNil(controller.handle(type: .leftMouseUp, event: event(.leftMouseUp)))
+        // Pass-through returns the event unretained, so keep it alive past the assertion.
+        let down = event(.leftMouseDown), up = event(.leftMouseUp)
+        XCTAssertNotNil(controller.handle(type: .leftMouseDown, event: down))
+        XCTAssertNotNil(controller.handle(type: .leftMouseUp, event: up))
         XCTAssertFalse(controller.perform(action: .middleClick))
         XCTAssertTrue(posted.isEmpty)
     }
@@ -92,7 +94,8 @@ final class ClickInputTests: XCTestCase {
             }
         }
         frame(points, time: 0)
-        XCTAssertNotNil(controller.handle(type: .leftMouseDown, event: event(.leftMouseDown)))
+        let down = event(.leftMouseDown)
+        XCTAssertNotNil(controller.handle(type: .leftMouseDown, event: down))
         frame([], time: 0.1)
         XCTAssertEqual(taps, 0)
         frame(points, time: 1)
