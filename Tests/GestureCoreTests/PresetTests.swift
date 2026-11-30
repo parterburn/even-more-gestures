@@ -6,7 +6,7 @@ final class PresetTests: XCTestCase {
     @MainActor func testSafeDefaultsAndExplicitOverrides() throws {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString).appendingPathComponent("overrides.json")
         let store = PresetStore(file:file)
-        XCTAssertEqual(store.presets.count,30)
+        XCTAssertEqual(store.presets.count,47)
         XCTAssertNil(store.error)
         for id in ["com.apple.Terminal","com.googlecode.iterm2","com.mitchellh.ghostty","dev.warp.Warp-Stable"] { XCTAssertNil(store.plan(action:.closeTab,bundleIdentifier:id)) }
         for id in ["com.apple.Preview","com.apple.Photos","com.apple.Maps"] { XCTAssertNil(store.plan(action:.nextTab,bundleIdentifier:id)) }
@@ -73,6 +73,27 @@ final class PresetTests: XCTestCase {
         XCTAssertEqual(store.plan(action:.toggleRightSidebar,bundleIdentifier:"com.anthropic.claudefordesktop")?.shortcut,"cmd+.")
         XCTAssertTrue(store.plan(action:.toggleLeftSidebar,bundleIdentifier:"com.anthropic.claudefordesktop")?.menuPaths.contains(["View","Toggle Sidebar"]) == true)
         XCTAssertNotNil(KeyShortcut.parse("cmd+."))
+        XCTAssertEqual(store.preset(for:"com.openai.codex")?.name,"Codex")
+        XCTAssertEqual(store.plan(action:.toggleLeftSidebar,bundleIdentifier:"company.thebrowser.Browser")?.shortcut,"cmd+s")
+        XCTAssertEqual(store.plan(action:.toggleLeftSidebar,bundleIdentifier:"notion.id")?.shortcut,"cmd+\\")
+        XCTAssertNotNil(KeyShortcut.parse("cmd+\\"))
+        XCTAssertEqual(store.plan(action:.toggleRightSidebar,bundleIdentifier:"dev.zed.Zed")?.shortcut,"cmd+r")
+        XCTAssertEqual(store.plan(action:.newTab,bundleIdentifier:"dev.zed.Zed")?.shortcut,"cmd+p")
+        XCTAssertEqual(store.plan(action:.toggleLeftSidebar,bundleIdentifier:"com.tinyspeck.slackmacgap")?.shortcut,"cmd+shift+d")
+        XCTAssertNil(store.plan(action:.nextTab,bundleIdentifier:"com.tinyspeck.slackmacgap"))
+        XCTAssertEqual(store.plan(action:.nextTab,bundleIdentifier:"com.sublimetext.4")?.shortcut,"cmd+alt+right")
+        for id in ["com.google.Chrome.beta","com.google.Chrome.canary","com.vivaldi.Vivaldi","com.operasoftware.Opera","org.mozilla.firefoxdeveloperedition","app.zen-browser.zen","com.apple.SafariTechnologyPreview"] {
+            XCTAssertEqual(store.plan(action:.closeTab,bundleIdentifier:id)?.shortcut,"cmd+w",id)
+        }
+        for id in ["com.apple.iWork.Pages","com.apple.iWork.Numbers","com.apple.iWork.Keynote"] {
+            XCTAssertEqual(store.plan(action:.toggleRightSidebar,bundleIdentifier:id)?.shortcut,"alt+cmd+i",id)
+            XCTAssertNotNil(store.plan(action:.nextTab,bundleIdentifier:id),id)
+            XCTAssertNil(store.plan(action:.closeTab,bundleIdentifier:id),id)
+        }
+        for id in ["com.apple.Music","com.apple.podcasts","com.apple.MobileSMS","com.apple.iBooksX","com.apple.freeform"] {
+            XCTAssertTrue(store.plan(action:.toggleLeftSidebar,bundleIdentifier:id)?.menuPaths.contains(["View","Show Sidebar"]) == true,id)
+            XCTAssertNil(store.plan(action:.toggleLeftSidebar,bundleIdentifier:id)?.shortcut,id)
+        }
     }
     @MainActor func testEnablingRemovedAppRestoresItsPreservedSettings() {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
