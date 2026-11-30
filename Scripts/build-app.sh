@@ -4,8 +4,12 @@ cd "$(dirname "$0")/.."
 CONFIG="${CONFIGURATION:-release}"
 APP_VERSION="${APP_VERSION:-0.2.0}"
 BUILD_NUMBER="${BUILD_NUMBER:-3}"
-swift build -c "$CONFIG" --disable-sandbox --cache-path .build/cache --scratch-path .build
-BIN_DIR="$(swift build -c "$CONFIG" --disable-sandbox --cache-path .build/cache --scratch-path .build --show-bin-path)"
+# Build a universal binary so the app runs on both Apple silicon and Intel Macs.
+# Set ARCHS (space-separated) to override, for example ARCHS=arm64 for a quick local build.
+ARCH_FLAGS=()
+for arch in ${ARCHS:-arm64 x86_64}; do ARCH_FLAGS+=(--arch "$arch"); done
+swift build -c "$CONFIG" "${ARCH_FLAGS[@]}" --disable-sandbox --cache-path .build/cache --scratch-path .build
+BIN_DIR="$(swift build -c "$CONFIG" "${ARCH_FLAGS[@]}" --disable-sandbox --cache-path .build/cache --scratch-path .build --show-bin-path)"
 APP="$PWD/build/Even More Gestures.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Frameworks"
@@ -66,4 +70,5 @@ else
   echo "Signed ad hoc (local development only)"
 fi
 codesign --verify --deep --strict "$APP"
+echo "Architectures: $(lipo -archs "$APP/Contents/MacOS/EvenMoreGestures")"
 echo "Built: $APP"
