@@ -68,6 +68,11 @@ final class PresetTests: XCTestCase {
             XCTAssertNil(store.plan(action:.closeTab,bundleIdentifier:id), id)
         }
         XCTAssertNotNil(store.plan(action:.nextTab,bundleIdentifier:"com.apple.mail"))
+        XCTAssertEqual(store.plan(action:.toggleLeftSidebar,bundleIdentifier:"com.apple.Preview")?.shortcut,"alt+cmd+1")
+        XCTAssertEqual(store.plan(action:.toggleRightSidebar,bundleIdentifier:"com.apple.Preview")?.shortcut,"alt+cmd+2")
+        XCTAssertEqual(store.plan(action:.toggleRightSidebar,bundleIdentifier:"com.anthropic.claudefordesktop")?.shortcut,"cmd+.")
+        XCTAssertTrue(store.plan(action:.toggleLeftSidebar,bundleIdentifier:"com.anthropic.claudefordesktop")?.menuPaths.contains(["View","Toggle Sidebar"]) == true)
+        XCTAssertNotNil(KeyShortcut.parse("cmd+."))
     }
     @MainActor func testEnablingRemovedAppRestoresItsPreservedSettings() {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

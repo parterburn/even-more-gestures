@@ -973,6 +973,10 @@
           ]
         ],
         "shortcut": null
+      },
+      "toggleRightSidebar": {
+        "menuPaths": [],
+        "shortcut": "cmd+."
       }
     },
     "rotateEnabled": false,
@@ -1215,6 +1219,14 @@
           ]
         ],
         "shortcut": null
+      },
+      "toggleLeftSidebar": {
+        "menuPaths": [],
+        "shortcut": "alt+cmd+1"
+      },
+      "toggleRightSidebar": {
+        "menuPaths": [],
+        "shortcut": "alt+cmd+2"
       }
     },
     "rotateEnabled": false,
