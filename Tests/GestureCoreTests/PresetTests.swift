@@ -6,7 +6,7 @@ final class PresetTests: XCTestCase {
     @MainActor func testSafeDefaultsAndExplicitOverrides() throws {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString).appendingPathComponent("overrides.json")
         let store = PresetStore(file:file)
-        XCTAssertEqual(store.presets.count,47)
+        XCTAssertEqual(store.presets.count,48)
         XCTAssertNil(store.error)
         for id in ["com.apple.Terminal","com.googlecode.iterm2","com.mitchellh.ghostty","dev.warp.Warp-Stable"] { XCTAssertNil(store.plan(action:.closeTab,bundleIdentifier:id)) }
         for id in ["com.apple.Preview","com.apple.Photos","com.apple.Maps"] { XCTAssertNil(store.plan(action:.nextTab,bundleIdentifier:id)) }
@@ -80,6 +80,9 @@ final class PresetTests: XCTestCase {
         XCTAssertEqual(store.plan(action:.toggleRightSidebar,bundleIdentifier:"dev.zed.Zed")?.shortcut,"cmd+r")
         XCTAssertEqual(store.plan(action:.newTab,bundleIdentifier:"dev.zed.Zed")?.shortcut,"cmd+p")
         XCTAssertEqual(store.plan(action:.toggleLeftSidebar,bundleIdentifier:"com.tinyspeck.slackmacgap")?.shortcut,"cmd+shift+d")
+        XCTAssertEqual(store.plan(action:.toggleLeftSidebar,bundleIdentifier:"com.spotify.client")?.shortcut,"alt+shift+l")
+        XCTAssertEqual(store.plan(action:.toggleRightSidebar,bundleIdentifier:"com.spotify.client")?.shortcut,"alt+shift+r")
+        XCTAssertNotNil(KeyShortcut.parse("alt+shift+l"))
         XCTAssertNil(store.plan(action:.nextTab,bundleIdentifier:"com.tinyspeck.slackmacgap"))
         XCTAssertEqual(store.plan(action:.nextTab,bundleIdentifier:"com.sublimetext.4")?.shortcut,"cmd+alt+right")
         for id in ["com.google.Chrome.beta","com.google.Chrome.canary","com.vivaldi.Vivaldi","com.operasoftware.Opera","org.mozilla.firefoxdeveloperedition","app.zen-browser.zen","com.apple.SafariTechnologyPreview"] {

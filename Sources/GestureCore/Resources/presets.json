@@ -2253,5 +2253,22 @@
     "rotateEnabled": false,
     "closeEnabled": false,
     "verification": "Starter preset \u2022 physical verification pending"
+  },
+  {
+    "bundleIdentifier": "com.spotify.client",
+    "name": "Spotify",
+    "actions": {
+      "toggleLeftSidebar": {
+        "menuPaths": [],
+        "shortcut": "alt+shift+l"
+      },
+      "toggleRightSidebar": {
+        "menuPaths": [],
+        "shortcut": "alt+shift+r"
+      }
+    },
+    "rotateEnabled": false,
+    "closeEnabled": false,
+    "verification": "Starter preset \u2022 physical verification pending"
   }
 ]
