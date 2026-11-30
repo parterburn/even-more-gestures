@@ -1194,6 +1194,14 @@
             ]
           ],
           "shortcut": null
+        },
+        "toggleLeftSidebar": {
+          "menuPaths": [],
+          "shortcut": "cmd+alt+1"
+        },
+        "toggleRightSidebar": {
+          "menuPaths": [],
+          "shortcut": "cmd+alt+2"
         }
       },
       "bundleIdentifier": "com.apple.Preview",
@@ -1352,8 +1360,134 @@
       "closeEnabled": false,
       "name": "ChatGPT",
       "rotateEnabled": false
+    },
+    {
+      "actions": {
+        "toggleLeftSidebar": {
+          "menuPaths": [
+            [
+              "View",
+              "Show Sidebar"
+            ],
+            [
+              "View",
+              "Hide Sidebar"
+            ],
+            [
+              "View",
+              "Show Folders"
+            ],
+            [
+              "View",
+              "Hide Folders"
+            ]
+          ],
+          "shortcut": "ctrl+cmd+s"
+        }
+      },
+      "bundleIdentifier": "com.apple.Notes",
+      "closeEnabled": false,
+      "name": "Notes",
+      "rotateEnabled": false
+    },
+    {
+      "actions": {
+        "toggleLeftSidebar": {
+          "menuPaths": [
+            [
+              "View",
+              "Show Sidebar"
+            ],
+            [
+              "View",
+              "Hide Sidebar"
+            ]
+          ],
+          "shortcut": "alt+cmd+s"
+        }
+      },
+      "bundleIdentifier": "com.apple.reminders",
+      "closeEnabled": false,
+      "name": "Reminders",
+      "rotateEnabled": false
+    },
+    {
+      "actions": {
+        "toggleLeftSidebar": {
+          "menuPaths": [
+            [
+              "View",
+              "Show Calendar List"
+            ],
+            [
+              "View",
+              "Hide Calendar List"
+            ],
+            [
+              "View",
+              "Show Sidebar"
+            ],
+            [
+              "View",
+              "Hide Sidebar"
+            ]
+          ],
+          "shortcut": null
+        }
+      },
+      "bundleIdentifier": "com.apple.iCal",
+      "closeEnabled": false,
+      "name": "Calendar",
+      "rotateEnabled": false
+    },
+    {
+      "actions": {
+        "nextTab": {
+          "menuPaths": [
+            [
+              "Window",
+              "Show Next Tab"
+            ]
+          ],
+          "shortcut": null
+        },
+        "previousTab": {
+          "menuPaths": [
+            [
+              "Window",
+              "Show Previous Tab"
+            ]
+          ],
+          "shortcut": null
+        },
+        "toggleLeftSidebar": {
+          "menuPaths": [
+            [
+              "View",
+              "Show Sidebar"
+            ],
+            [
+              "View",
+              "Hide Sidebar"
+            ],
+            [
+              "View",
+              "Show Mailbox List"
+            ],
+            [
+              "View",
+              "Hide Mailbox List"
+            ]
+          ],
+          "shortcut": "ctrl+cmd+s"
+        }
+      },
+      "bundleIdentifier": "com.apple.mail",
+      "closeEnabled": false,
+      "name": "Mail",
+      "rotateEnabled": true
     }
   ],
-  "revision": 3,
+  "revision": 4,
   "schemaVersion": 1
 }
