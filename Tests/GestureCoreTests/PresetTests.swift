@@ -6,7 +6,7 @@ final class PresetTests: XCTestCase {
     @MainActor func testSafeDefaultsAndExplicitOverrides() throws {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString).appendingPathComponent("overrides.json")
         let store = PresetStore(file:file)
-        XCTAssertEqual(store.presets.count,49)
+        XCTAssertEqual(store.presets.count,50)
         XCTAssertNil(store.error)
         for id in ["com.apple.Terminal","com.googlecode.iterm2","com.mitchellh.ghostty","dev.warp.Warp-Stable"] { XCTAssertNil(store.plan(action:.closeTab,bundleIdentifier:id)) }
         for id in ["com.apple.Preview","com.apple.Photos","com.apple.Maps"] { XCTAssertNil(store.plan(action:.nextTab,bundleIdentifier:id)) }
@@ -80,6 +80,10 @@ final class PresetTests: XCTestCase {
         XCTAssertNil(store.plan(action:.closeTab,bundleIdentifier:chatgpt))
         XCTAssertEqual(store.plan(action:.newTab,bundleIdentifier:chatgpt)?.shortcut,"cmd+n")
         XCTAssertNil(store.plan(action:.nextTab,bundleIdentifier:"com.openai.codex"))
+        XCTAssertEqual(store.plan(action:.nextTab,bundleIdentifier:"com.microsoft.Excel")?.shortcut,"alt+right")
+        XCTAssertEqual(store.plan(action:.previousTab,bundleIdentifier:"com.microsoft.Excel")?.shortcut,"alt+left")
+        XCTAssertNil(store.plan(action:.closeTab,bundleIdentifier:"com.microsoft.Excel"))
+        XCTAssertNotNil(KeyShortcut.parse("alt+right"))
         let claude = "com.anthropic.claudefordesktop"
         XCTAssertEqual(store.plan(action:.nextTab,bundleIdentifier:claude)?.shortcut,"cmd+shift+]")
         XCTAssertEqual(store.plan(action:.previousTab,bundleIdentifier:claude)?.shortcut,"cmd+shift+[")

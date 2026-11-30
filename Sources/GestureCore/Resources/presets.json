@@ -2349,5 +2349,22 @@
     "rotateEnabled": false,
     "closeEnabled": false,
     "verification": "Starter preset \u2022 physical verification pending"
+  },
+  {
+    "bundleIdentifier": "com.microsoft.Excel",
+    "name": "Microsoft Excel",
+    "actions": {
+      "nextTab": {
+        "menuPaths": [],
+        "shortcut": "alt+right"
+      },
+      "previousTab": {
+        "menuPaths": [],
+        "shortcut": "alt+left"
+      }
+    },
+    "rotateEnabled": true,
+    "closeEnabled": false,
+    "verification": "Starter preset \u2022 physical verification pending"
   }
 ]
