@@ -19,6 +19,8 @@ Even More Gestures is a small menu-bar app that gives your trackpad a few helpfu
 
 ![Even More Gestures showing ready-to-use gesture defaults](docs/images/gestures.png)
 
+Even More Gestures exists because of [BetterTouchTool](https://folivora.ai) by Andreas Hegenberg. BetterTouchTool does all of this and far more, but my setup took hours to build app by app. I wanted something I could hand to family and friends that works the moment they open it.
+
 ## Ready before you change a thing
 
 You do not need to create a shortcut system or set up every app by hand. The app starts with thoughtful defaults for the apps already on your Mac. For example, it can switch Chrome tabs and show its vertical-tabs or Gemini area; show the sidebar in Maps; and reveal either ChatGPT sidebar. You can inspect or change any one of those choices later, but you do not need to.
