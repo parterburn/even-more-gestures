@@ -3,18 +3,23 @@
     <channel>
         <title>Even More Gestures</title>
         <item>
-            <title>0.2.29</title>
-            <pubDate>Tue, 22 Sep 2026 20:20:23 -0600</pubDate>
+            <title>0.2.30</title>
+            <pubDate>Mon, 30 Nov 2026 12:47:11 -0700</pubDate>
             <link>https://paularterburn.com/even-more-gestures/</link>
-            <sparkle:version>32</sparkle:version>
-            <sparkle:shortVersionString>0.2.29</sparkle:shortVersionString>
+            <sparkle:version>33</sparkle:version>
+            <sparkle:shortVersionString>0.2.30</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
             <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-            <description sparkle:format="markdown"><![CDATA[# Even More Gestures 0.2.29
+            <description sparkle:format="markdown"><![CDATA[# Even More Gestures 0.2.30
 
-- New installs now use two fingers for pinch and spread gestures by default.
+- Built-in defaults now cover 50 apps, up from 30, including more browsers, editors and Apple apps such as Notes, Reminders, Calendar, Mail and Preview.
+- New sidebar swipe defaults for Claude, ChatGPT, Spotify, Notion and Notico. In Notion and Notico, swiping right opens Notion AI chat.
+- Rotate and pinch defaults for Claude and ChatGPT, and twisting switches sheets in Excel.
+- Finder sidebar swipes are more reliable.
+- Fixed gesture input safety and defaults persistence bugs.
+- Settings now shows which defaults revision you have.
 ]]></description>
-            <enclosure url="https://github.com/parterburn/even-more-gestures/releases/download/v0.2.29/Even-More-Gestures-0.2.29.zip" length="3490940" type="application/octet-stream" sparkle:edSignature="6WHkESbobqRXs5CqDZoBmc66F4ad6Gn9lcQ8LXP4e8Bgxkye3dnDVfLk8E5Up7A9IXxfr/44PPR3fIMFA8AHCA=="/>
+            <enclosure url="https://github.com/parterburn/even-more-gestures/releases/download/v0.2.30/Even-More-Gestures-0.2.30.zip" length="3506050" type="application/octet-stream" sparkle:edSignature="B0WpbMjTXJs18Sx/zm3I/1JuD5bBt9MmgQ2YgIZFZdcXO27HsLGFpXoSYgZICtVGwA3Pac1ZiySTmGH6QBg/CA=="/>
         </item>
     </channel>
 </rss>
