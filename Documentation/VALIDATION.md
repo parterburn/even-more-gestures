@@ -43,7 +43,7 @@
 ## Limits needing real-device validation
 
 - Built-in and Magic Trackpad calibration, false-trigger rate, and sensitivity across slow/fast gestures, palms, typing, sleep/wake, and multiple displays.
-- Current macOS and Intel runtime coverage; the current build was exercised on Apple silicon macOS 27.
+- Physical Intel hardware coverage. Releases are universal (arm64 + x86_64) and the test suite passes on x86_64 under Rosetta, but the app has only been exercised on Apple silicon macOS 27.
 - Live verification of every bundled menu path as app versions change.
 - Idle CPU, memory, latency, and energy measurements.
 

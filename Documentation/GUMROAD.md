@@ -25,7 +25,7 @@ Pay what feels fair. The download is the complete app either way.
 ## Download notes
 
 - macOS 14 Sonoma or later
-- Apple silicon and Intel builds are planned for release validation; this first release is built on Apple silicon
+- Universal app: runs natively on Apple silicon and Intel Macs
 - Download the latest notarized ZIP from GitHub Releases
 - Move the app to Applications, open it, and follow the one-time Accessibility setup
 
