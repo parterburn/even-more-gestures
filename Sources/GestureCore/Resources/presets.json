@@ -1413,6 +1413,10 @@
       "toggleLeftSidebar": {
         "menuPaths": [],
         "shortcut": "cmd+\\"
+      },
+      "toggleRightSidebar": {
+        "menuPaths": [],
+        "shortcut": "cmd+j"
       }
     },
     "rotateEnabled": true,
@@ -1426,6 +1430,10 @@
       "toggleLeftSidebar": {
         "menuPaths": [],
         "shortcut": "cmd+\\"
+      },
+      "toggleRightSidebar": {
+        "menuPaths": [],
+        "shortcut": "cmd+j"
       }
     },
     "rotateEnabled": false,

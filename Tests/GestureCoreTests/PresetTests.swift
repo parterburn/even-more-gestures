@@ -80,6 +80,7 @@ final class PresetTests: XCTestCase {
         // Notico wraps Notion's web editor, so Notion's sidebar key works; it has no tabs.
         XCTAssertEqual(store.plan(action:.toggleLeftSidebar,bundleIdentifier:"com.dabbledev.Notico")?.shortcut,"cmd+\\")
         XCTAssertNil(store.plan(action:.nextTab,bundleIdentifier:"com.dabbledev.Notico"))
+        for id in ["notion.id","com.dabbledev.Notico"] { XCTAssertEqual(store.plan(action:.toggleRightSidebar,bundleIdentifier:id)?.shortcut,"cmd+j",id) }
         XCTAssertNil(store.plan(action:.closeTab,bundleIdentifier:"com.dabbledev.Notico"))
         XCTAssertEqual(store.plan(action:.toggleRightSidebar,bundleIdentifier:"dev.zed.Zed")?.shortcut,"cmd+r")
         XCTAssertEqual(store.plan(action:.newTab,bundleIdentifier:"dev.zed.Zed")?.shortcut,"cmd+p")
