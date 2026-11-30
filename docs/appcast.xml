@@ -3,23 +3,17 @@
     <channel>
         <title>Even More Gestures</title>
         <item>
-            <title>0.2.30</title>
-            <pubDate>Mon, 30 Nov 2026 12:47:11 -0700</pubDate>
+            <title>0.2.31</title>
+            <pubDate>Mon, 30 Nov 2026 14:14:05 -0700</pubDate>
             <link>https://paularterburn.com/even-more-gestures/</link>
-            <sparkle:version>33</sparkle:version>
-            <sparkle:shortVersionString>0.2.30</sparkle:shortVersionString>
+            <sparkle:version>34</sparkle:version>
+            <sparkle:shortVersionString>0.2.31</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-            <description sparkle:format="markdown"><![CDATA[# Even More Gestures 0.2.30
+            <description sparkle:format="markdown"><![CDATA[# Even More Gestures 0.2.31
 
-- Built-in defaults now cover 50 apps, up from 30, including more browsers, editors and Apple apps such as Notes, Reminders, Calendar, Mail and Preview.
-- New sidebar swipe defaults for Claude, ChatGPT, Spotify, Notion and Notico. In Notion and Notico, swiping right opens Notion AI chat.
-- Rotate and pinch defaults for Claude and ChatGPT, and twisting switches sheets in Excel.
-- Finder sidebar swipes are more reliable.
-- Fixed gesture input safety and defaults persistence bugs.
-- Settings now shows which defaults revision you have.
+- Even More Gestures now runs on Intel Macs as well as Apple silicon. It's a single universal app, so the same download works on either.
 ]]></description>
-            <enclosure url="https://github.com/parterburn/even-more-gestures/releases/download/v0.2.30/Even-More-Gestures-0.2.30.zip" length="3506050" type="application/octet-stream" sparkle:edSignature="B0WpbMjTXJs18Sx/zm3I/1JuD5bBt9MmgQ2YgIZFZdcXO27HsLGFpXoSYgZICtVGwA3Pac1ZiySTmGH6QBg/CA=="/>
+            <enclosure url="https://github.com/parterburn/even-more-gestures/releases/download/v0.2.31/Even-More-Gestures-0.2.31.zip" length="4081504" type="application/octet-stream" sparkle:edSignature="yYQki9AGDSi3E8p+mXsMJSd4jhcfaz0Y6nziwbCJicQCNtrzmnnB9TkwJohEtjYUu0Ok5zXGjGiomnPUiIyADQ=="/>
         </item>
     </channel>
 </rss>
