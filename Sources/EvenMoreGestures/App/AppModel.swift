@@ -181,11 +181,6 @@ struct InstalledApp: Identifiable {
                 conflicts.append("Three-finger drag is enabled. Pinching may also start a drag."); break
             }
         }
-        for domain in ["com.apple.AppleMultitouchTrackpad", "com.apple.driver.AppleBluetoothMultitouch.trackpad"] {
-            if let swipe = CFPreferencesCopyAppValue("TrackpadFourFingerHorizSwipeGesture" as CFString, domain as CFString) as? Int, swipe != 0 {
-                conflicts.append("macOS uses four-finger swipes to change Spaces. Turn that gesture off in Trackpad settings for reliable sidebars."); break
-            }
-        }
     }
     func togglePause() { pause.toggle(); updatePause() }
     func pauseForHour() {
