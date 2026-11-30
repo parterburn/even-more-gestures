@@ -73,6 +73,11 @@ final class PresetTests: XCTestCase {
         XCTAssertEqual(store.plan(action:.toggleRightSidebar,bundleIdentifier:"com.anthropic.claudefordesktop")?.shortcut,"cmd+.")
         XCTAssertTrue(store.plan(action:.toggleLeftSidebar,bundleIdentifier:"com.anthropic.claudefordesktop")?.menuPaths.contains(["View","Toggle Sidebar"]) == true)
         XCTAssertNotNil(KeyShortcut.parse("cmd+."))
+        let claude = "com.anthropic.claudefordesktop"
+        XCTAssertEqual(store.plan(action:.nextTab,bundleIdentifier:claude)?.shortcut,"cmd+shift+]")
+        XCTAssertEqual(store.plan(action:.previousTab,bundleIdentifier:claude)?.shortcut,"cmd+shift+[")
+        XCTAssertEqual(store.plan(action:.closeTab,bundleIdentifier:claude)?.shortcut,"cmd+w")
+        XCTAssertEqual(store.plan(action:.newTab,bundleIdentifier:claude)?.shortcut,"cmd+n")
         XCTAssertEqual(store.preset(for:"com.openai.codex")?.name,"Codex")
         XCTAssertEqual(store.plan(action:.toggleLeftSidebar,bundleIdentifier:"company.thebrowser.Browser")?.shortcut,"cmd+s")
         XCTAssertEqual(store.plan(action:.toggleLeftSidebar,bundleIdentifier:"notion.id")?.shortcut,"cmd+\\")

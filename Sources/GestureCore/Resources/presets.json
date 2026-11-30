@@ -1517,10 +1517,26 @@
       "toggleRightSidebar": {
         "menuPaths": [],
         "shortcut": "cmd+."
+      },
+      "nextTab": {
+        "menuPaths": [],
+        "shortcut": "cmd+shift+]"
+      },
+      "previousTab": {
+        "menuPaths": [],
+        "shortcut": "cmd+shift+["
+      },
+      "closeTab": {
+        "menuPaths": [],
+        "shortcut": "cmd+w"
+      },
+      "newTab": {
+        "menuPaths": [],
+        "shortcut": "cmd+n"
       }
     },
-    "rotateEnabled": false,
-    "closeEnabled": false,
+    "rotateEnabled": true,
+    "closeEnabled": true,
     "verification": "Starter preset \u2022 physical verification pending"
   },
   {
