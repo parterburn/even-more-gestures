@@ -6,8 +6,8 @@ final class GestureEngineTests: XCTestCase {
         let a = degrees * .pi / 180
         return [.init(id:1,x:x+cos(a)*radius,y:y+sin(a)*radius),.init(id:2,x:x-cos(a)*radius,y:y-sin(a)*radius)]
     }
-    func cluster(_ n: Int, scale: Double = 1, x: Double = 0.5, y: Double = 0.5) -> [TouchContact] {
-        (0..<n).map { i in let a = Double(i)*2 * .pi / Double(n); return .init(id:Int32(i+1),x:x+cos(a)*0.12*scale,y:y+sin(a)*0.12*scale) }
+    func cluster(_ n: Int, scale: Double = 1, x: Double = 0.5, y: Double = 0.5, firstID: Int32 = 1) -> [TouchContact] {
+        (0..<n).map { i in let a = Double(i)*2 * .pi / Double(n); return .init(id:firstID+Int32(i),x:x+cos(a)*0.12*scale,y:y+sin(a)*0.12*scale) }
     }
     func arm(_ engine: GestureEngine, _ points: [TouchContact]) {
         XCTAssertEqual(engine.process(contacts:points,timestamp:0),[])
@@ -41,7 +41,44 @@ final class GestureEngineTests: XCTestCase {
         let left = GestureEngine(); arm(left,cluster(4))
         XCTAssertEqual(left.process(contacts:cluster(4,x:0.35),timestamp:0.2),[.swipeLeft])
         let diagonal = GestureEngine(); arm(diagonal,cluster(4))
-        XCTAssertEqual(diagonal.process(contacts:cluster(4,x:0.65,y:0.61),timestamp:0.2),[])
+        XCTAssertEqual(diagonal.process(contacts:cluster(4,x:0.65,y:0.635),timestamp:0.2),[])
+    }
+    func testSlightlyAngledFourFingerSwipeFires() {
+        let e = GestureEngine(); arm(e,cluster(4))
+        XCTAssertEqual(e.process(contacts:cluster(4,x:0.65,y:0.61),timestamp:0.2),[.swipeRight])
+    }
+    func testFourFingersArmWithoutWaitingForLandingGrace() {
+        let e = GestureEngine(); let points = cluster(4)
+        XCTAssertEqual(e.process(contacts:Array(points.prefix(3)),timestamp:0),[])
+        XCTAssertEqual(e.process(contacts:points,timestamp:0.02),[])
+        XCTAssertEqual(e.process(contacts:cluster(4,x:0.35),timestamp:0.06),[.swipeLeft])
+    }
+    func testCommittedSwipeSurvivesOneFingerLiftingEarly() {
+        let e = GestureEngine(); arm(e,cluster(4))
+        XCTAssertEqual(e.process(contacts:cluster(4,x:0.43),timestamp:0.15),[])
+        XCTAssertEqual(e.process(contacts:Array(cluster(4,x:0.35).prefix(3)),timestamp:0.2),[.swipeLeft])
+    }
+    func testFingerLiftingBeforeSwipeIsUnderwayCancels() {
+        let e = GestureEngine(); arm(e,cluster(4))
+        XCTAssertEqual(e.process(contacts:Array(cluster(4,x:0.48).prefix(3)),timestamp:0.15),[])
+        XCTAssertEqual(e.process(contacts:Array(cluster(4,x:0.3).prefix(3)),timestamp:0.2),[])
+    }
+    func testQuickSecondSwipeStartsWhileLastFingerOfFirstIsLifting() {
+        let e = GestureEngine(); arm(e,cluster(4))
+        XCTAssertEqual(e.process(contacts:cluster(4,x:0.35),timestamp:0.2),[.swipeLeft])
+        let stray = cluster(4,x:0.35)[0]
+        // The previous swipe's last finger is still down while new fingers land.
+        XCTAssertEqual(e.process(contacts:[stray],timestamp:0.25),[])
+        XCTAssertEqual(e.process(contacts:[stray]+cluster(4,x:0.6,firstID:11).prefix(3),timestamp:0.3),[])
+        XCTAssertEqual(e.process(contacts:cluster(4,x:0.6,firstID:11),timestamp:0.32),[])
+        XCTAssertEqual(e.process(contacts:cluster(4,x:0.6,firstID:11),timestamp:0.34),[])
+        XCTAssertEqual(e.process(contacts:cluster(4,x:0.44,firstID:11),timestamp:0.4),[.swipeLeft])
+    }
+    func testFingersStillDownAfterSwipeCannotFireAgain() {
+        let e = GestureEngine(); arm(e,cluster(4))
+        XCTAssertEqual(e.process(contacts:cluster(4,x:0.35),timestamp:0.2),[.swipeLeft])
+        XCTAssertEqual(e.process(contacts:cluster(4,x:0.7),timestamp:0.3),[])
+        XCTAssertEqual(e.process(contacts:cluster(4,x:0.5),timestamp:0.4),[])
     }
     func testScrollAndZoomNeverRotate() {
         let e = GestureEngine(); arm(e,pair(0))
