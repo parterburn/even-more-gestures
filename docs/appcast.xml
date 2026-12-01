@@ -3,17 +3,18 @@
     <channel>
         <title>Even More Gestures</title>
         <item>
-            <title>0.2.31</title>
-            <pubDate>Mon, 30 Nov 2026 14:14:05 -0700</pubDate>
+            <title>0.2.32</title>
+            <pubDate>Tue, 01 Dec 2026 11:08:19 -0700</pubDate>
             <link>https://paularterburn.com/even-more-gestures/</link>
-            <sparkle:version>34</sparkle:version>
-            <sparkle:shortVersionString>0.2.31</sparkle:shortVersionString>
+            <sparkle:version>35</sparkle:version>
+            <sparkle:shortVersionString>0.2.32</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <description sparkle:format="markdown"><![CDATA[# Even More Gestures 0.2.31
+            <description sparkle:format="markdown"><![CDATA[# Even More Gestures 0.2.32
 
-- Even More Gestures now runs on Intel Macs as well as Apple silicon. It's a single universal app, so the same download works on either.
+- Edit your gestures with Claude or ChatGPT. In Settings, Copy Prompt for AI gives an assistant everything it needs to suggest changes. Paste its answer back with Import from Clipboard (or import a file), review each change in a preview, and apply it. You can undo an import, and Export saves your current setup. Nothing is sent over the network.
+- New Quit button in Settings, so you can quit even when the menu bar icon is hidden.
 ]]></description>
-            <enclosure url="https://github.com/parterburn/even-more-gestures/releases/download/v0.2.31/Even-More-Gestures-0.2.31.zip" length="4081504" type="application/octet-stream" sparkle:edSignature="yYQki9AGDSi3E8p+mXsMJSd4jhcfaz0Y6nziwbCJicQCNtrzmnnB9TkwJohEtjYUu0Ok5zXGjGiomnPUiIyADQ=="/>
+            <enclosure url="https://github.com/parterburn/even-more-gestures/releases/download/v0.2.32/Even-More-Gestures-0.2.32.zip" length="4320457" type="application/octet-stream" sparkle:edSignature="PcfBCHIusAB9nC0fMey7GwUYJpx4YN8/S+6uVn/IDEMPo6za7POBb1xMrkLsvabrmE/w3qYA3feIvU2Y8/jRDQ=="/>
         </item>
     </channel>
 </rss>
