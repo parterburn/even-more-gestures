@@ -223,6 +223,12 @@ struct SettingsView: View {
             HStack {
                 Text(appSummary).font(.system(size:15,weight:.medium)).foregroundStyle(.secondary)
                 Spacer()
+                if !model.removedPresets.isEmpty {
+                    Menu {
+                        ForEach(model.removedPresets) { app in Button(app.name) { model.restorePreset(app) } }
+                    } label: { Label("Restore Preset",systemImage:"arrow.uturn.backward") }
+                        .fixedSize().help("Bring back a preset app you removed")
+                }
                 Button { model.addApp() } label:{ Label("Add App",systemImage:"plus") }
             }
             HStack(spacing:10) {

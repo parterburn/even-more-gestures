@@ -46,6 +46,15 @@ final class PresetTests: XCTestCase {
         XCTAssertTrue(reload.isEnabled(bundleIdentifier: "com.example.App"))
         XCTAssertEqual(reload.overrideMode(action: .closeTab, bundleIdentifier: "com.example.App"), .custom("cmd+shift+k"))
     }
+    @MainActor func testEnablingARemovedPresetRestoresIt() {
+        let store = PresetStore(file: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString).appendingPathComponent("overrides.json"))
+        store.removeApp(bundleIdentifier: "com.microsoft.Excel")
+        XCTAssertTrue(store.isRemoved(bundleIdentifier: "com.microsoft.Excel"))
+        store.setEnabled(true, bundleIdentifier: "com.microsoft.Excel")
+        XCTAssertFalse(store.isRemoved(bundleIdentifier: "com.microsoft.Excel"))
+        XCTAssertTrue(store.isEnabled(bundleIdentifier: "com.microsoft.Excel"))
+        XCTAssertEqual(store.plan(action: .nextTab, bundleIdentifier: "com.microsoft.Excel")?.shortcut, "alt+right")
+    }
     @MainActor func testRequestedSidebarDefaults() {
         let store = PresetStore(file:FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
         XCTAssertEqual(store.plan(action:.toggleLeftSidebar,bundleIdentifier:"com.apple.Maps")?.shortcut,"cmd+ctrl+s")

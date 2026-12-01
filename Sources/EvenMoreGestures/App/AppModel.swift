@@ -22,6 +22,7 @@ struct InstalledApp: Identifiable {
     @Published var permission = AXIsProcessTrusted()
     @Published var conflicts: [String] = []
     @Published var apps: [InstalledApp] = []
+    @Published var removedPresets: [InstalledApp] = []
     @Published var paused = false
     @Published var pauseRemaining: TimeInterval?
     @Published var lastApp: NSRunningApplication?
@@ -156,14 +157,22 @@ struct InstalledApp: Identifiable {
         } catch { issue = "Could not change launch at login: \(error.localizedDescription)" }
     }
     func reloadApps() {
-        var found: [InstalledApp] = []
+        var found: [InstalledApp] = [], removed: [InstalledApp] = []
         let names = Dictionary(uniqueKeysWithValues: store.presets.map { ($0.id, $0.name) })
         for bundle in Set(names.keys).union(store.overrides.keys) {
-            guard !store.isRemoved(bundleIdentifier: bundle) else { continue }
             guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundle) else { continue }
-            found.append(InstalledApp(id: bundle, name: names[bundle] ?? store.overrides[bundle]?.name ?? url.deletingPathExtension().lastPathComponent, url: url, isCustom: names[bundle] == nil))
+            let app = InstalledApp(id: bundle, name: names[bundle] ?? store.overrides[bundle]?.name ?? url.deletingPathExtension().lastPathComponent, url: url, isCustom: names[bundle] == nil)
+            if !store.isRemoved(bundleIdentifier: bundle) { found.append(app) }
+            else if !app.isCustom { removed.append(app) }
         }
-        apps = found.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        let byName: (InstalledApp, InstalledApp) -> Bool = { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        apps = found.sorted(by: byName)
+        removedPresets = removed.sorted(by: byName)
+    }
+    /// Brings back a preset app the user removed; Add App was the only way back before.
+    func restorePreset(_ app: InstalledApp) {
+        store.setEnabled(true, bundleIdentifier: app.id)
+        reloadApps()
     }
     func addApp() {
         let panel = NSOpenPanel(); panel.allowedContentTypes = [.application]; panel.directoryURL = URL(fileURLWithPath: "/Applications")
