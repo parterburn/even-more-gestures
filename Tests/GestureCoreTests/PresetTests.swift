@@ -102,6 +102,7 @@ final class PresetTests: XCTestCase {
         XCTAssertNil(store.plan(action:.closeTab,bundleIdentifier:"com.dabbledev.Notico"))
         XCTAssertEqual(store.plan(action:.toggleRightSidebar,bundleIdentifier:"dev.zed.Zed")?.shortcut,"cmd+r")
         XCTAssertEqual(store.plan(action:.newTab,bundleIdentifier:"dev.zed.Zed")?.shortcut,"cmd+p")
+        for id in ["com.microsoft.VSCode","com.todesktop.230313mzl4w4u92","com.exafunction.windsurf","com.google.antigravity-ide"] { XCTAssertEqual(store.plan(action:.newTab,bundleIdentifier:id)?.shortcut,"cmd+n") }
         XCTAssertEqual(store.plan(action:.toggleLeftSidebar,bundleIdentifier:"com.tinyspeck.slackmacgap")?.shortcut,"cmd+shift+d")
         XCTAssertEqual(store.plan(action:.toggleLeftSidebar,bundleIdentifier:"com.spotify.client")?.shortcut,"alt+shift+l")
         XCTAssertEqual(store.plan(action:.toggleRightSidebar,bundleIdentifier:"com.spotify.client")?.shortcut,"alt+shift+r")

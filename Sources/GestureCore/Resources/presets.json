@@ -1024,11 +1024,11 @@
       "newTab": {
         "menuPaths": [
           [
-            "Go",
-            "Go to File\u2026"
+            "File",
+            "New Text File"
           ]
         ],
-        "shortcut": "cmd+p"
+        "shortcut": "cmd+n"
       },
       "reopenClosedTab": {
         "menuPaths": [
@@ -1101,11 +1101,11 @@
       "newTab": {
         "menuPaths": [
           [
-            "Go",
-            "Go to File\u2026"
+            "File",
+            "New Text File"
           ]
         ],
-        "shortcut": "cmd+p"
+        "shortcut": "cmd+n"
       },
       "reopenClosedTab": {
         "menuPaths": [
@@ -1178,11 +1178,11 @@
       "newTab": {
         "menuPaths": [
           [
-            "Go",
-            "Go to File\u2026"
+            "File",
+            "New Text File"
           ]
         ],
-        "shortcut": "cmd+p"
+        "shortcut": "cmd+n"
       },
       "reopenClosedTab": {
         "menuPaths": [
@@ -1255,11 +1255,11 @@
       "newTab": {
         "menuPaths": [
           [
-            "Go",
-            "Go to File\u2026"
+            "File",
+            "New Text File"
           ]
         ],
-        "shortcut": "cmd+p"
+        "shortcut": "cmd+n"
       },
       "reopenClosedTab": {
         "menuPaths": [
