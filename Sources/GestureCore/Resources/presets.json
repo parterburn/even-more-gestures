@@ -989,6 +989,64 @@
     "verification": "Starter preset \u2022 physical verification pending"
   },
   {
+    "bundleIdentifier": "com.panic.Transmit",
+    "name": "Transmit",
+    "actions": {
+      "nextTab": {
+        "menuPaths": [
+          [
+            "Window",
+            "Select Next Tab"
+          ]
+        ],
+        "shortcut": "ctrl+tab"
+      },
+      "previousTab": {
+        "menuPaths": [
+          [
+            "Window",
+            "Select Previous Tab"
+          ]
+        ],
+        "shortcut": "ctrl+shift+tab"
+      },
+      "closeTab": {
+        "menuPaths": [
+          [
+            "File",
+            "Close Tab"
+          ]
+        ],
+        "shortcut": "cmd+w"
+      },
+      "newTab": {
+        "menuPaths": [
+          [
+            "File",
+            "New Tab"
+          ]
+        ],
+        "shortcut": "cmd+t"
+      },
+      "toggleRightSidebar": {
+        "menuPaths": [
+          [
+            "File",
+            "Get Info"
+          ],
+          [
+            "File",
+            "Hide Info"
+          ]
+        ],
+        "shortcut": "cmd+i"
+      }
+    },
+    "rotateEnabled": true,
+    "closeEnabled": true,
+    "verification": "Starter preset \u2022 physical verification pending"
+  },
+  {
     "bundleIdentifier": "com.microsoft.VSCode",
     "name": "Visual Studio Code",
     "actions": {
