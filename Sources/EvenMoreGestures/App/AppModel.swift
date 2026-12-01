@@ -48,6 +48,11 @@ struct InstalledApp: Identifiable {
     @Published var showMenuIcon: Bool { didSet { save(showMenuIcon, "menuIcon"); onMenuVisibility?(showMenuIcon) } }
     @Published var rotationStep: Double { didSet { UserDefaults.standard.set(rotationStep, forKey: "rotationStep"); input.setRotationStep(rotationStep) } }
     @Published var launchAtLogin = SMAppService.mainApp.status == .enabled
+    /// An import waiting for the person to confirm or cancel. Nothing is applied until they do.
+    @Published var importReview: ImportReview?
+    /// What settings looked like before the last confirmed import, while it can still be undone.
+    @Published var importUndo: ConfigSnapshot?
+    @Published var configNotice: String?
     var onMenuVisibility: ((Bool) -> Void)?
     var onStatusChange: (() -> Void)?
     var onHUD: ((String) -> Void)?
