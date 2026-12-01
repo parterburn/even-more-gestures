@@ -6,7 +6,7 @@ final class PresetTests: XCTestCase {
     @MainActor func testSafeDefaultsAndExplicitOverrides() throws {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString).appendingPathComponent("overrides.json")
         let store = PresetStore(file:file)
-        XCTAssertEqual(store.presets.count,51)
+        XCTAssertEqual(store.presets.count,52)
         XCTAssertNil(store.error)
         for id in ["com.apple.Terminal","com.googlecode.iterm2","com.mitchellh.ghostty","dev.warp.Warp-Stable"] { XCTAssertNil(store.plan(action:.closeTab,bundleIdentifier:id)) }
         for id in ["com.apple.Preview","com.apple.Photos","com.apple.Maps"] { XCTAssertNil(store.plan(action:.nextTab,bundleIdentifier:id)) }
@@ -92,6 +92,9 @@ final class PresetTests: XCTestCase {
         XCTAssertEqual(store.preset(for:"com.openai.codex")?.name,"Codex")
         XCTAssertEqual(store.preset(for:"com.google.antigravity-ide")?.name,"Antigravity IDE")
         XCTAssertEqual(store.plan(action:.toggleRightSidebar,bundleIdentifier:"com.google.antigravity-ide")?.shortcut,"cmd+alt+b")
+        XCTAssertEqual(store.preset(for:"com.panic.Transmit")?.name,"Transmit")
+        XCTAssertEqual(store.plan(action:.nextTab,bundleIdentifier:"com.panic.Transmit")?.menuPaths,[["Window","Select Next Tab"]])
+        XCTAssertNil(store.plan(action:.toggleLeftSidebar,bundleIdentifier:"com.panic.Transmit"))
         XCTAssertEqual(store.plan(action:.toggleLeftSidebar,bundleIdentifier:"company.thebrowser.Browser")?.shortcut,"cmd+s")
         XCTAssertEqual(store.plan(action:.toggleLeftSidebar,bundleIdentifier:"notion.id")?.shortcut,"cmd+\\")
         XCTAssertNotNil(KeyShortcut.parse("cmd+\\"))
