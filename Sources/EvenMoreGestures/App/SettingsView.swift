@@ -363,9 +363,18 @@ struct SettingsView: View {
                 settingToggle("Launch at login",value:Binding(get:{model.launchAtLogin},set:{model.setLogin($0)}))
                 Divider()
                 settingToggle("Show menu bar icon",value:$model.showMenuIcon)
-                Text("If you hide the icon, open Even More Gestures from Finder or Spotlight to return here.").font(.caption).foregroundStyle(.secondary).frame(maxWidth:.infinity,alignment:.leading)
+                Text("If you hide the icon, open Even More Gestures from Finder or Spotlight to return here. You can quit from the bottom of this card or with ⌘Q.").font(.caption).foregroundStyle(.secondary).frame(maxWidth:.infinity,alignment:.leading)
                 Divider()
                 HStack { Text("Gestures"); Spacer(); Button(model.paused ? "Resume" : "Pause") { model.togglePause() }; Button("Pause for 1 Hour") { model.pauseForHour() } }
+                Divider()
+                HStack(alignment:.firstTextBaseline) {
+                    VStack(alignment:.leading,spacing:3) {
+                        Text("Quit Even More Gestures")
+                        Text(model.launchAtLogin ? "Gestures stop until you reopen the app or log in again." : "Gestures stop until you open the app again.").font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Button("Quit") { NSApp.terminate(nil) }
+                }
             }.font(.system(size:12)).toggleStyle(.switch).controlSize(.small).padding(16).card()
             sectionLabel("PERMISSIONS & INPUT")
             VStack(alignment:.leading,spacing:14) {
