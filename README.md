@@ -45,6 +45,8 @@ The public update channel lives in the repository at `https://raw.githubusercont
 
 Even More Gestures is donateware. Gumroad collects payment with its native fair-price checkout, but the app has no license key, activation, support queue, or paid-feature gate. The live [Gumroad page](https://dabbleme.gumroad.com/l/even-more-gestures) uses the three real app screenshots and square thumbnail described in [Documentation/GUMROAD.md](Documentation/GUMROAD.md).
 
+[❤️ Sponsor this project](https://github.com/sponsors/parterburn)
+
 ## Build from source
 
 Requires macOS 14 or later, Xcode, and Swift 5.9 or newer.
