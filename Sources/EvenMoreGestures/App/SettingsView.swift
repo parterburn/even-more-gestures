@@ -171,6 +171,15 @@ struct SettingsView: View {
                     Text("\(Int(model.rotationStep))°").monospacedDigit().foregroundStyle(.secondary).frame(width:32)
                 }
                 Divider()
+                HStack {
+                    VStack(alignment:.leading,spacing:3) {
+                        Text("Hold to keep switching tabs")
+                        Text("Turn far, then hold still to repeat, like holding down a key. Lift to stop.").font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Toggle("Hold to keep switching tabs",isOn:$model.rotationHoldRepeat).labelsHidden().toggleStyle(.switch).controlSize(.small)
+                }.disabled(!model.rotateEnabled)
+                Divider()
                 settingToggle("Haptic feedback",value:$model.haptics)
                 HStack {
                     Text("Pinch and spread")

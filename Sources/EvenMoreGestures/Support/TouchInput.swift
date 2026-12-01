@@ -1,4 +1,5 @@
 import AppKit
+import OSLog
 import Combine
 import IOKit
 import GestureKit
@@ -30,7 +31,10 @@ final class FrameProcessor {
     var deliver: ((GestureEvent, UInt64) -> Void)?
     var deliverTap: ((UInt64) -> Void)?
     init(threeFingerContacts: ThreeFingerContactState) { self.threeFingerContacts = threeFingerContacts }
-    func process(device: UInt, contacts: UnsafePointer<EMGContact>?, count: Int32, timestamp: Double, generation: UInt64, rotation: Double, pinchFingers: Int32) {
+    /// Peak rotation per session, so the hold-to-repeat threshold can be tuned against real hands:
+    /// log stream --level info --predicate 'subsystem == "app.evenmoregestures.mac" AND category == "rotation"'
+    private static let rotationLog = Logger(subsystem: "app.evenmoregestures.mac", category: "rotation")
+    func process(device: UInt, contacts: UnsafePointer<EMGContact>?, count: Int32, timestamp: Double, generation: UInt64, rotation: Double, pinchFingers: Int32, holdRepeat: Bool) {
         if generation != lastGeneration {
             blocked.formUnion(down)
             engines.removeAll(keepingCapacity: true); tapRecognizers.removeAll(keepingCapacity: true); threeFingerContacts.reset(); lastGeneration = generation
@@ -40,7 +44,7 @@ final class FrameProcessor {
         guard !blocked.contains(device) else { return }
         let engine: GestureEngine
         if let existing = engines[device] { engine = existing }
-        else { engine = GestureEngine(configuration: .init(rotationStepDegrees: rotation, pinchFingerCount: Int(pinchFingers))); engines[device] = engine }
+        else { engine = GestureEngine(configuration: .init(rotationStepDegrees: rotation, pinchFingerCount: Int(pinchFingers), rotationHoldRepeat: holdRepeat)); engines[device] = engine }
         let events = withUnsafeTemporaryAllocation(of: TouchContact.self, capacity: 5) { buffer -> [GestureEvent] in
             let n = min(5, max(0, Int(count)))
             var validContacts = true
@@ -64,6 +68,9 @@ final class FrameProcessor {
             if tapped && events.isEmpty { deliverTap?(generation) }
             return events
         }
+        if count == 0, holdRepeat, let peak = engine.lastRotationPeakDegrees {
+            Self.rotationLog.info("Rotation peak \(Int(peak.rounded()), privacy: .public)°")
+        }
         for event in events { deliver?(event, generation) }
     }
 }
@@ -78,6 +85,7 @@ final class FrameProcessor {
     }
     private var rotation = 30.0
     private var pinchFingers: Int32 = 3
+    private var holdRepeat = false
     private let threeFingerContacts = ThreeFingerContactState()
     private lazy var processor = FrameProcessor(threeFingerContacts: threeFingerContacts)
     private lazy var clickController = ThreeFingerClickController(threeFingerContacts: threeFingerContacts)
@@ -135,10 +143,10 @@ final class FrameProcessor {
         guard AXIsProcessTrusted() else { stop(); status = "Accessibility permission needed"; return }
         clickController.stop()
         threeFingerContacts.reset()
-        EMGReset(rotation, pinchFingers)
-        let count = EMGStart({ device, contacts, count, time, generation, rotation, pinchFingers, context in
+        EMGReset(rotation, pinchFingers, holdRepeat)
+        let count = EMGStart({ device, contacts, count, time, generation, rotation, pinchFingers, holdRepeat, context in
             guard let context else { return }
-            Unmanaged<FrameProcessor>.fromOpaque(context).takeUnretainedValue().process(device: device, contacts: contacts, count: count, timestamp: time, generation: generation, rotation: rotation, pinchFingers: pinchFingers)
+            Unmanaged<FrameProcessor>.fromOpaque(context).takeUnretainedValue().process(device: device, contacts: contacts, count: count, timestamp: time, generation: generation, rotation: rotation, pinchFingers: pinchFingers, holdRepeat: holdRepeat)
         }, Unmanaged.passUnretained(processor).toOpaque())
         deviceCount = max(0, Int(count)); isRunning = count > 0
         status = String(cString: EMGError())
@@ -147,8 +155,9 @@ final class FrameProcessor {
     func stop() { clickController.stop(); EMGStop(); threeFingerContacts.reset(); isRunning = false; deviceCount = 0 }
     func suspend() { suspended = true; reconnect?.cancel(); stop() }
     func resume() { suspended = false; start() }
-    func resetGestureSessions() { EMGReset(rotation, pinchFingers); threeFingerContacts.reset() }
+    func resetGestureSessions() { EMGReset(rotation, pinchFingers, holdRepeat); threeFingerContacts.reset() }
     func setRotationStep(_ degrees: Double) { rotation = degrees; resetGestureSessions() }
+    func setRotationHoldRepeat(_ enabled: Bool) { holdRepeat = enabled; resetGestureSessions() }
     func setPinchFingers(_ count: Int) { pinchFingers = count == 2 ? 2 : 3; resetGestureSessions() }
     func setThreeFingerClick(enabled: Bool, action: ThreeFingerClickAction) {
         threeFingerClickEnabled = enabled

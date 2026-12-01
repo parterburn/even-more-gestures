@@ -46,6 +46,7 @@ struct InstalledApp: Identifiable {
     @Published var invert: Bool { didSet { save(invert, "invert"); input.resetGestureSessions() } }
     @Published var showHUD: Bool { didSet { save(showHUD, "hud") } }
     @Published var showMenuIcon: Bool { didSet { save(showMenuIcon, "menuIcon"); onMenuVisibility?(showMenuIcon) } }
+    @Published var rotationHoldRepeat: Bool { didSet { save(rotationHoldRepeat, "rotationHoldRepeat"); input.setRotationHoldRepeat(rotationHoldRepeat) } }
     @Published var rotationStep: Double { didSet { UserDefaults.standard.set(rotationStep, forKey: "rotationStep"); input.setRotationStep(rotationStep) } }
     @Published var launchAtLogin = SMAppService.mainApp.status == .enabled
     /// An import waiting for the person to confirm or cancel. Nothing is applied until they do.
@@ -70,7 +71,7 @@ struct InstalledApp: Identifiable {
     private var lastSpaceChange = Date.distantPast
     init() {
         let defaults = UserDefaults.standard
-        defaults.register(defaults: ["rotate":true,"pinch":true,"left":true,"right":true,"undo":true,"threeFingerClick":true,"threeFingerTap":true,"threeFingerClickAction":ThreeFingerClickAction.middleClick.rawValue,"haptics":true,"hud":true,"menuIcon":true,"rotationStep":30.0,"pinchFingers":2])
+        defaults.register(defaults: ["rotate":true,"pinch":true,"left":true,"right":true,"undo":true,"threeFingerClick":true,"threeFingerTap":true,"threeFingerClickAction":ThreeFingerClickAction.middleClick.rawValue,"haptics":true,"hud":true,"menuIcon":true,"rotationStep":30.0,"rotationHoldRepeat":false,"pinchFingers":2])
         rotateEnabled = defaults.bool(forKey: "rotate"); pinchEnabled = defaults.bool(forKey: "pinch")
         leftEnabled = defaults.bool(forKey: "left"); rightEnabled = defaults.bool(forKey: "right")
         undoEnabled = defaults.bool(forKey: "undo"); haptics = defaults.bool(forKey: "haptics")
@@ -80,12 +81,14 @@ struct InstalledApp: Identifiable {
         threeFingerClickAction = ThreeFingerClickAction(rawValue: defaults.string(forKey: "threeFingerClickAction") ?? "") ?? .middleClick
         invert = defaults.bool(forKey: "invert"); showHUD = defaults.bool(forKey: "hud")
         showMenuIcon = defaults.bool(forKey: "menuIcon"); rotationStep = defaults.double(forKey: "rotationStep")
+        rotationHoldRepeat = defaults.bool(forKey: "rotationHoldRepeat")
         showOnboarding = !defaults.bool(forKey: "onboarded")
         lastApp = NSWorkspace.shared.frontmostApplication
         input.onGesture = { [weak self] event in self?.handle(event) }
         input.onThreeFingerTap = { [weak self] in self?.handleThreeFingerTap() }
         input.shouldHandleClick = { [weak self] in self?.canHandleExternalInput() ?? false }
         input.setRotationStep(rotationStep)
+        input.setRotationHoldRepeat(rotationHoldRepeat)
         input.setPinchFingers(pinchFingerCount)
         input.setThreeFingerClick(enabled: threeFingerClick, action: threeFingerClickAction)
         input.setThreeFingerTap(enabled: threeFingerTap)
