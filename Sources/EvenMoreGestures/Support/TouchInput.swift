@@ -10,14 +10,48 @@ enum ThreeFingerClickAction: String, CaseIterable {
 }
 
 final class ThreeFingerContactState {
+    /// Finger travel (normalized trackpad units) after which a three-finger touch counts as a
+    /// drag rather than a resting press. macOS three-finger drag only presses the button once
+    /// the fingers move, while a physical click lands with the fingers still.
+    static let dragTravel = 0.008
+    private struct Touch {
+        var ids: (Int32, Int32, Int32)
+        var start: ((Double, Double), (Double, Double), (Double, Double))
+        var moved = false
+    }
     private let lock = NSLock()
-    private var activeDevices = Set<UInt>()
+    private var touches: [UInt: Touch] = [:]
+    /// Count-only update, for callers without positions; such a touch never counts as moved.
     func update(device: UInt, count: Int) {
         lock.lock(); defer { lock.unlock() }
-        if count == 3 { activeDevices.insert(device) } else { activeDevices.remove(device) }
+        if count == 3 {
+            if touches[device] == nil { touches[device] = Touch(ids: (0, 0, 0), start: ((0, 0), (0, 0), (0, 0))) }
+        } else { touches.removeValue(forKey: device) }
     }
-    func reset() { lock.lock(); activeDevices.removeAll(); lock.unlock() }
-    func hasThreeFingerContacts() -> Bool { lock.lock(); defer { lock.unlock() }; return !activeDevices.isEmpty }
+    func update(device: UInt, contacts: UnsafeBufferPointer<TouchContact>, valid: Bool) {
+        lock.lock(); defer { lock.unlock() }
+        guard valid, contacts.count == 3 else { touches.removeValue(forKey: device); return }
+        let a = contacts[0], b = contacts[1], c = contacts[2]
+        func start(_ id: Int32, in touch: Touch) -> (Double, Double)? {
+            if touch.ids.0 == id { return touch.start.0 }
+            if touch.ids.1 == id { return touch.start.1 }
+            if touch.ids.2 == id { return touch.start.2 }
+            return nil
+        }
+        if var touch = touches[device], let sa = start(a.id, in: touch), let sb = start(b.id, in: touch), let sc = start(c.id, in: touch) {
+            if !touch.moved {
+                let travel = max(hypot(a.x - sa.0, a.y - sa.1), hypot(b.x - sb.0, b.y - sb.1), hypot(c.x - sc.0, c.y - sc.1))
+                if travel >= Self.dragTravel { touch.moved = true; touches[device] = touch }
+            }
+        } else {
+            // A new set of three fingers starts measuring from where they are now.
+            touches[device] = Touch(ids: (a.id, b.id, c.id), start: ((a.x, a.y), (b.x, b.y), (c.x, c.y)))
+        }
+    }
+    func reset() { lock.lock(); touches.removeAll(); lock.unlock() }
+    func hasThreeFingerContacts() -> Bool { lock.lock(); defer { lock.unlock() }; return !touches.isEmpty }
+    /// True when any current three-finger touch has slid since it landed.
+    func threeFingersHaveMoved() -> Bool { lock.lock(); defer { lock.unlock() }; return touches.values.contains { $0.moved } }
 }
 
 final class FrameProcessor {
@@ -53,11 +87,11 @@ final class FrameProcessor {
                 buffer.initializeElement(at: i, to: TouchContact(id: point.id, x: point.x, y: point.y))
             }
             defer { buffer.baseAddress?.deinitialize(count: n) }
-            threeFingerContacts.update(device: device, count: validContacts ? n : 0)
+            let points = UnsafeBufferPointer(start: buffer.baseAddress, count: n)
+            threeFingerContacts.update(device: device, contacts: points, valid: validContacts)
             let tapRecognizer: ThreeFingerTapRecognizer
             if let existing = tapRecognizers[device] { tapRecognizer = existing }
             else { tapRecognizer = ThreeFingerTapRecognizer(); tapRecognizers[device] = tapRecognizer }
-            let points = UnsafeBufferPointer(start: buffer.baseAddress, count: n)
             let tapped = tapRecognizer.process(contacts: points, timestamp: timestamp)
             let events = engine.process(contacts: points, timestamp: timestamp)
             if !events.isEmpty { tapRecognizer.cancel() }
@@ -184,6 +218,7 @@ final class ThreeFingerClickController {
     var onPhysicalClick: (() -> Void)?
     var cursorLocation: () -> CGPoint? = { CGEvent(source: nil)?.location }
     var postEvent: (CGEvent) -> Void = { $0.post(tap: .cghidEventTap) }
+    var isSystemThreeFingerDragEnabled: () -> Bool = ThreeFingerClickController.systemThreeFingerDragEnabled
     private let threeFingerContacts: ThreeFingerContactState
     private var eventTap: CFMachPort?
     private var runLoopSource: CFRunLoopSource?
@@ -241,8 +276,14 @@ final class ThreeFingerClickController {
         switch type {
         case .leftMouseDown:
             guard threeFingerContacts.hasThreeFingerContacts() else { return Unmanaged.passUnretained(event) }
-            // Reset the touch generation before routing, including when click remapping is off.
+            // With macOS three-finger drag on, sliding three fingers makes the system press the
+            // left button itself to select text or move things. That is not a click: leave it alone.
+            // Read this before onPhysicalClick, which clears the contact state.
+            let isSystemDrag = threeFingerContacts.threeFingersHaveMoved() && isSystemThreeFingerDragEnabled()
+            // Reset the touch generation before routing, including when click remapping is off,
+            // so a drag or click can never also fire a tap or pinch.
             onPhysicalClick?()
+            if isSystemDrag { return Unmanaged.passUnretained(event) }
             guard remapEnabled, shouldHandle(),
                   post(action: action, type: action == .middleClick ? .otherMouseDown : .leftMouseDown,
                        location: event.location, flags: event.flags, clickCount: event.getIntegerValueField(.mouseEventClickState)) else {
@@ -265,6 +306,12 @@ final class ThreeFingerClickController {
             return nil
         default:
             return Unmanaged.passUnretained(event)
+        }
+    }
+
+    static func systemThreeFingerDragEnabled() -> Bool {
+        ["com.apple.AppleMultitouchTrackpad", "com.apple.driver.AppleBluetoothMultitouch.trackpad"].contains { domain in
+            (CFPreferencesCopyAppValue("TrackpadThreeFingerDrag" as CFString, domain as CFString) as? Bool) == true
         }
     }
 
