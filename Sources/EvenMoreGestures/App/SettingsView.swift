@@ -56,7 +56,7 @@ struct SettingsView: View {
             }
         }.frame(minWidth:720,minHeight:690).background(Color(nsColor:.windowBackgroundColor))
         .onAppear { isVisible = true; model.refresh() }
-        .onDisappear { isVisible = false; model.practice = false }
+        .onDisappear { isVisible = false; model.practice = false; model.importUndo = nil; model.configNotice = nil }
         .task(id:model.settingsVisible) {
             guard model.settingsVisible else { return }
             while !Task.isCancelled && !model.permission {
@@ -67,6 +67,7 @@ struct SettingsView: View {
         }
         .sheet(item:$editing) { selection in ShortcutEditor(model:model,selection:selection) }
         .sheet(isPresented:$showingAccessibilityHelp) { accessibilityHelp }
+        .sheet(item:$model.importReview) { review in ImportReviewView(model:model,review:review) }
         .alert("Even More Gestures",isPresented:Binding(get:{model.issue != nil},set:{if !$0 {model.issue = nil}})) { Button("OK") { model.issue = nil } } message: { Text(model.issue ?? "") }
     }
     private var permissionBanner: some View {
@@ -379,6 +380,8 @@ struct SettingsView: View {
             if model.conflicts.isEmpty { banner("No other gesture utilities detected.",icon:"checkmark.shield",color:.green) }
             ForEach(model.conflicts,id:\.self) { banner($0,icon:"exclamationmark.triangle",color:.orange) }
             Text("In full-screen apps or when switching Spaces, some gestures may not work as expected.").font(.caption).foregroundStyle(.secondary)
+            sectionLabel("EDIT WITH CLAUDE OR CHATGPT")
+            ConfigTransferCard(model:model).font(.system(size:12)).padding(16).frame(maxWidth:.infinity,alignment:.leading).card()
             sectionLabel("UPDATES & ABOUT")
             VStack(alignment:.leading,spacing:9) {
                 Text("Even More Gestures \(Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "")").fontWeight(.medium)
@@ -416,7 +419,7 @@ private struct DefaultsRevisionLine: View {
         return "Gesture defaults: revision \(store.defaultsRevision), updated \(day)"
     }
 }
-private extension View {
+extension View {
     func card() -> some View { background(Color(nsColor:.controlBackgroundColor),in:RoundedRectangle(cornerRadius:10)).overlay(RoundedRectangle(cornerRadius:10).stroke(.secondary.opacity(0.12),lineWidth:0.5)) }
 }
 struct ShortcutSelection: Identifiable { let id = UUID(); let app: InstalledApp; let action: GestureAction }

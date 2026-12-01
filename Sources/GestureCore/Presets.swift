@@ -32,7 +32,7 @@ public struct AppPreset: Codable, Identifiable {
 public enum ActionOverride: Codable, Equatable {
     case useDefault, off, custom(String)
 }
-public struct AppOverride: Codable {
+public struct AppOverride: Codable, Equatable {
     public var name: String?
     public var enabled = true
     public var removed = false
@@ -170,6 +170,10 @@ public typealias ActionPlan = PresetAction
     public func setOverride(_ value: ActionOverride, action: GestureAction, bundleIdentifier: String) {
         var item = overrides[bundleIdentifier] ?? .init()
         item.actions[action.rawValue] = value; overrides[bundleIdentifier] = item; save()
+    }
+    /// Replaces every per-app setting at once, for a confirmed import or its undo.
+    public func replaceOverrides(_ new: [String: AppOverride]) {
+        overrides = new; save()
     }
     public func preset(for bundle: String) -> AppPreset? { presets.first { $0.id == bundle } }
     public func plan(action: GestureAction, bundleIdentifier: String) -> ActionPlan? {
