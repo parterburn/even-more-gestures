@@ -36,11 +36,36 @@ struct Main {
         let settings = appMenu.addItem(withTitle:"Settings…",action:#selector(openSettings),keyEquivalent:","); settings.target = self
         appMenu.addItem(.separator())
         appMenu.addItem(withTitle:"Quit Even More Gestures",action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
-        appMenuItem.submenu = appMenu; mainMenu.addItem(appMenuItem); NSApp.mainMenu = mainMenu
+        appMenuItem.submenu = appMenu; mainMenu.addItem(appMenuItem)
+        mainMenu.addItem(Self.makeEditMenuItem())
+        mainMenu.addItem(Self.makeWindowMenuItem())
+        NSApp.mainMenu = mainMenu
         let launchedAtLogin = NSAppleEventManager.shared().currentAppleEvent?.paramDescriptor(forKeyword:keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
         if !launchedAtLogin || model.showOnboarding || CommandLine.arguments.contains("--settings") { openSettings() }
     }
     func applicationWillTerminate(_ notification: Notification) { model.input.stop() }
+    // Accessory apps never show their main menu, but AppKit still routes key equivalents
+    // through it. Without these items, ⌘A/⌘C/⌘V/⌘X/⌘Z/⌘W never reach text fields or windows.
+    static func makeEditMenuItem() -> NSMenuItem {
+        let menu = NSMenu(title:"Edit")
+        menu.addItem(withTitle:"Undo",action:Selector(("undo:")),keyEquivalent:"z")
+        menu.addItem(withTitle:"Redo",action:Selector(("redo:")),keyEquivalent:"Z")
+        menu.addItem(.separator())
+        menu.addItem(withTitle:"Cut",action:#selector(NSText.cut(_:)),keyEquivalent:"x")
+        menu.addItem(withTitle:"Copy",action:#selector(NSText.copy(_:)),keyEquivalent:"c")
+        menu.addItem(withTitle:"Paste",action:#selector(NSText.paste(_:)),keyEquivalent:"v")
+        menu.addItem(withTitle:"Delete",action:#selector(NSText.delete(_:)),keyEquivalent:"")
+        menu.addItem(withTitle:"Select All",action:#selector(NSText.selectAll(_:)),keyEquivalent:"a")
+        let item = NSMenuItem(title:"Edit",action:nil,keyEquivalent:""); item.submenu = menu
+        return item
+    }
+    static func makeWindowMenuItem() -> NSMenuItem {
+        let menu = NSMenu(title:"Window")
+        menu.addItem(withTitle:"Minimize",action:#selector(NSWindow.performMiniaturize(_:)),keyEquivalent:"m")
+        menu.addItem(withTitle:"Close",action:#selector(NSWindow.performClose(_:)),keyEquivalent:"w")
+        let item = NSMenuItem(title:"Window",action:nil,keyEquivalent:""); item.submenu = menu
+        return item
+    }
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool { openSettings(); return true }
     private func setStatusVisible(_ visible: Bool) {
         if !visible { if let item = statusItem { NSStatusBar.system.removeStatusItem(item) }; statusItem = nil; return }
