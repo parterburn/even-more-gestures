@@ -3,18 +3,17 @@
     <channel>
         <title>Even More Gestures</title>
         <item>
-            <title>0.2.32</title>
-            <pubDate>Tue, 01 Dec 2026 11:08:19 -0700</pubDate>
+            <title>0.2.33</title>
+            <pubDate>Tue, 01 Dec 2026 11:35:45 -0700</pubDate>
             <link>https://paularterburn.com/even-more-gestures/</link>
-            <sparkle:version>35</sparkle:version>
-            <sparkle:shortVersionString>0.2.32</sparkle:shortVersionString>
+            <sparkle:version>36</sparkle:version>
+            <sparkle:shortVersionString>0.2.33</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <description sparkle:format="markdown"><![CDATA[# Even More Gestures 0.2.32
+            <description sparkle:format="markdown"><![CDATA[# Even More Gestures 0.2.33
 
-- Edit your gestures with Claude or ChatGPT. In Settings, Copy Prompt for AI gives an assistant everything it needs to suggest changes. Paste its answer back with Import from Clipboard (or import a file), review each change in a preview, and apply it. You can undo an import, and Export saves your current setup. Nothing is sent over the network.
-- New Quit button in Settings, so you can quit even when the menu bar icon is hidden.
+- Standard keyboard shortcuts now work in Settings. ⌘A, ⌘C, ⌘V, ⌘X and ⌘Z work in text fields such as the Apps search box, and ⌘W closes and ⌘M minimizes the Settings window.
 ]]></description>
-            <enclosure url="https://github.com/parterburn/even-more-gestures/releases/download/v0.2.32/Even-More-Gestures-0.2.32.zip" length="4320457" type="application/octet-stream" sparkle:edSignature="PcfBCHIusAB9nC0fMey7GwUYJpx4YN8/S+6uVn/IDEMPo6za7POBb1xMrkLsvabrmE/w3qYA3feIvU2Y8/jRDQ=="/>
+            <enclosure url="https://github.com/parterburn/even-more-gestures/releases/download/v0.2.33/Even-More-Gestures-0.2.33.zip" length="4322518" type="application/octet-stream" sparkle:edSignature="lGlcm1i757a+LMBuK2iXEVVWKfwIvMGzEcBX+U3W3B5JUiaQr9n1xjHtTTKelO5cvGqwJ+4bcezbJIJvxfC3AA=="/>
         </item>
     </channel>
 </rss>
