@@ -1024,11 +1024,11 @@
       "newTab": {
         "menuPaths": [
           [
-            "Go",
-            "Go to File\u2026"
+            "File",
+            "New Text File"
           ]
         ],
-        "shortcut": "cmd+p"
+        "shortcut": "cmd+n"
       },
       "reopenClosedTab": {
         "menuPaths": [
@@ -1101,11 +1101,11 @@
       "newTab": {
         "menuPaths": [
           [
-            "Go",
-            "Go to File\u2026"
+            "File",
+            "New Text File"
           ]
         ],
-        "shortcut": "cmd+p"
+        "shortcut": "cmd+n"
       },
       "reopenClosedTab": {
         "menuPaths": [
@@ -1144,7 +1144,7 @@
   },
   {
     "bundleIdentifier": "com.exafunction.windsurf",
-    "name": "Windsurf",
+    "name": "Devin Desktop",
     "actions": {
       "nextTab": {
         "menuPaths": [
@@ -1178,11 +1178,88 @@
       "newTab": {
         "menuPaths": [
           [
-            "Go",
-            "Go to File\u2026"
+            "File",
+            "New Text File"
           ]
         ],
-        "shortcut": "cmd+p"
+        "shortcut": "cmd+n"
+      },
+      "reopenClosedTab": {
+        "menuPaths": [
+          [
+            "History",
+            "Reopen Last Closed Tab"
+          ],
+          [
+            "File",
+            "Reopen Closed Tab"
+          ]
+        ],
+        "shortcut": "cmd+shift+t"
+      },
+      "toggleLeftSidebar": {
+        "menuPaths": [
+          [
+            "View",
+            "Show Sidebar"
+          ],
+          [
+            "View",
+            "Hide Sidebar"
+          ]
+        ],
+        "shortcut": "cmd+b"
+      },
+      "toggleRightSidebar": {
+        "menuPaths": [],
+        "shortcut": "cmd+alt+b"
+      }
+    },
+    "rotateEnabled": true,
+    "closeEnabled": true,
+    "verification": "Starter preset \u2022 physical verification pending"
+  },
+  {
+    "bundleIdentifier": "com.google.antigravity-ide",
+    "name": "Antigravity IDE",
+    "actions": {
+      "nextTab": {
+        "menuPaths": [
+          [
+            "Go",
+            "Switch Editor",
+            "Next Editor"
+          ]
+        ],
+        "shortcut": "cmd+alt+right"
+      },
+      "previousTab": {
+        "menuPaths": [
+          [
+            "Go",
+            "Switch Editor",
+            "Previous Editor"
+          ]
+        ],
+        "shortcut": "cmd+alt+left"
+      },
+      "closeTab": {
+        "menuPaths": [
+          [
+            "File",
+            "Close Editor"
+          ]
+        ],
+        "shortcut": "cmd+w"
+      },
+      "newTab": {
+        "menuPaths": [
+          [
+            "File",
+            "New Text File"
+          ]
+        ],
+        "shortcut": "cmd+n"
       },
       "reopenClosedTab": {
         "menuPaths": [
@@ -1322,7 +1399,7 @@
       },
       "newTab": {
         "menuPaths": [],
-        "shortcut": "cmd+p"
+        "shortcut": "cmd+n"
       },
       "toggleLeftSidebar": {
         "menuPaths": [],
@@ -1355,7 +1432,7 @@
       },
       "newTab": {
         "menuPaths": [],
-        "shortcut": "cmd+p"
+        "shortcut": "cmd+n"
       }
     },
     "rotateEnabled": true,

@@ -6,7 +6,7 @@ final class PresetTests: XCTestCase {
     @MainActor func testSafeDefaultsAndExplicitOverrides() throws {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString).appendingPathComponent("overrides.json")
         let store = PresetStore(file:file)
-        XCTAssertEqual(store.presets.count,50)
+        XCTAssertEqual(store.presets.count,51)
         XCTAssertNil(store.error)
         for id in ["com.apple.Terminal","com.googlecode.iterm2","com.mitchellh.ghostty","dev.warp.Warp-Stable"] { XCTAssertNil(store.plan(action:.closeTab,bundleIdentifier:id)) }
         for id in ["com.apple.Preview","com.apple.Photos","com.apple.Maps"] { XCTAssertNil(store.plan(action:.nextTab,bundleIdentifier:id)) }
@@ -90,6 +90,8 @@ final class PresetTests: XCTestCase {
         XCTAssertNil(store.plan(action:.closeTab,bundleIdentifier:claude))
         XCTAssertEqual(store.plan(action:.newTab,bundleIdentifier:claude)?.shortcut,"cmd+n")
         XCTAssertEqual(store.preset(for:"com.openai.codex")?.name,"Codex")
+        XCTAssertEqual(store.preset(for:"com.google.antigravity-ide")?.name,"Antigravity IDE")
+        XCTAssertEqual(store.plan(action:.toggleRightSidebar,bundleIdentifier:"com.google.antigravity-ide")?.shortcut,"cmd+alt+b")
         XCTAssertEqual(store.plan(action:.toggleLeftSidebar,bundleIdentifier:"company.thebrowser.Browser")?.shortcut,"cmd+s")
         XCTAssertEqual(store.plan(action:.toggleLeftSidebar,bundleIdentifier:"notion.id")?.shortcut,"cmd+\\")
         XCTAssertNotNil(KeyShortcut.parse("cmd+\\"))
@@ -99,7 +101,9 @@ final class PresetTests: XCTestCase {
         for id in ["notion.id","com.dabbledev.Notico"] { XCTAssertEqual(store.plan(action:.toggleRightSidebar,bundleIdentifier:id)?.shortcut,"cmd+j",id) }
         XCTAssertNil(store.plan(action:.closeTab,bundleIdentifier:"com.dabbledev.Notico"))
         XCTAssertEqual(store.plan(action:.toggleRightSidebar,bundleIdentifier:"dev.zed.Zed")?.shortcut,"cmd+r")
-        XCTAssertEqual(store.plan(action:.newTab,bundleIdentifier:"dev.zed.Zed")?.shortcut,"cmd+p")
+        XCTAssertEqual(store.plan(action:.newTab,bundleIdentifier:"dev.zed.Zed")?.shortcut,"cmd+n")
+        XCTAssertEqual(store.plan(action:.newTab,bundleIdentifier:"com.sublimetext.4")?.shortcut,"cmd+n")
+        for id in ["com.microsoft.VSCode","com.todesktop.230313mzl4w4u92","com.exafunction.windsurf","com.google.antigravity-ide"] { XCTAssertEqual(store.plan(action:.newTab,bundleIdentifier:id)?.shortcut,"cmd+n") }
         XCTAssertEqual(store.plan(action:.toggleLeftSidebar,bundleIdentifier:"com.tinyspeck.slackmacgap")?.shortcut,"cmd+shift+d")
         XCTAssertEqual(store.plan(action:.toggleLeftSidebar,bundleIdentifier:"com.spotify.client")?.shortcut,"alt+shift+l")
         XCTAssertEqual(store.plan(action:.toggleRightSidebar,bundleIdentifier:"com.spotify.client")?.shortcut,"alt+shift+r")
