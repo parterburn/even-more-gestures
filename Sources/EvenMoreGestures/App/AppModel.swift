@@ -228,7 +228,7 @@ struct InstalledApp: Identifiable {
     func finishOnboarding() { showOnboarding = false; practice = false; UserDefaults.standard.set(true, forKey: "onboarded") }
     func handle(_ event: GestureEvent) {
         if practice && NSApp.isActive { practiceEvent(event); return }
-        guard !pause.isPaused(), permission, !NSApp.isActive,
+        guard !modifierKeyHeld(), !pause.isPaused(), permission, !NSApp.isActive,
               let app = NSWorkspace.shared.frontmostApplication, let bundle = app.bundleIdentifier,
               app.processIdentifier != ProcessInfo.processInfo.processIdentifier, store.isEnabled(bundleIdentifier: bundle) else { return }
         let pid = app.processIdentifier
@@ -275,8 +275,13 @@ struct InstalledApp: Identifiable {
             if haptics { NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now) }
         }
     }
+    /// Holding ⌘, ⌥, ⌃ or ⇧ means the touch is part of something else (a modified click, a
+    /// selection), so gestures stand down. Reads the physical keyboard, not posted events.
+    private func modifierKeyHeld() -> Bool {
+        !CGEventSource.flagsState(.hidSystemState).intersection([.maskCommand, .maskAlternate, .maskControl, .maskShift]).isEmpty
+    }
     private func canHandleExternalInput() -> Bool {
-        guard !pause.isPaused(), permission, AXIsProcessTrusted(), !NSApp.isActive,
+        guard !modifierKeyHeld(), !pause.isPaused(), permission, AXIsProcessTrusted(), !NSApp.isActive,
               let app = NSWorkspace.shared.frontmostApplication, let bundle = app.bundleIdentifier,
               app.processIdentifier != ProcessInfo.processInfo.processIdentifier else { return false }
         return store.isEnabled(bundleIdentifier: bundle)
