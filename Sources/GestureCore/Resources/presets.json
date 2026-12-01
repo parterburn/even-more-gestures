@@ -1399,7 +1399,7 @@
       },
       "newTab": {
         "menuPaths": [],
-        "shortcut": "cmd+p"
+        "shortcut": "cmd+n"
       },
       "toggleLeftSidebar": {
         "menuPaths": [],
@@ -1432,7 +1432,7 @@
       },
       "newTab": {
         "menuPaths": [],
-        "shortcut": "cmd+p"
+        "shortcut": "cmd+n"
       }
     },
     "rotateEnabled": true,
