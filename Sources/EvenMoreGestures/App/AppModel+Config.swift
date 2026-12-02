@@ -50,7 +50,7 @@ extension AppModel {
         let prompt = GestureConfig.aiPrompt(settings: gestureSettings, overrides: store.overrides, presets: store.presets)
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(prompt, forType: .string)
-        configNotice = "Prompt copied. Paste it into Claude or ChatGPT and add what you want to change. Then copy the reply and choose Import from Clipboard."
+        configNotice = "Prompt copied. Paste it into Claude or ChatGPT, then copy the reply and choose Import from Clipboard."
     }
     func exportSettings() {
         let panel = NSSavePanel()
