@@ -105,9 +105,6 @@ struct InstalledApp: Identifiable {
     private var practiceUndo = UndoWindow()
     private var routeGeneration = 0
     private var lastSpaceChange = Date.distantPast
-    /// Counts app activations, so a gesture aimed at the window under the pointer can wait for its own.
-    private var activations = 0
-    private var focusingPointedApp = false
     init() {
         let defaults = UserDefaults.standard
         // Keep in step with GestureConfig.factoryDefaults, which the AI prompt uses for "reset to defaults".
@@ -149,7 +146,7 @@ struct InstalledApp: Identifiable {
         observations.append(center.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] note in
             MainActor.assumeIsolated {
                 guard let self, let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication else { return }
-                self.routeGeneration += 1; self.input.resetGestureSessions(); self.activations += 1
+                self.routeGeneration += 1; self.input.resetGestureSessions()
                 if app.processIdentifier != ProcessInfo.processInfo.processIdentifier { self.lastApp = app }
             }
         })
@@ -288,48 +285,10 @@ struct InstalledApp: Identifiable {
     private func stopPauseCountdown() { pauseCountdown?.cancel(); pauseCountdown = nil }
     func finishOnboarding() { showOnboarding = false; practice = false; UserDefaults.standard.set(true, forKey: "onboarded") }
     func handle(_ event: GestureEvent) {
-        let ownPID = ProcessInfo.processInfo.processIdentifier
-        let front = NSWorkspace.shared.frontmostApplication
-        // Gestures act on the window under the pointer, like scrolling and macOS's own pinch-zoom,
-        // not only on the focused app. With nothing under the pointer, fall back to the focused app.
-        let pointed = PointerTarget.window()
-        if practice && NSApp.isActive && (pointed == nil || pointed?.pid == ownPID) { practiceEvent(event); return }
-        guard !modifierKeyHeld(), !pause.isPaused(), permission else { return }
-        if let pointed, pointed.pid != ownPID, pointed.pid != front?.processIdentifier,
-           let app = NSRunningApplication(processIdentifier: pointed.pid), let bundle = app.bundleIdentifier,
-           store.isEnabled(bundleIdentifier: bundle) {
-            // Shortcuts and menus only reach the focused app, so focus the pointed window first,
-            // as a click on it would, then act once macOS reports it frontmost.
-            // One focus at a time: further events from the same touch are dropped while it lands.
-            guard !focusingPointedApp else { return }
-            focusingPointedApp = true
-            let activationsBefore = activations
-            PointerTarget.focus(pointed, app: app)
-            awaitActivation(of: app, after: activationsBefore, deadline: Date().addingTimeInterval(0.6)) { [weak self] activated in
-                guard let self else { return }
-                self.focusingPointedApp = false
-                if activated { self.perform(event, in: app) }
-            }
-            return
-        }
-        guard !NSApp.isActive, let front else { return }
-        // Another window of the focused app: bring it forward so the action lands there.
-        if let pointed, pointed.pid == front.processIdentifier { PointerTarget.raise(pointed) }
-        perform(event, in: front)
-    }
-    /// Waits until the activation observer has handled `app` becoming frontmost. That observer
-    /// resets gesture sessions and generations, so acting before it runs would be cancelled.
-    private func awaitActivation(of app: NSRunningApplication, after count: Int, deadline: Date, then run: @escaping (Bool) -> Void) {
-        if activations != count, NSWorkspace.shared.frontmostApplication?.processIdentifier == app.processIdentifier { run(true); return }
-        guard Date() < deadline else { run(false); return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.02) { [weak self] in
-            guard let self else { return }
-            self.awaitActivation(of: app, after: count, deadline: deadline, then: run)
-        }
-    }
-    private func perform(_ event: GestureEvent, in app: NSRunningApplication) {
-        guard let bundle = app.bundleIdentifier, app.processIdentifier != ProcessInfo.processInfo.processIdentifier,
-              store.isEnabled(bundleIdentifier: bundle) else { return }
+        if practice && NSApp.isActive { practiceEvent(event); return }
+        guard !modifierKeyHeld(), !pause.isPaused(), permission, !NSApp.isActive,
+              let app = NSWorkspace.shared.frontmostApplication, let bundle = app.bundleIdentifier,
+              app.processIdentifier != ProcessInfo.processInfo.processIdentifier, store.isEnabled(bundleIdentifier: bundle) else { return }
         let pid = app.processIdentifier
         let action: GestureAction
         switch event {
