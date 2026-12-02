@@ -10,6 +10,7 @@ struct SettingsView: View {
     @State private var appFilter: String?
     /// The app whose gestures are open; nil shows the grid.
     @State private var selectedApp: String?
+    @State private var showingAIEdit = false
     @State private var scrollTarget: String?
     @State private var editing: ShortcutSelection?
     @State private var isVisible = false
@@ -319,6 +320,13 @@ struct SettingsView: View {
                     guard let id = model.addApp() else { return }
                     search = ""; appFilter = nil; openApp(id)
                 } label:{ Label("Add App",systemImage:"plus") }
+                Button { withAnimation(.easeInOut(duration:0.15)) { showingAIEdit.toggle() } } label: {
+                    Label("Edit with AI",systemImage:"sparkles")
+                }.help("Change app gestures by describing what you want to an AI assistant")
+            }
+            if showingAIEdit {
+                AIEditPanel(model:model).font(.system(size:12)).padding(16).frame(maxWidth:.infinity,alignment:.leading).card()
+                    .transition(.opacity.combined(with:.move(edge:.top)))
             }
             ScrollView(.horizontal, showsIndicators:false) {
                 HStack(spacing:6) {
@@ -541,8 +549,8 @@ struct SettingsView: View {
             Text("Some gestures may not work in full-screen apps or while switching Spaces.").font(.caption).foregroundStyle(.secondary)
             if model.conflicts.isEmpty { banner("No other gesture utilities detected.",icon:"checkmark.shield",color:.green) }
             ForEach(model.conflicts,id:\.self) { banner($0,icon:"exclamationmark.triangle",color:.orange) }
-            sectionLabel("EDIT WITH AI")
-            ConfigTransferCard(model:model).font(.system(size:12)).padding(16).frame(maxWidth:.infinity,alignment:.leading).card()
+            sectionLabel("BACKUP")
+            BackupCard(model:model).font(.system(size:12)).padding(16).frame(maxWidth:.infinity,alignment:.leading).card()
             sectionLabel("UPDATES & ABOUT")
             VStack(alignment:.leading,spacing:9) {
                 Text("Even More Gestures \(Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "")").fontWeight(.medium)

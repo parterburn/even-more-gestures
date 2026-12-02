@@ -1,8 +1,8 @@
 import SwiftUI
 import GestureCore
 
-/// General tab card: copy a prompt for an AI chat, import its reply, or back up to a file.
-struct ConfigTransferCard: View {
+/// Apps tab panel: copy a prompt for an AI assistant, then import its reply.
+struct AIEditPanel: View {
     @ObservedObject var model: AppModel
     var body: some View {
         VStack(alignment:.leading,spacing:12) {
@@ -12,19 +12,40 @@ struct ConfigTransferCard: View {
                 Button("Copy Prompt for AI") { model.copyAIPrompt() }
                 Button("Import from Clipboard…") { model.importFromClipboard() }
                 Spacer()
+            }
+            ConfigNoticeRow(model:model)
+            Text("This app sends nothing anywhere. The prompt includes your gesture settings and the apps in your list, with their bundle IDs and when you last opened them.")
+                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+        }
+    }
+}
+
+/// General tab card: back up settings to a file or restore them.
+struct BackupCard: View {
+    @ObservedObject var model: AppModel
+    var body: some View {
+        VStack(alignment:.leading,spacing:12) {
+            HStack(spacing:10) {
+                Text("Save your settings to a file, or load them on another Mac.").foregroundStyle(.secondary)
+                Spacer()
                 Button("Export…") { model.exportSettings() }
                 Button("Import File…") { model.importFromFile() }
             }
-            if let notice = model.configNotice {
-                HStack(spacing:8) {
-                    Image(systemName:"checkmark.circle.fill").foregroundStyle(.green)
-                    Text(notice).fixedSize(horizontal:false,vertical:true)
-                    Spacer(minLength:0)
-                    if model.importUndo != nil { Button("Undo Import") { model.undoImport() } }
-                }
+            ConfigNoticeRow(model:model)
+        }
+    }
+}
+
+private struct ConfigNoticeRow: View {
+    @ObservedObject var model: AppModel
+    var body: some View {
+        if let notice = model.configNotice {
+            HStack(spacing:8) {
+                Image(systemName:"checkmark.circle.fill").foregroundStyle(.green)
+                Text(notice).fixedSize(horizontal:false,vertical:true)
+                Spacer(minLength:0)
+                if model.importUndo != nil { Button("Undo Import") { model.undoImport() } }
             }
-            Text("This app sends nothing anywhere. The prompt includes your gesture settings and the apps in your list, with their bundle IDs and when you last opened them.")
-                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
         }
     }
 }
