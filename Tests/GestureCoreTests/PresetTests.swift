@@ -72,6 +72,10 @@ final class PresetTests: XCTestCase {
         XCTAssertEqual(store.plan(action:.toggleLeftSidebar,bundleIdentifier:"com.apple.Maps")?.shortcut,"cmd+ctrl+s")
         XCTAssertEqual(store.plan(action:.toggleLeftSidebar,bundleIdentifier:"com.google.Chrome")?.shortcut,"cmd+shift+l")
         XCTAssertEqual(store.plan(action:.toggleRightSidebar,bundleIdentifier:"com.google.Chrome")?.shortcut,"ctrl+g")
+        for id in ["com.google.Chrome","com.brave.Browser","com.microsoft.edgemac","company.thebrowser.Browser"] {
+            XCTAssertEqual(store.plan(action:.nextTab,bundleIdentifier:id)?.menuPaths.first,["Tab","Select Next Tab"],id)
+            XCTAssertEqual(store.plan(action:.previousTab,bundleIdentifier:id)?.menuPaths.first,["Tab","Select Previous Tab"],id)
+        }
         for id in ["com.openai.chat","com.openai.codex"] {
             XCTAssertEqual(store.plan(action:.toggleLeftSidebar,bundleIdentifier:id)?.shortcut,"cmd+b")
             XCTAssertEqual(store.plan(action:.toggleRightSidebar,bundleIdentifier:id)?.shortcut,"cmd+alt+b")
