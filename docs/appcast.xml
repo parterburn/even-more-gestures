@@ -3,17 +3,25 @@
     <channel>
         <title>Even More Gestures</title>
         <item>
-            <title>0.2.33</title>
-            <pubDate>Tue, 01 Dec 2026 11:35:45 -0700</pubDate>
+            <title>0.2.34</title>
+            <pubDate>Tue, 01 Dec 2026 21:31:53 -0700</pubDate>
             <link>https://paularterburn.com/even-more-gestures/</link>
-            <sparkle:version>36</sparkle:version>
-            <sparkle:shortVersionString>0.2.33</sparkle:shortVersionString>
+            <sparkle:version>38</sparkle:version>
+            <sparkle:shortVersionString>0.2.34</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <description sparkle:format="markdown"><![CDATA[# Even More Gestures 0.2.33
+            <description sparkle:format="markdown"><![CDATA[# Even More Gestures 0.2.34
 
-- Standard keyboard shortcuts now work in Settings. ⌘A, ⌘C, ⌘V, ⌘X and ⌘Z work in text fields such as the Apps search box, and ⌘W closes and ⌘M minimizes the Settings window.
+- New presets for Antigravity IDE, Transmit and Contacts. Windsurf is now Devin Desktop.
+- Spread opens a new file in VS Code, Cursor, Zed, Sublime Text and the other code editors.
+- Mail: spread opens a new viewer tab and pinch closes a tab.
+- Four-finger swipes are more forgiving, and gestures stand down while you hold ⌘, ⌥, ⌃ or ⇧.
+- macOS three-finger drag works again for selecting text and moving windows.
+- Continuous tabbing: twist far and hold still to keep switching tabs. On by default.
+- Settings are regrouped by gesture, with a Try It tab, an Apps icon grid with category filters, and optional labels for custom shortcuts.
+- The AI prompt now starts a conversation about your settings and returns the complete config to import.
+- Updates install automatically by default. You can turn this off in Settings.
 ]]></description>
-            <enclosure url="https://github.com/parterburn/even-more-gestures/releases/download/v0.2.33/Even-More-Gestures-0.2.33.zip" length="4322518" type="application/octet-stream" sparkle:edSignature="lGlcm1i757a+LMBuK2iXEVVWKfwIvMGzEcBX+U3W3B5JUiaQr9n1xjHtTTKelO5cvGqwJ+4bcezbJIJvxfC3AA=="/>
+            <enclosure url="https://github.com/parterburn/even-more-gestures/releases/download/v0.2.34/Even-More-Gestures-0.2.34.zip" length="4614369" type="application/octet-stream" sparkle:edSignature="R9gPBQXEoZ2BZLzqBn3Ku1pdhOnprnrBuKohH5eFhA5lDesgfBmRXy6y0lg5M2rybVx+INFdUrd8M0jP5x+YDw=="/>
         </item>
     </channel>
 </rss>
