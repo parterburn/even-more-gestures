@@ -469,12 +469,17 @@ struct SettingsView: View {
     private func modeLabel(_ mode: ActionOverride) -> String { switch mode {case .useDefault:return "Default";case .off:return "Off";case .custom:return "Custom"} }
     private var generalView: some View {
         VStack(alignment:.leading,spacing:18) {
-            sectionLabel("EVERYDAY")
             VStack(spacing:16) {
                 settingToggle("Launch at login",value:Binding(get:{model.launchAtLogin},set:{model.setLogin($0)}))
                 Divider()
-                settingToggle("Show menu bar icon",value:$model.showMenuIcon)
-                Text("When hidden, open the app from Finder or Spotlight to get back here.").font(.caption).foregroundStyle(.secondary).frame(maxWidth:.infinity,alignment:.leading)
+                HStack(alignment:.firstTextBaseline) {
+                    VStack(alignment:.leading,spacing:3) {
+                        Text("Show menu bar icon")
+                        Text("When hidden, open the app from Finder or Spotlight to get back here.").font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Toggle("Show menu bar icon",isOn:$model.showMenuIcon).labelsHidden()
+                }
                 Divider()
                 HStack { Text("Gestures"); Spacer(); Button(model.paused ? "Resume" : "Pause") { model.togglePause() }; Button("Pause for 1 Hour") { model.pauseForHour() } }
                 Divider()
