@@ -155,6 +155,8 @@ struct GestureOptionsSheet: View {
                 Text("Swipe left to toggle left sidebar (default)").tag(false)
                 Text("Swipe left to toggle right sidebar").tag(true)
             }
+            Text("In apps with a sidebar gesture, this swipe no longer switches Spaces. Hold ⌘ while swiping to switch Spaces instead.")
+                .font(.system(size:12)).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
         case .click:
             menuRow("Works with", nil, selection:$model.threeFingerTap) {
                 Text("Click + tap (default)").tag(true)
