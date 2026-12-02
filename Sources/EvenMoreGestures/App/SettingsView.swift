@@ -28,6 +28,7 @@ struct SettingsView: View {
                 Image(nsImage:NSApp.applicationIconImage).resizable().interpolation(.high).frame(width:52,height:52)
                 VStack(alignment:.leading,spacing:4) {
                     Text("Even More Gestures").font(.system(size:20,weight:.semibold))
+                    Text("Trackpad gestures for tabs, sidebars, and links in your apps.").font(.system(size:14)).foregroundStyle(.secondary)
                 }
                 Spacer()
                 // The Accessibility banner below already says this.
