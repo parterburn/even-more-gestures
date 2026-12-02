@@ -2226,6 +2226,24 @@
         ],
         "shortcut": null
       },
+      "closeTab": {
+        "menuPaths": [
+          [
+            "File",
+            "Close Tab"
+          ]
+        ],
+        "shortcut": null
+      },
+      "newTab": {
+        "menuPaths": [
+          [
+            "File",
+            "New Viewer Tab"
+          ]
+        ],
+        "shortcut": "alt+shift+cmd+n"
+      },
       "toggleLeftSidebar": {
         "menuPaths": [
           [
@@ -2249,7 +2267,7 @@
       }
     },
     "rotateEnabled": true,
-    "closeEnabled": false,
+    "closeEnabled": true,
     "verification": "Starter preset \u2022 physical verification pending"
   },
   {

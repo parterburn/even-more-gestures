@@ -65,9 +65,15 @@ final class PresetTests: XCTestCase {
             let plan = store.plan(action:.toggleLeftSidebar,bundleIdentifier:id)
             XCTAssertTrue(plan?.menuPaths.contains(["View", menuItem]) == true, id)
             XCTAssertEqual(plan?.shortcut, shortcut, id)
-            XCTAssertNil(store.plan(action:.closeTab,bundleIdentifier:id), id)
+            if id != "com.apple.mail" { XCTAssertNil(store.plan(action:.closeTab,bundleIdentifier:id), id) }
         }
         XCTAssertNotNil(store.plan(action:.nextTab,bundleIdentifier:"com.apple.mail"))
+        // Mail: pinch closes a tab only through its Close Tab menu item, so it never closes the last viewer window.
+        XCTAssertEqual(store.plan(action:.closeTab,bundleIdentifier:"com.apple.mail")?.menuPaths,[["File","Close Tab"]])
+        XCTAssertNil(store.plan(action:.closeTab,bundleIdentifier:"com.apple.mail")?.shortcut)
+        XCTAssertEqual(store.plan(action:.newTab,bundleIdentifier:"com.apple.mail")?.menuPaths,[["File","New Viewer Tab"]])
+        XCTAssertEqual(store.plan(action:.newTab,bundleIdentifier:"com.apple.mail")?.shortcut,"alt+shift+cmd+n")
+        XCTAssertNotNil(KeyShortcut.parse("alt+shift+cmd+n"))
         XCTAssertEqual(store.plan(action:.toggleLeftSidebar,bundleIdentifier:"com.apple.Preview")?.shortcut,"alt+cmd+1")
         XCTAssertEqual(store.plan(action:.toggleRightSidebar,bundleIdentifier:"com.apple.Preview")?.shortcut,"alt+cmd+2")
         XCTAssertEqual(store.plan(action:.toggleRightSidebar,bundleIdentifier:"com.anthropic.claudefordesktop")?.shortcut,"cmd+.")
