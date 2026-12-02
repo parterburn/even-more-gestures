@@ -225,7 +225,14 @@ struct SettingsView: View {
         }.card().clipShape(RoundedRectangle(cornerRadius:10))
     }
     private var hapticsCard: some View {
-        settingToggle("Haptic feedback", value:$model.haptics)
+        HStack(alignment:.firstTextBaseline) {
+            VStack(alignment:.leading,spacing:3) {
+                Text("Haptic feedback")
+                Text("Trackpad taps lightly when a gesture fires.").font(.system(size:12)).foregroundStyle(.primary.opacity(0.68))
+            }
+            Spacer()
+            Toggle("Haptic feedback",isOn:$model.haptics).labelsHidden()
+        }
             .font(.system(size:13)).toggleStyle(.switch).controlSize(.small)
             .padding(.horizontal,16).padding(.vertical,12).card()
     }
