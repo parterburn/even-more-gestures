@@ -408,13 +408,13 @@ struct InstalledApp: Identifiable {
     private func practiceHaptic() {
         if haptics { NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now) }
     }
-    /// A click on the demo's link: with 3 fingers down it's a middle click, which opens a new tab.
     /// A physical 3-finger click in the demo: like a middle-click, it opens the link under the pointer in a new tab.
     private func handleDemoThreeFingerClick() {
         guard practice && NSApp.isActive else { return }
         guard threeFingerClick else { lastEvent = "3-finger click is off in Gestures"; return }
         if practiceLinkHovered { practiceOpenLink(newTab: true) } else { lastEvent = "Point at the link, then click with 3 fingers" }
     }
+    /// A click on the demo's link: with 3 fingers down it's a middle click, which opens a new tab.
     func practiceLinkClicked() {
         // The plain click a 3-finger press may also deliver; the press already opened the link.
         guard !input.threeFingerPressedRecently() else { return }
