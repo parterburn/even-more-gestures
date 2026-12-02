@@ -129,7 +129,10 @@ final class GestureConfigTests: XCTestCase {
         XCTAssertTrue(prompt.contains("Safari (com.apple.Safari): nextTab=cmd+shift+]"))
         XCTAssertTrue(prompt.contains("Terminal (com.apple.Terminal):") && prompt.contains("closeTab=off"))
         XCTAssertTrue(prompt.contains("\"com.example.App\""))
-        XCTAssertTrue(prompt.hasSuffix("## What I want to change\n"))
+        // Pasted as is, the prompt has the AI summarize and ask first, with no blank request at the end.
+        XCTAssertFalse(prompt.contains("## What I want to change"))
+        XCTAssertTrue(prompt.contains("Ask what I'd like to change"))
+        XCTAssertTrue(prompt.hasSuffix("```"))
     }
 
     @MainActor func testReplaceOverridesPersists() {

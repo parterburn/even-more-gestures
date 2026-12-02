@@ -378,7 +378,12 @@ public enum GestureConfig {
             return "- \(preset.name) (\(preset.bundleIdentifier)): \(actions.joined(separator: ", "))"
         }.joined(separator: "\n")
         return """
-        You are helping me change my settings for Even More Gestures, a macOS app that turns trackpad gestures into actions in each app. I'll describe what I want at the end. Reply with the JSON I should import, in one ```json code block, followed by one line per change saying what it does.
+        You are helping me change my settings for Even More Gestures, a macOS app that turns trackpad gestures into actions in each app. I pasted this without adding a request, so start the conversation:
+
+        1. In a few short bullets, summarize my current settings from "My current settings" below: which gestures are on, the pinch fingers and rotation step, and any apps I've customized (turned off, removed, or given custom shortcuts or labels). Use plain words, not JSON keys.
+        2. Ask what I'd like to change. Offer 3 or 4 example requests that fit my settings, like "turn off pinch in Figma", "make swipe left open Slack's sidebar with cmd+shift+d, labeled Toggle sidebar", "switch pinch to 3 fingers" or "turn off gestures in Terminal".
+        3. Don't write any JSON yet. Wait for my answer. Ask a short question if anything is unclear, such as an app's bundle identifier.
+        4. Once I've said what I want, reply with the JSON to import, in one ```json code block, then one line per change saying what it does. I'll paste the JSON back into the app, which shows every change before applying it.
 
         ## Rules for the JSON
         - Top level: {"format": "\(format)", "version": \(version), "gestures": {...}, "apps": {...}}. No other keys are allowed anywhere; the app rejects unknown keys.
@@ -410,9 +415,6 @@ public enum GestureConfig {
         ```json
         \(current)
         ```
-
-        ## What I want to change
-
         """
     }
 }
