@@ -37,6 +37,11 @@ struct InstalledApp: Identifiable {
     @Published var pinchEnabled: Bool { didSet { save(pinchEnabled, "pinch"); input.resetGestureSessions() } }
     @Published var leftEnabled: Bool { didSet { save(leftEnabled, "left"); input.resetGestureSessions() } }
     @Published var rightEnabled: Bool { didSet { save(rightEnabled, "right"); input.resetGestureSessions() } }
+    /// Settings shows one 4-finger swipe toggle; it drives both directions together.
+    var swipeEnabled: Bool {
+        get { leftEnabled || rightEnabled }
+        set { if leftEnabled != newValue { leftEnabled = newValue }; if rightEnabled != newValue { rightEnabled = newValue } }
+    }
     @Published var undoEnabled: Bool { didSet { save(undoEnabled, "undo"); undo.clear() } }
     @Published var pinchFingerCount: Int { didSet { UserDefaults.standard.set(pinchFingerCount, forKey: "pinchFingers"); input.setPinchFingers(pinchFingerCount) } }
     @Published var threeFingerClick: Bool { didSet { save(threeFingerClick, "threeFingerClick"); input.setThreeFingerClick(enabled: threeFingerClick, action: .middleClick); input.setThreeFingerTap(enabled: threeFingerTapActive) } }
@@ -74,7 +79,10 @@ struct InstalledApp: Identifiable {
         let defaults = UserDefaults.standard
         defaults.register(defaults: ["rotate":true,"pinch":true,"left":true,"right":true,"undo":true,"threeFingerClick":true,"threeFingerTap":true,"haptics":true,"hud":true,"menuIcon":true,"rotationStep":35.0,"continuousTabbing":true,"pinchFingers":2])
         rotateEnabled = defaults.bool(forKey: "rotate"); pinchEnabled = defaults.bool(forKey: "pinch")
-        leftEnabled = defaults.bool(forKey: "left"); rightEnabled = defaults.bool(forKey: "right")
+        // Left and right swipes used to be separate toggles. Keep them in step: on if either was.
+        let swipe = defaults.bool(forKey: "left") || defaults.bool(forKey: "right")
+        leftEnabled = swipe; rightEnabled = swipe
+        defaults.set(swipe, forKey: "left"); defaults.set(swipe, forKey: "right")
         undoEnabled = defaults.bool(forKey: "undo"); haptics = defaults.bool(forKey: "haptics")
         pinchFingerCount = defaults.integer(forKey: "pinchFingers") == 2 ? 2 : 3
         threeFingerClick = defaults.bool(forKey: "threeFingerClick")

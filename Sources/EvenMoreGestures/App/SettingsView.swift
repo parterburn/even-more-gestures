@@ -170,9 +170,7 @@ struct SettingsView: View {
             groupDivider
             pinchGroup
             groupDivider
-            swipeLeftGroup
-            Divider().padding(.leading,50)
-            swipeRightGroup
+            swipeGroup
             groupDivider
             middleClickGroup
         }.card().clipShape(RoundedRectangle(cornerRadius:10))
@@ -231,16 +229,10 @@ struct SettingsView: View {
             Text("3 fingers").tag(3)
         }.labelsHidden().pickerStyle(.segmented).frame(width:190)
     }
-    private var swipeLeftGroup: some View {
-        gestureGroup([.left]) {
-            gestureRow("4-finger swipe left", subtitle:"Shows or hides the left sidebar in selected apps", icon:"sidebar.left", binding:$model.leftEnabled, preview:.left)
-        }
-    }
-    private var swipeRightGroup: some View {
-        let anySwipe: Bool = model.leftEnabled || model.rightEnabled
-        return gestureGroup([.right]) {
-            gestureRow("4-finger swipe right", subtitle:"Shows or hides the right sidebar in selected apps", icon:"sidebar.right", binding:$model.rightEnabled, preview:.right)
-            if anySwipe {
+    private var swipeGroup: some View {
+        gestureGroup([.left, .right]) {
+            gestureRow("4-finger swipe", subtitle:"Swipe left or right to show or hide a sidebar in selected apps", icon:"sidebar.left", binding:$model.swipeEnabled, preview:.left)
+            if model.swipeEnabled {
                 subSettings(preview:.right) {
                     subToggle("Invert sidebar direction", "Swipe left for the right sidebar, and right for the left.", value:$model.invert)
                 }
@@ -264,10 +256,11 @@ struct SettingsView: View {
     private func gestureGroup<Content: View>(_ previews: Set<PreviewGesture>, @ViewBuilder _ content: () -> Content) -> some View {
         let isShowing: Bool = previews.contains(model.preview)
         return VStack(spacing:0) { content() }
-            .background(Color.primary.opacity(isShowing ? 0.05 : 0))
+            .background(Rectangle().fill(Color.primary.opacity(isShowing ? 0.05 : 0)))
             .animation(.easeOut(duration:0.12), value:isShowing)
     }
-    private var groupDivider: some View { Divider().padding(.leading,16) }
+    // Inset on both sides like System Settings, so the square hover tint meets clean edges.
+    private var groupDivider: some View { Divider().padding(.horizontal,16) }
     /// A gesture's own settings, indented under its toggle. Only shown while the gesture is on.
     private func subSettings<Content: View>(preview: PreviewGesture, @ViewBuilder _ content: () -> Content) -> some View {
         VStack(alignment:.leading,spacing:12) { content() }
