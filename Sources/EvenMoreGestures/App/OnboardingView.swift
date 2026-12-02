@@ -79,18 +79,6 @@ struct PracticeView: View {
                 if model.practiceRightSidebar { Divider(); sidebar("Right sidebar") }
             }.frame(height:190) // Fixed at the height with sidebars, so showing one never resizes the demo.
             .animation(.easeOut(duration:0.15), value:model.practiceLeftSidebar).animation(.easeOut(duration:0.15), value:model.practiceRightSidebar)
-            Divider()
-            HStack(spacing:12) {
-                Text("Demo controls").font(.system(size:10)).foregroundStyle(.secondary)
-                Button { model.practiceEvent(.rotateCounterclockwise) } label:{ Image(systemName:"arrow.counterclockwise") }.help("Previous tab")
-                Button { model.practiceEvent(.rotateClockwise) } label:{ Image(systemName:"arrow.clockwise") }.help("Next tab")
-                Button("Pinch") { model.practiceEvent(.pinchIn) }
-                Button("Spread") { model.practiceEvent(.pinchOut) }
-                Button { model.practiceEvent(.swipeLeft) } label:{ Image(systemName:"sidebar.left") }.help("Swipe left")
-                Button { model.practiceEvent(.swipeRight) } label:{ Image(systemName:"sidebar.right") }.help("Swipe right")
-                Button("Middle-click link") { model.practiceOpenLink(newTab:true) }.disabled(currentTab == nil)
-                Spacer()
-            }.buttonStyle(.borderless).font(.system(size:11)).padding(12)
         }.background(Color(nsColor:.controlBackgroundColor),in:RoundedRectangle(cornerRadius:12)).overlay(RoundedRectangle(cornerRadius:12).stroke(.secondary.opacity(0.15),lineWidth:1))
         .onDisappear { model.practiceLinkHovered = false }
     }
