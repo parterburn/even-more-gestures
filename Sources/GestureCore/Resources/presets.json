@@ -2700,6 +2700,15 @@
     "bundleIdentifier": "com.google.GeminiMacOS",
     "name": "Gemini",
     "actions": {
+      "newTab": {
+        "menuPaths": [
+          [
+            "File",
+            "New Chat"
+          ]
+        ],
+        "shortcut": "cmd+shift+o"
+      },
       "toggleLeftSidebar": {
         "menuPaths": [
           [
