@@ -64,7 +64,7 @@ struct ActionGestureCue: View {
     var body: some View {
         Group {
             if isOff {
-                cueCanvas(progress: 0.75).saturation(0)
+                offGlyph
             } else {
                 TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion || !isActive)) { context in
                     let phase = reduceMotion ? 0.6 : context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 2.6) / 2.6
@@ -75,6 +75,25 @@ struct ActionGestureCue: View {
         .frame(width: 46, height: 46)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(action.gestureInstruction(pinchFingerCount: pinchFingerCount, inverted: inverted))
+    }
+
+    /// An Off gesture: a plain, still symbol in gray, not a frozen frame of the animation.
+    private var offGlyph: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 11).fill(Color.secondary.opacity(0.06))
+            RoundedRectangle(cornerRadius: 11).stroke(Color.secondary.opacity(0.2), lineWidth: 1)
+            Image(systemName: offSymbol).font(.system(size: 17, weight: .regular)).foregroundStyle(.secondary)
+        }.padding(1)
+    }
+    private var offSymbol: String {
+        switch action {
+        case .nextTab: return "arrow.clockwise"
+        case .previousTab: return "arrow.counterclockwise"
+        case .closeTab: return "arrow.down.right.and.arrow.up.left"
+        case .newTab, .reopenClosedTab: return "arrow.up.left.and.arrow.down.right"
+        case .toggleLeftSidebar: return "sidebar.left"
+        case .toggleRightSidebar: return "sidebar.right"
+        }
     }
 
     private func cueCanvas(progress: Double) -> some View {
