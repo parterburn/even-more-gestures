@@ -3,15 +3,14 @@ import GestureCore
 import GestureKit
 
 struct SettingsView: View {
-    private enum AppFilter: String, CaseIterable, Identifiable {
-        case all = "All", presets = "Presets", custom = "Custom", overrides = "With Overrides"
-        var id: String { rawValue }
-    }
     @ObservedObject var model: AppModel
     @State private var tab = "Gestures"
     @State private var search = ""
-    @State private var appFilter: AppFilter = .all
-    @State private var expanded: String?
+    /// nil shows all apps; otherwise "Customized" or a category name.
+    @State private var appFilter: String?
+    /// The app whose gestures are open; nil shows the grid.
+    @State private var selectedApp: String?
+    @State private var showingAIEdit = false
     @State private var scrollTarget: String?
     @State private var editing: ShortcutSelection?
     @State private var isVisible = false
@@ -31,7 +30,11 @@ struct SettingsView: View {
             // Setup runs on its own, without the tabs or the permission banner.
             if !model.showOnboarding {
                 if !model.permission { permissionBanner.padding(.horizontal,28).padding(.bottom,20) }
-                Picker("Settings",selection:$tab) { ForEach(tabs,id:\.self) { Text($0) } }.pickerStyle(.segmented).labelsHidden().frame(width:400).padding(.bottom,20)
+                Picker("Settings",selection:$tab) { ForEach(tabs,id:\.self) { Text($0) } }.pickerStyle(.segmented).labelsHidden().frame(width:400)
+                    // A segmented control ignores clicks on the selected segment, so catch clicks here:
+                    // clicking Apps again goes back to the full grid.
+                    .overlay(HStack(spacing:0) { ForEach(tabs,id:\.self) { name in Color.clear.contentShape(Rectangle()).onTapGesture { selectTab(name) } } })
+                    .padding(.bottom,20)
             }
             Divider()
             if model.showOnboarding { OnboardingView(model:model) }
@@ -78,6 +81,12 @@ struct SettingsView: View {
         .sheet(isPresented:$showingAccessibilityHelp) { accessibilityHelp }
         .sheet(item:$model.importReview) { review in ImportReviewView(model:model,review:review) }
         .alert("Even More Gestures",isPresented:Binding(get:{model.issue != nil},set:{if !$0 {model.issue = nil}})) { Button("OK") { model.issue = nil } } message: { Text(model.issue ?? "") }
+    }
+    private func selectTab(_ name: String) {
+        if name == "Apps" && tab == "Apps" {
+            withAnimation(.easeInOut(duration:0.15)) { selectedApp = nil; search = ""; appFilter = nil }
+        }
+        tab = name
     }
     /// Top right of the window, on every tab.
     private var statusButton: some View {
@@ -304,67 +313,122 @@ struct SettingsView: View {
     }
     private var appsView: some View {
         VStack(alignment:.leading,spacing:16) {
-            HStack {
-                Text(appSummary).font(.system(size:15,weight:.medium)).foregroundStyle(.secondary)
-                Spacer()
-                Button {
-                    guard let id = model.addApp() else { return }
-                    search = ""; appFilter = .all; expanded = id; scrollTarget = id
-                } label:{ Label("Add App",systemImage:"plus") }
-            }
+            if let id = selectedApp, let app = model.apps.first(where: { $0.id == id }) { appDetail(app) }
+            else { appsGrid }
+        }
+    }
+    private static let customizedFilter = "Customized"
+    private var appCategories: [String] { Array(Set(model.apps.map(\.category))).sorted { a, b in
+        // "Other" goes last.
+        a == "Other" ? false : b == "Other" ? true : a.localizedCaseInsensitiveCompare(b) == .orderedAscending
+    } }
+    private var appsGrid: some View {
+        VStack(alignment:.leading,spacing:14) {
             HStack(spacing:10) {
                 TextField("Search your apps",text:$search).textFieldStyle(.roundedBorder)
-                Picker("Filter apps",selection:$appFilter) { ForEach(AppFilter.allCases) { Text($0.rawValue).tag($0) } }
-                    .labelsHidden().pickerStyle(.menu).frame(width:145)
+                Button {
+                    guard let id = model.addApp() else { return }
+                    search = ""; appFilter = nil; openApp(id)
+                } label:{ Label("Add App",systemImage:"plus") }
+                Button { withAnimation(.easeInOut(duration:0.15)) { showingAIEdit.toggle() } } label: {
+                    Label("Edit with AI",systemImage:"sparkles")
+                }.help("Change app gestures by describing what you want to an AI assistant")
             }
-            // The open app's name stays pinned at the top while its gestures scroll.
-            LazyVStack(alignment:.leading,spacing:0,pinnedViews:[.sectionHeaders]) {
-                ForEach(filteredApps) { app in
-                    let isOpen = expanded == app.id
-                    Section {
-                        VStack(spacing:0) {
-                            if isOpen { appGestures(app).background(cardPiece(top:false,bottom:true)) }
-                            Color.clear.frame(height:16)
-                        }
-                    } header: {
-                        VStack(spacing:0) {
-                            appHeader(app).id(app.id)
-                            if isOpen { Divider() }
-                        }.background(cardPiece(top:true,bottom:!isOpen))
-                    }
+            if showingAIEdit {
+                AIEditPanel(model:model).font(.system(size:12)).padding(16).frame(maxWidth:.infinity,alignment:.leading).card()
+                    .transition(.opacity.combined(with:.move(edge:.top)))
+            }
+            ScrollView(.horizontal, showsIndicators:false) {
+                HStack(spacing:6) {
+                    filterChip("All", value:nil)
+                    filterChip(Self.customizedFilter, value:Self.customizedFilter)
+                    ForEach(appCategories, id:\.self) { filterChip($0, value:$0) }
                 }
             }
             if model.apps.isEmpty { ContentUnavailableView("No apps yet",systemImage:"app.badge",description:Text("Add an app to set its gestures.")) }
             else if filteredApps.isEmpty {
                 ContentUnavailableView("No apps found",systemImage:"magnifyingglass",description:Text("Try a different search or filter."))
                     .frame(maxWidth:.infinity,minHeight:240)
+            } else {
+                LazyVGrid(columns:[GridItem(.adaptive(minimum:88,maximum:110),spacing:8)],spacing:14) {
+                    ForEach(filteredApps) { app in appTile(app) }
+                }
             }
-            Text("Some gestures are off by default where they’d conflict, like pinch in Terminal.").font(.caption).foregroundStyle(.secondary)
+            Text("Right-click an app to turn it off, reset it or remove it. Some gestures are off by default where they’d conflict, like pinch in Terminal.").font(.caption).foregroundStyle(.secondary)
+        }
+    }
+    private func filterChip(_ title: String, value: String?) -> some View {
+        let selected = appFilter == value
+        return Button { appFilter = value } label: {
+            Text(title).font(.system(size:12,weight:selected ? .semibold : .regular))
+                .padding(.horizontal,11).padding(.vertical,5)
+                .background(selected ? Color.accentColor.opacity(0.18) : Color.secondary.opacity(0.08),in:Capsule())
+                .foregroundStyle(selected ? Color.accentColor : Color.primary)
+        }.buttonStyle(.plain)
+    }
+    private func appTile(_ app: InstalledApp) -> some View {
+        let enabled = model.store.isEnabled(bundleIdentifier: app.id)
+        let customized = hasCustomActions(app)
+        return Button { openApp(app.id) } label: {
+            VStack(spacing:6) {
+                Image(nsImage:app.icon).resizable().frame(width:52,height:52)
+                    .saturation(enabled ? 1 : 0).opacity(enabled ? 1 : 0.55)
+                    .overlay(alignment:.topTrailing) {
+                        if customized {
+                            Image(systemName:"slider.horizontal.3").font(.system(size:8,weight:.bold)).foregroundStyle(.white)
+                                .frame(width:17,height:17).background(Color.accentColor,in:Circle())
+                                .overlay(Circle().stroke(Color(nsColor:.windowBackgroundColor),lineWidth:1.5))
+                                .offset(x:4,y:-3).help("Custom gesture settings")
+                        }
+                    }
+                Text(app.name).font(.system(size:11)).lineLimit(2).multilineTextAlignment(.center)
+                    .foregroundStyle(enabled ? .primary : .secondary)
+                if !enabled { Text("Off").font(.system(size:9,weight:.medium)).foregroundStyle(.secondary) }
+            }.frame(maxWidth:.infinity).padding(.vertical,6).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .contextMenu {
+            Button(enabled ? "Turn Off for \(app.name)" : "Turn On for \(app.name)") { model.store.setEnabled(!enabled,bundleIdentifier:app.id) }
+            Button("Reset to Defaults") { model.store.resetApp(bundleIdentifier:app.id) }.disabled(!hasOverride(app))
+            Divider()
+            Button("Remove from List") { model.removeApp(app) }
+        }
+        .accessibilityLabel("\(app.name)\(enabled ? "" : ", off")\(customized ? ", customized" : "")")
+    }
+    private func openApp(_ id: String) {
+        withAnimation(.easeInOut(duration:0.15)) { selectedApp = id }
+        scrollTarget = appsTopID
+    }
+    private let appsTopID = "apps-top"
+    private func appDetail(_ app: InstalledApp) -> some View {
+        // The app's name stays pinned at the top while its gestures scroll.
+        LazyVStack(alignment:.leading,spacing:0,pinnedViews:[.sectionHeaders]) {
+            Section {
+                appGestures(app).background(cardPiece(top:false,bottom:true))
+            } header: {
+                VStack(spacing:0) {
+                    appHeader(app).id(appsTopID)
+                    Divider()
+                }.background(cardPiece(top:true,bottom:false))
+            }
         }
     }
     private func appHeader(_ app: InstalledApp) -> some View {
         HStack(spacing:12) {
-            Button { withAnimation(.easeInOut(duration:0.15)) { expanded = expanded == app.id ? nil : app.id } } label: {
-                HStack(spacing:12) {
-                    Image(nsImage:app.icon).resizable().frame(width:32,height:32)
-                    Text(app.name).font(.system(size:13,weight:.medium))
-                    Text(app.isCustom ? "Custom" : "Preset").font(.system(size:9,weight:.medium)).foregroundStyle(.secondary).padding(.horizontal,7).padding(.vertical,3).background(.quaternary,in:Capsule())
-                    Spacer()
-                    Image(systemName: expanded == app.id ? "chevron.down" : "chevron.right").font(.system(size:10)).foregroundStyle(.secondary)
-                }.contentShape(Rectangle())
-            }.buttonStyle(.plain)
-            if !model.store.isEnabled(bundleIdentifier: app.id) {
-                Button {
-                    withAnimation(.easeInOut(duration:0.15)) {
-                        if expanded == app.id { expanded = nil }
-                        model.removeApp(app)
-                    }
-                } label: {
-                    Image(systemName:"trash").foregroundStyle(.secondary)
-                }
-                .buttonStyle(.borderless)
-                .help("Remove from list. Custom settings are kept.")
-            }
+            Button { withAnimation(.easeInOut(duration:0.15)) { selectedApp = nil } } label: {
+                Image(systemName:"chevron.left").font(.system(size:13,weight:.semibold)).frame(width:22,height:22).contentShape(Rectangle())
+            }.buttonStyle(.borderless).help("All apps").keyboardShortcut("[", modifiers:.command)
+            // Esc also goes back to the grid.
+            Button("") { withAnimation(.easeInOut(duration:0.15)) { selectedApp = nil } }
+                .keyboardShortcut(.escape, modifiers:[]).frame(width:0,height:0).opacity(0).accessibilityHidden(true)
+            Image(nsImage:app.icon).resizable().frame(width:32,height:32)
+            Text(app.name).font(.system(size:14,weight:.semibold))
+            Text(app.isCustom ? "Added" : "Preset").font(.system(size:9,weight:.medium)).foregroundStyle(.secondary).padding(.horizontal,7).padding(.vertical,3).background(.quaternary,in:Capsule())
+            Spacer()
+            Menu {
+                Button("Reset to Defaults") { model.store.resetApp(bundleIdentifier:app.id) }.disabled(!hasOverride(app))
+                Button("Remove from List") { withAnimation(.easeInOut(duration:0.15)) { selectedApp = nil; model.removeApp(app) } }
+            } label: { Image(systemName:"ellipsis.circle") }.menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
             Toggle("Enable \(app.name)",isOn:Binding(get:{model.store.isEnabled(bundleIdentifier:app.id)},set:{model.store.setEnabled($0,bundleIdentifier:app.id)})).labelsHidden().toggleStyle(.switch).controlSize(.small)
         }.padding(13)
     }
@@ -408,21 +472,15 @@ struct SettingsView: View {
             let matchesSearch = search.isEmpty || app.name.localizedCaseInsensitiveContains(search)
             guard matchesSearch else { return false }
             switch appFilter {
-            case .all: return true
-            case .presets: return !app.isCustom
-            case .custom: return app.isCustom
-            case .overrides: return hasOverride(app)
+            case nil: return true
+            case Self.customizedFilter?: return hasOverride(app)
+            case let category?: return app.category == category
             }
         }
     }
-    private var appSummary: String {
-        let presetCount = filteredApps.filter { !$0.isCustom }.count
-        let customCount = filteredApps.filter(\.isCustom).count
-        let parts = [
-            presetCount > 0 ? "\(presetCount) preset \(presetCount == 1 ? "app" : "apps")" : nil,
-            customCount > 0 ? "\(customCount) custom \(customCount == 1 ? "app" : "apps")" : nil
-        ].compactMap { $0 }
-        return parts.isEmpty ? "No apps match this filter" : parts.joined(separator:" · ")
+    /// Any gesture set to Off or a custom shortcut, shown as a badge on the app's icon.
+    private func hasCustomActions(_ app: InstalledApp) -> Bool {
+        model.store.overrides[app.id]?.actions.values.contains { if case .useDefault = $0 { return false } else { return true } } ?? false
     }
     private func hasOverride(_ app: InstalledApp) -> Bool {
         guard let override = model.store.overrides[app.id] else { return false }
@@ -504,8 +562,8 @@ struct SettingsView: View {
             Text("Some gestures may not work in full-screen apps or while switching Spaces.").font(.caption).foregroundStyle(.secondary)
             if model.conflicts.isEmpty { banner("No other gesture utilities detected.",icon:"checkmark.shield",color:.green) }
             ForEach(model.conflicts,id:\.self) { banner($0,icon:"exclamationmark.triangle",color:.orange) }
-            sectionLabel("EDIT WITH AI")
-            ConfigTransferCard(model:model).font(.system(size:12)).padding(16).frame(maxWidth:.infinity,alignment:.leading).card()
+            sectionLabel("BACKUP")
+            BackupCard(model:model).font(.system(size:12)).padding(16).frame(maxWidth:.infinity,alignment:.leading).card()
             sectionLabel("UPDATES & ABOUT")
             VStack(alignment:.leading,spacing:9) {
                 Text("Even More Gestures \(Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "")").fontWeight(.medium)

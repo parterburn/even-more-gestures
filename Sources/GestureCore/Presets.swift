@@ -187,6 +187,13 @@ public enum ShortcutLabel {
         item.removed = false
         overrides[bundleIdentifier] = item; save()
     }
+    /// Clears this app's gesture changes and turns it back on. An app the person added stays in the list.
+    public func resetApp(bundleIdentifier: String) {
+        guard var item = overrides[bundleIdentifier] else { return }
+        if preset(for: bundleIdentifier) != nil { overrides.removeValue(forKey: bundleIdentifier) }
+        else { item.actions = [:]; item.labels = [:]; item.enabled = true; item.removed = false; overrides[bundleIdentifier] = item }
+        save()
+    }
     public func removeApp(bundleIdentifier: String) {
         var item = overrides[bundleIdentifier] ?? .init()
         item.enabled = false
