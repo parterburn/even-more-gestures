@@ -122,6 +122,38 @@ final class GestureConfigTests: XCTestCase {
         XCTAssertEqual(decoded.labels, [:])
     }
 
+    @MainActor func testCompleteImportResetsAppsItLeavesOut() throws {
+        let store = PresetStore(file: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+        // "Set everything back to defaults": factory gestures and no app entries.
+        var gestures: [String: Any] = [:]
+        for (key, value) in GestureConfig.factoryDefaults { gestures[key.rawValue] = value.json }
+        let json = try JSONSerialization.data(withJSONObject: ["format": GestureConfig.format, "version": 1, "complete": true, "gestures": gestures, "apps": [String: Any]()])
+        let config = try GestureConfig.parse(String(decoding: json, as: UTF8.self))
+        XCTAssertTrue(config.complete)
+        XCTAssertEqual(GestureConfig.apply(config, to: overrides()), [:])
+        let changes = GestureConfig.changes(config, settings: settings, overrides: overrides(), presets: store.presets)
+        XCTAssertTrue(changes.contains { $0.bundleIdentifier == "com.apple.Terminal" && $0.to == "Default" })
+        XCTAssertTrue(changes.contains { $0.bundleIdentifier == "com.example.App" && $0.field == "App" && $0.to == "Removed" })
+        XCTAssertTrue(changes.contains { $0.field == GestureSettingKey.rotationDegreesPerTab.title && $0.to == "35°" })
+
+        // Without "complete", leaving apps out keeps them, as before.
+        let patch = try GestureConfig.parse(#"{"version":1,"apps":{}}"#)
+        XCTAssertEqual(GestureConfig.apply(patch, to: overrides()), overrides())
+    }
+
+    @MainActor func testPromptHasFactoryDefaultsAndAppStatus() {
+        let store = PresetStore(file: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+        let used = ISO8601DateFormatter().date(from: "2026-11-20T12:00:00Z")!
+        let prompt = GestureConfig.aiPrompt(settings: settings, overrides: overrides(), presets: store.presets, apps: [
+            "com.example.App": AppPromptStatus(name: "Example", installed: false, lastUsed: nil),
+            "com.apple.Terminal": AppPromptStatus(name: "Terminal", installed: true, lastUsed: used)
+        ])
+        XCTAssertTrue(prompt.contains("- rotationDegreesPerTab: 35"))
+        XCTAssertTrue(prompt.contains("- Example (com.example.App): added by me, not installed, no last-opened date, off"))
+        XCTAssertTrue(prompt.contains("- Terminal (com.apple.Terminal): preset, installed, last opened 2026-11-2"))
+        XCTAssertTrue(prompt.contains("\"complete\": true"))
+    }
+
     @MainActor func testPromptListsActionsAppsAndCurrentSettings() {
         let store = PresetStore(file: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
         let prompt = GestureConfig.aiPrompt(settings: settings, overrides: overrides(), presets: store.presets)

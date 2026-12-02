@@ -92,6 +92,7 @@ struct InstalledApp: Identifiable {
     private var lastSpaceChange = Date.distantPast
     init() {
         let defaults = UserDefaults.standard
+        // Keep in step with GestureConfig.factoryDefaults, which the AI prompt uses for "reset to defaults".
         defaults.register(defaults: ["rotate":true,"pinch":true,"left":true,"right":true,"undo":true,"threeFingerClick":true,"threeFingerTap":true,"haptics":true,"hud":true,"menuIcon":true,"rotationStep":35.0,"continuousTabbing":true,"pinchFingers":2])
         rotateEnabled = defaults.bool(forKey: "rotate"); pinchEnabled = defaults.bool(forKey: "pinch")
         // Left and right swipes used to be separate toggles. Keep them in step: on if either was.
@@ -140,9 +141,11 @@ struct InstalledApp: Identifiable {
         observations.append(center.addObserver(forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main) { [weak self] _ in MainActor.assumeIsolated { self?.executor.invalidate() } })
         refresh()
         if !permission { startPermissionPolling() }
-        Task { await store.refreshDefaultsIfNeeded() }
+        // "Install updates automatically" also covers the daily gesture-defaults refresh. When it's
+        // off, defaults refresh only through Check for Updates.
+        Task { [weak self] in if self?.autoInstallUpdates == true { await self?.store.refreshDefaultsIfNeeded() } }
         Timer.publish(every: 86400, on: .main, in: .common).autoconnect().sink { [weak self] _ in
-            Task { @MainActor in await self?.store.refreshDefaultsIfNeeded() }
+            Task { @MainActor in if self?.autoInstallUpdates == true { await self?.store.refreshDefaultsIfNeeded() } }
         }.store(in: &subscriptions)
     }
     private func save(_ value: Bool, _ key: String) { UserDefaults.standard.set(value, forKey: key) }
@@ -178,7 +181,10 @@ struct InstalledApp: Identifiable {
         _ = AXIsProcessTrustedWithOptions(options)
         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
     }
-    func checkForUpdates() { onCheckForUpdates?() }
+    func checkForUpdates() {
+        onCheckForUpdates?()
+        Task { await store.refreshDefaultsIfNeeded(force: true) }
+    }
     var autoInstallUpdatesAccess: (get: () -> Bool, set: (Bool) -> Void)?
     var autoInstallUpdates: Bool {
         get { autoInstallUpdatesAccess?.get() ?? false }

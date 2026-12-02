@@ -514,12 +514,13 @@ struct SettingsView: View {
                 HStack(alignment:.firstTextBaseline) {
                     VStack(alignment:.leading,spacing:3) {
                         Text("Install updates automatically")
-                        Text(model.autoInstallUpdates ? "Downloads in the background and installs the next time the app quits." : "You’re asked before each update.").font(.caption).foregroundStyle(.secondary)
+                        Text(model.autoInstallUpdates
+                             ? "App updates download in the background and install the next time the app quits. Gesture defaults for supported apps refresh daily."
+                             : "You’re asked before each app update. Gesture defaults refresh only when you click Check for Updates.").font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
                     }
                     Spacer()
                     Toggle("Install updates automatically",isOn:Binding(get:{model.autoInstallUpdates},set:{model.autoInstallUpdates = $0})).labelsHidden().toggleStyle(.switch).controlSize(.small)
                 }
-                Text("App defaults refresh daily.").foregroundStyle(.secondary)
                 DefaultsRevisionLine(store: model.store)
                 HStack(spacing:10) {
                     Button("Show setup again") { model.showOnboarding = true }

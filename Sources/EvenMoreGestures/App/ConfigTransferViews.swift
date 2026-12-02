@@ -23,7 +23,7 @@ struct ConfigTransferCard: View {
                     if model.importUndo != nil { Button("Undo Import") { model.undoImport() } }
                 }
             }
-            Text("This app sends nothing anywhere. The prompt includes your gesture settings and the bundle IDs of apps you’ve customized.")
+            Text("This app sends nothing anywhere. The prompt includes your gesture settings and the apps in your list, with their bundle IDs and when you last opened them.")
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
         }
     }
