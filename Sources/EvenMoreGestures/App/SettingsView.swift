@@ -301,9 +301,10 @@ struct SettingsView: View {
                 ContentUnavailableView("No apps found",systemImage:"magnifyingglass",description:Text("Try a different search or filter."))
                     .frame(maxWidth:.infinity,minHeight:240)
             } else {
+                // In a card, like the Gestures and General tabs.
                 LazyVGrid(columns:[GridItem(.adaptive(minimum:88,maximum:110),spacing:8)],spacing:14) {
                     ForEach(filteredApps) { app in appTile(app) }
-                }
+                }.padding(14).card()
             }
             Text("Right-click an app to turn it off, reset it or remove it. Some gestures are off by default where they’d conflict, like pinch in Terminal.").font(.system(size:12)).foregroundStyle(.primary.opacity(0.68))
         }
