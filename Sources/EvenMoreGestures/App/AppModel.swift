@@ -12,7 +12,22 @@ struct InstalledApp: Identifiable {
     let name: String
     let url: URL
     let isCustom: Bool
+    /// From the app's LSApplicationCategoryType, like "Developer Tools"; "Other" when it has none.
+    let category: String
     var icon: NSImage { NSWorkspace.shared.icon(forFile: url.path) }
+    static func category(at url: URL) -> String {
+        guard let type = Bundle(url: url)?.object(forInfoDictionaryKey: "LSApplicationCategoryType") as? String,
+              type.hasPrefix("public.app-category.") else { return "Other" }
+        let key = String(type.dropFirst("public.app-category.".count))
+        if key.hasSuffix("games") { return "Games" }
+        let names = ["developer-tools": "Developer Tools", "social-networking": "Social", "graphics-design": "Design",
+                     "photography": "Photo & Video", "video": "Photo & Video", "music": "Music", "productivity": "Productivity",
+                     "utilities": "Utilities", "business": "Business", "education": "Education", "entertainment": "Entertainment",
+                     "finance": "Finance", "news": "News", "reference": "Reference", "lifestyle": "Lifestyle",
+                     "healthcare-fitness": "Health & Fitness", "medical": "Health & Fitness", "travel": "Travel",
+                     "weather": "Weather", "sports": "Sports"]
+        return names[key] ?? key.split(separator: "-").map { $0.capitalized }.joined(separator: " ")
+    }
 }
 @MainActor final class AppModel: ObservableObject {
     let store = PresetStore()
@@ -204,7 +219,7 @@ struct InstalledApp: Identifiable {
         for bundle in Set(names.keys).union(store.overrides.keys) {
             guard !store.isRemoved(bundleIdentifier: bundle) else { continue }
             guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundle) else { continue }
-            found.append(InstalledApp(id: bundle, name: names[bundle] ?? store.overrides[bundle]?.name ?? url.deletingPathExtension().lastPathComponent, url: url, isCustom: names[bundle] == nil))
+            found.append(InstalledApp(id: bundle, name: names[bundle] ?? store.overrides[bundle]?.name ?? url.deletingPathExtension().lastPathComponent, url: url, isCustom: names[bundle] == nil, category: InstalledApp.category(at: url)))
         }
         apps = found.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }

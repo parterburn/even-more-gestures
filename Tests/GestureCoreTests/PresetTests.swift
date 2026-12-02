@@ -46,6 +46,24 @@ final class PresetTests: XCTestCase {
         XCTAssertTrue(reload.isEnabled(bundleIdentifier: "com.example.App"))
         XCTAssertEqual(reload.overrideMode(action: .closeTab, bundleIdentifier: "com.example.App"), .custom("cmd+shift+k"))
     }
+    @MainActor func testResetAppClearsChangesButKeepsAddedApps() {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString).appendingPathComponent("overrides.json")
+        let store = PresetStore(file:file)
+        store.setEnabled(false, bundleIdentifier:"com.apple.Safari")
+        store.setOverride(.off, action:.closeTab, bundleIdentifier:"com.apple.Safari")
+        store.resetApp(bundleIdentifier:"com.apple.Safari")
+        XCTAssertNil(store.overrides["com.apple.Safari"])
+        store.addApp(bundleIdentifier:"com.example.Added", name:"Added")
+        store.setCustom("cmd+k", label:"Go", action:.newTab, bundleIdentifier:"com.example.Added")
+        store.setEnabled(false, bundleIdentifier:"com.example.Added")
+        store.resetApp(bundleIdentifier:"com.example.Added")
+        let added = store.overrides["com.example.Added"]
+        XCTAssertEqual(added?.name, "Added")
+        XCTAssertEqual(added?.enabled, true)
+        XCTAssertEqual(added?.actions, [:])
+        XCTAssertEqual(added?.labels, [:])
+    }
+
     @MainActor func testRequestedSidebarDefaults() {
         let store = PresetStore(file:FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
         XCTAssertEqual(store.plan(action:.toggleLeftSidebar,bundleIdentifier:"com.apple.Maps")?.shortcut,"cmd+ctrl+s")
