@@ -330,7 +330,7 @@ struct SettingsView: View {
                             Image(systemName:"slider.horizontal.3").font(.system(size:8,weight:.bold)).foregroundStyle(.white)
                                 .frame(width:17,height:17).background(Color.accentColor,in:Circle())
                                 .overlay(Circle().stroke(Color(nsColor:.windowBackgroundColor),lineWidth:1.5))
-                                .offset(x:4,y:-3).help("Custom gesture settings")
+                                .offset(x:4,y:-3)
                         }
                     }
                 Text(app.name).font(.system(size:12)).lineLimit(2).multilineTextAlignment(.center)
@@ -339,13 +339,15 @@ struct SettingsView: View {
             }.frame(maxWidth:.infinity).padding(.vertical,6).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        // A tooltip inside a button's label doesn't show, so it goes on the whole tile.
+        .help(customized ? "You’ve customized gestures for this app." : "")
         .contextMenu {
             Button(enabled ? "Turn Off for \(app.name)" : "Turn On for \(app.name)") { model.store.setEnabled(!enabled,bundleIdentifier:app.id) }
             Button("Reset to Defaults") { model.store.resetApp(bundleIdentifier:app.id) }.disabled(!hasOverride(app))
             Divider()
             Button("Remove from List") { model.removeApp(app) }
         }
-        .accessibilityLabel("\(app.name)\(enabled ? "" : ", off")\(customized ? ", customized" : "")")
+        .accessibilityLabel("\(app.name)\(enabled ? "" : ", off")\(customized ? ", gestures customized" : "")")
     }
     private func openApp(_ id: String) {
         withAnimation(.easeInOut(duration:0.15)) { selectedApp = id }
