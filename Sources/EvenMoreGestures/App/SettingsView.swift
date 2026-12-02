@@ -581,6 +581,10 @@ struct ShortcutEditor: View {
     @State private var shortcut = ""
     @State private var recording = false
     @State private var label = ""
+    private var canSave: Bool { !recording && KeyShortcut.parse(shortcut) != nil }
+    private func save() {
+        model.store.setCustom(shortcut,label:label,action:selection.action,bundleIdentifier:selection.app.id); dismiss()
+    }
     var body: some View {
         VStack(alignment:.leading,spacing:18) {
             Text("\(selection.action.title) in \(selection.app.name)").font(.headline)
@@ -600,6 +604,7 @@ struct ShortcutEditor: View {
             VStack(alignment:.leading,spacing:6) {
                 Text("Label (optional)").font(.system(size:12,weight:.medium))
                 TextField("e.g. Pop out compose",text:$label).textFieldStyle(.roundedBorder)
+                    .onSubmit { if canSave { save() } }
                     .onChange(of:label) { _, new in if new.count > ShortcutLabel.maximumLength { label = String(new.prefix(ShortcutLabel.maximumLength)) } }
             }
             HStack {
@@ -607,9 +612,11 @@ struct ShortcutEditor: View {
                     .disabled(recording)
                 Spacer()
                 Button("Cancel") { dismiss() }
-                Button("Save") { model.store.setCustom(shortcut,label:label,action:selection.action,bundleIdentifier:selection.app.id); dismiss() }
+                Button("Save") { save() }
                     .buttonStyle(.borderedProminent)
-                    .disabled(KeyShortcut.parse(shortcut) == nil)
+                    // Return saves, except while recording, when it's a key to capture.
+                    .keyboardShortcut(recording ? nil : .defaultAction)
+                    .disabled(!canSave)
             }
         }.padding(24).frame(width:470).onAppear {
             if case .custom(let keys) = model.store.overrideMode(action:selection.action,bundleIdentifier:selection.app.id) { shortcut = keys }
