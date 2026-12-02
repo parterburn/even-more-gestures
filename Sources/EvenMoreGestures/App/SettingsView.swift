@@ -495,6 +495,8 @@ struct SettingsView: View {
                     Toggle("Show menu bar icon",isOn:$model.showMenuIcon).labelsHidden().controlSize(.small)
                 }
                 Divider()
+                BackupCard(model:model)
+                Divider()
                 HStack { Text("Gestures"); Spacer(); Button(model.paused ? "Resume" : "Pause") { model.togglePause() }; Button("Pause for 1 Hour") { model.pauseForHour() } }
                 Divider()
                 HStack(alignment:.firstTextBaseline) {
@@ -506,8 +508,6 @@ struct SettingsView: View {
                     Button("Quit") { NSApp.terminate(nil) }
                 }
             }.font(.system(size:13)).toggleStyle(.switch).padding(16).card()
-            sectionLabel("BACKUP")
-            BackupCard(model:model).font(.system(size:13)).padding(16).frame(maxWidth:.infinity,alignment:.leading).card()
             sectionLabel("PERMISSIONS & INPUT")
             VStack(alignment:.leading,spacing:14) {
                 HStack { Label("Accessibility",systemImage: model.permission ? "checkmark.circle.fill" : "exclamationmark.circle").foregroundStyle(model.permission ? .green : .orange); Spacer(); Button(model.permission ? "System Settings…" : "Allow…") { model.requestPermission() } }

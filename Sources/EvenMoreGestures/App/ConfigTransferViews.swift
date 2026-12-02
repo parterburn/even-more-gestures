@@ -25,8 +25,11 @@ struct BackupCard: View {
     @ObservedObject var model: AppModel
     var body: some View {
         VStack(alignment:.leading,spacing:12) {
-            HStack(spacing:10) {
-                Text("Save your settings to a file, or load them on another Mac.").foregroundStyle(.secondary)
+            HStack(alignment:.firstTextBaseline,spacing:10) {
+                VStack(alignment:.leading,spacing:3) {
+                    Text("Backup")
+                    Text("Save your settings to a file, or load them on another Mac.").font(.system(size:12)).foregroundStyle(.primary.opacity(0.68))
+                }
                 Spacer()
                 Button("Export…") { model.exportSettings() }
                 Button("Import File…") { model.importFromFile() }
