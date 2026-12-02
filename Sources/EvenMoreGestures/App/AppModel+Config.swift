@@ -50,7 +50,7 @@ extension AppModel {
         let prompt = GestureConfig.aiPrompt(settings: gestureSettings, overrides: store.overrides, presets: store.presets, apps: promptAppStatus())
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(prompt, forType: .string)
-        configNotice = "Prompt copied. Paste it into Claude or ChatGPT, then copy the reply and choose Import from Clipboard."
+        configNotice = "Prompt copied. Paste it into an AI assistant, then copy the reply and choose Import from Clipboard."
     }
     /// Apps in the list, with whether each is installed and when it was last opened (from Spotlight).
     private func promptAppStatus() -> [String: AppPromptStatus] {
@@ -77,7 +77,7 @@ extension AppModel {
     }
     func importFromClipboard() {
         guard let text = NSPasteboard.general.string(forType: .string), !text.isEmpty else {
-            importReview = ImportReview(config: nil, changes: [], warnings: [], errors: ["The clipboard has no text. Copy the reply from Claude or ChatGPT first."])
+            importReview = ImportReview(config: nil, changes: [], warnings: [], errors: ["The clipboard has no text. Copy the AI assistant’s reply first."])
             return
         }
         review(text)

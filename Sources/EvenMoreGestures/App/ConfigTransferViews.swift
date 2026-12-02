@@ -6,7 +6,7 @@ struct ConfigTransferCard: View {
     @ObservedObject var model: AppModel
     var body: some View {
         VStack(alignment:.leading,spacing:12) {
-            Text("Paste the prompt into Claude or ChatGPT. It asks what you want to change, then gives you a reply to import. You review every change before it’s applied.")
+            Text("Paste the prompt into an AI assistant, like Claude or ChatGPT. It asks what you want to change, then gives you a reply to import. You review every change before it’s applied.")
                 .foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
             HStack(spacing:10) {
                 Button("Copy Prompt for AI") { model.copyAIPrompt() }
