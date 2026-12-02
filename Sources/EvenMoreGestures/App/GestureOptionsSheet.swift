@@ -63,7 +63,7 @@ enum GestureOptions: String, Identifiable, CaseIterable {
             if !model.undoEnabled { result.append("Spread always opens a new tab") }
             else if !model.showHUD { result.append("No reopen hint") }
         case .swipe:
-            if model.invert { result.append("Inverted") }
+            if model.invert { result.append("Swipe left for right sidebar") }
         case .click:
             if !model.threeFingerTap { result.append("Click only") }
         }
@@ -104,7 +104,7 @@ struct GestureOptionsSheet: View {
                     Text(gesture.summary).font(.system(size:12)).foregroundStyle(.secondary)
                 }
             }
-            GesturePreview(gesture:preview, pinchFingerCount:model.pinchFingerCount, isActive:true, compact:true)
+            GesturePreview(gesture:preview, pinchFingerCount:model.pinchFingerCount, isActive:true, compact:true, inverted:model.invert)
             VStack(alignment:.leading,spacing:14) { settings }
                 .font(.system(size:12)).toggleStyle(.switch).controlSize(.small)
                 .padding(16).frame(maxWidth:.infinity,alignment:.leading).card()
@@ -141,10 +141,10 @@ struct GestureOptionsSheet: View {
                 Text("Opens a new tab").tag(ReopenMode.newTab)
             }.onHover { if $0 { preview = .spread } }
         case .swipe:
-            menuRow("Swipe left", nil, selection:$model.invert) {
-                Text("Left sidebar (default)").tag(false)
-                Text("Right sidebar").tag(true)
-            }.onHover { if $0 { preview = model.invert ? .right : .left } }
+            menuRow("Direction", nil, selection:$model.invert) {
+                Text("Swipe left for left sidebar (default)").tag(false)
+                Text("Swipe left for right sidebar").tag(true)
+            }
         case .click:
             menuRow("Works with", nil, selection:$model.threeFingerTap) {
                 Text("Click + tap (default)").tag(true)
