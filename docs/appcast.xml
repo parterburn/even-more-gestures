@@ -3,35 +3,35 @@
     <channel>
         <title>Even More Gestures</title>
         <item>
-            <title>1.0</title>
-            <pubDate>Wed, 02 Dec 2026 08:10:15 -0700</pubDate>
+            <title>1.0.1</title>
+            <pubDate>Wed, 02 Dec 2026 13:26:06 -0700</pubDate>
             <link>https://paularterburn.com/even-more-gestures/</link>
-            <sparkle:version>39</sparkle:version>
-            <sparkle:shortVersionString>1.0</sparkle:shortVersionString>
+            <sparkle:version>40</sparkle:version>
+            <sparkle:shortVersionString>1.0.1</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <description sparkle:format="markdown"><![CDATA[# Even More Gestures 1.0
+            <description sparkle:format="markdown"><![CDATA[# Even More Gestures 1.0.1
 
-- Finder: pinch closes the current tab instead of the whole window.
-- Shortcuts now reach system-wide hotkeys, such as Chrome's ⌃G for Gemini.
-- Rotating in Chrome, Brave, Edge, Arc and other Chromium browsers uses their own next and previous tab menu items, so it stays smooth.
-- A 3-finger pinch or spread works with macOS three-finger drag turned on.
-- Spread reopens a closed tab for 1.25 seconds after you pinch it closed, down from 3. The "spread to undo" notice disappears when that time is up.
-- The reopen row now reads "Spread out after closing a tab".
-- In each app's gestures, the reopen row is hidden in apps that can't reopen a closed tab.
-- New preset: Notion Calendar. Swipe left and right toggle its sidebars, pinch presses Esc and spread creates an event.
-- New preset: WhatsApp. Rotate switches chats, pinch presses Esc, spread starts a new chat and swipe left toggles the sidebar.
-- New preset: Gemini. Swipe left toggles its sidebar and spread starts a new chat.
-- Warp: swipe left toggles its sidebar, spread opens a new tab, pinch closes it, and rotate switches tabs.
-- Messages: rotate switches conversations and swipe right toggles conversation details.
-- Ghostty: pinch closes with ⌘W.
-- 4-finger swipes fire sooner, after less travel.
-- After a 4-finger swipe, swipe back the other way, or pause and swipe again, without lifting your fingers.
-- In Apps, the search field is ready to type in, and ⌘F jumps back to it.
-- In an app's gestures, swipe back with 3 or 4 fingers to return to the Apps grid.
-- Custom shortcuts can be a single key, like C or \. Settings warns that a key without ⌘, ⌃ or ⌥ also types into text fields.
-- The Try It demo gives the same light haptic tap as real gestures, when Haptic feedback is on.
+## Fixes
+- 4-finger sidebar swipes no longer also switch Spaces in apps with a sidebar gesture. Hold ⌘ while swiping to switch Spaces instead.
+- Gestures no longer stop working for a few seconds after a sidebar or shortcut action. A modifier key could stay "held" until you clicked.
+- A 3-finger click on the demo's link opens it in a new tab again.
+
+## A simpler Settings window
+- One row per gesture, with an Options… button for its settings. Anything you've changed shows in the row.
+- Options and per-app settings use System Settings-style pop-up menus. Per-app menus turn bold when set to Off or Custom.
+- Rotation per tab is now a Sensitivity menu that explains each step.
+- Try the gestures right on the Gestures tab. The separate Try It tab is gone.
+- Larger, easier-to-read text throughout, and a short description under the app name.
+- Backup moved into General's first card. The app grid sits in a card, and gestures that are off show a simple gray icon.
+- Opening an app's settings is instant, and the search field no longer flashes a focus ring.
+- Pressing Return saves a custom shortcut.
+
+## Also new
+- Type "trackpad" or "gestures" in Spotlight to find Even More Gestures. Open the app once after updating so Spotlight learns about it.
+- The "Spread to reopen" hint is a small glass capsule near the top of the window, with a bar that shows how long a spread still reopens the tab.
+- New presets for Photoshop, Illustrator, InDesign, Lightroom Classic, Figma, Sketch, Final Cut Pro and Logic Pro.
 ]]></description>
-            <enclosure url="https://github.com/parterburn/even-more-gestures/releases/download/v1.0/Even-More-Gestures-1.0.zip" length="4640660" type="application/octet-stream" sparkle:edSignature="+zmZKgVSycd+rXrhgMiFgCJjjH3IifQ/dYQm5kRjsbVWy9xepSvz6baez4tjS1jFuBA60e3Gt5KNoVB+rl8wAA=="/>
+            <enclosure url="https://github.com/parterburn/even-more-gestures/releases/download/v1.0.1/Even-More-Gestures-1.0.1.zip" length="4811710" type="application/octet-stream" sparkle:edSignature="V+g67Vorzdaxa2dYn86g0FzSDWz4FKXbyLbBItr/RwX5ubAHJnvEnNXH/3DAMQLe+bAUj9cYCSRf3BjPDeBnBg=="/>
         </item>
     </channel>
 </rss>
