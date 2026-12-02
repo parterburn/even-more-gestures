@@ -33,6 +33,11 @@ struct InstalledApp: Identifiable {
     @Published var practiceTabs = ["Tab 1", "Tab 2", "Tab 3"]
     @Published var practiceIndex = 0
     @Published var practiceClosed: String?
+    @Published var practiceLeftSidebar = false
+    @Published var practiceRightSidebar = false
+    /// The pointer is over the demo's link, so a 3-finger tap has something to middle-click.
+    var practiceLinkHovered = false
+    private var practiceLinkOpenedAt = Date.distantPast
     @Published var issue: String?
     @Published var preview: PreviewGesture = .rotate
     @Published var rotateEnabled: Bool { didSet { save(rotateEnabled, "rotate"); input.resetGestureSessions() } }
@@ -287,6 +292,11 @@ struct InstalledApp: Identifiable {
         }
     }
     private func handleThreeFingerTap() {
+        if practice && NSApp.isActive {
+            guard threeFingerTapActive else { lastEvent = "3-finger tap is off in Gestures"; return }
+            if practiceLinkHovered { practiceOpenLink(newTab: true) } else { lastEvent = "Point at the link, then tap with 3 fingers" }
+            return
+        }
         guard threeFingerTapActive, canHandleExternalInput(), input.performThreeFingerTap() else { return }
         if let app = NSWorkspace.shared.frontmostApplication {
             let name = app.localizedName ?? "Current app"
@@ -327,18 +337,38 @@ struct InstalledApp: Identifiable {
     }
     func practiceEvent(_ event: GestureEvent) {
         switch event {
-        case .rotateClockwise: practiceIndex = (practiceIndex+1) % max(1,practiceTabs.count)
-        case .rotateCounterclockwise: practiceIndex = (practiceIndex+max(1,practiceTabs.count)-1) % max(1,practiceTabs.count)
+        case .rotateClockwise:
+            practiceIndex = (practiceIndex+1) % max(1,practiceTabs.count); lastEvent = "Next tab"
+        case .rotateCounterclockwise:
+            practiceIndex = (practiceIndex+max(1,practiceTabs.count)-1) % max(1,practiceTabs.count); lastEvent = "Previous tab"
         case .pinchIn:
             guard !practiceTabs.isEmpty else { return }
             practiceClosed = practiceTabs.remove(at: min(practiceIndex,practiceTabs.count-1)); practiceIndex = max(0,min(practiceIndex,practiceTabs.count-1))
             practiceUndo.didClose(pid: 0, supportsReopen: true)
+            lastEvent = "Closed tab"
         case .pinchOut:
-            if practiceUndo.shouldReopen(pid: 0), let closed = practiceClosed { practiceTabs.append(closed) }
-            else { practiceTabs.append("New tab") }
+            if practiceUndo.shouldReopen(pid: 0), let closed = practiceClosed { practiceTabs.append(closed); lastEvent = "Reopened tab" }
+            else { practiceTabs.append("New tab"); lastEvent = "New tab" }
             practiceIndex = practiceTabs.count-1; practiceClosed = nil; practiceUndo.clear()
-        default: break
+        case .swipeLeft, .swipeRight:
+            // Same mapping as real apps, including Invert direction.
+            if (event == .swipeLeft) != invert { practiceLeftSidebar.toggle(); lastEvent = practiceLeftSidebar ? "Left sidebar shown" : "Left sidebar hidden" }
+            else { practiceRightSidebar.toggle(); lastEvent = practiceRightSidebar ? "Right sidebar shown" : "Right sidebar hidden" }
         }
-        lastEvent = "Recognized: \(event.rawValue)"
+    }
+    /// A click on the demo's link: with 3 fingers down it's a middle click, which opens a new tab.
+    func practiceLinkClicked() {
+        practiceOpenLink(newTab: threeFingerClick && input.threeFingersDown())
+    }
+    func practiceOpenLink(newTab: Bool) {
+        // Without Accessibility the app can't swallow the physical click, so a 3-finger click can
+        // also read as a tap. Count one link open per gesture.
+        guard Date().timeIntervalSince(practiceLinkOpenedAt) > 0.5 else { return }
+        practiceLinkOpenedAt = Date()
+        if newTab {
+            practiceTabs.append("Linked page"); lastEvent = "Link opened in a new tab"
+        } else if !practiceTabs.isEmpty {
+            practiceTabs[min(practiceIndex,practiceTabs.count-1)] = "Linked page"; lastEvent = "Link opened in this tab"
+        }
     }
 }
