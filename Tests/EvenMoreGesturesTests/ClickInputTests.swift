@@ -148,4 +148,65 @@ final class ClickInputTests: XCTestCase {
         }
         XCTAssertFalse(contacts.hasThreeFingerContacts())
     }
+
+    private func feed(_ processor: FrameProcessor, _ points: [EMGContact], time: Double, generation: UInt64 = 1) {
+        points.withUnsafeBufferPointer {
+            processor.process(device: 1, contacts: $0.baseAddress, count: Int32($0.count), timestamp: time,
+                              generation: generation, rotation: 30, pinchFingers: 2)
+        }
+    }
+
+    private func threeFingers(dx: Double) -> [EMGContact] {
+        [EMGContact(id: 1, x: 0.3 + dx, y: 0.4), EMGContact(id: 2, x: 0.5 + dx, y: 0.6), EMGContact(id: 3, x: 0.7 + dx, y: 0.4)]
+    }
+
+    func testSystemThreeFingerDragPassesThroughUntouched() {
+        let contacts = ThreeFingerContactState()
+        let processor = FrameProcessor(threeFingerContacts: contacts)
+        let controller = ThreeFingerClickController(threeFingerContacts: contacts)
+        controller.shouldHandle = { true }
+        controller.isSystemThreeFingerDragEnabled = { true }
+        var resets = 0
+        controller.onPhysicalClick = { resets += 1; contacts.reset() }
+        var posted: [CGEvent] = []
+        controller.postEvent = { posted.append($0) }
+        feed(processor, threeFingers(dx: 0), time: 0)
+        feed(processor, threeFingers(dx: 0.02), time: 0.02)
+        let down = event(.leftMouseDown), drag = event(.leftMouseDragged), up = event(.leftMouseUp)
+        XCTAssertNotNil(controller.handle(type: .leftMouseDown, event: down))
+        XCTAssertNotNil(controller.handle(type: .leftMouseDragged, event: drag))
+        XCTAssertNotNil(controller.handle(type: .leftMouseUp, event: up))
+        XCTAssertTrue(posted.isEmpty)
+        // The drag still ends any pinch or tap in progress.
+        XCTAssertEqual(resets, 1)
+    }
+
+    func testStationaryThreeFingerClickStillRemapsWithThreeFingerDragOn() {
+        let contacts = ThreeFingerContactState()
+        let processor = FrameProcessor(threeFingerContacts: contacts)
+        let controller = ThreeFingerClickController(threeFingerContacts: contacts)
+        controller.shouldHandle = { true }
+        controller.isSystemThreeFingerDragEnabled = { true }
+        var posted: [CGEvent] = []
+        controller.postEvent = { posted.append($0) }
+        feed(processor, threeFingers(dx: 0), time: 0)
+        feed(processor, threeFingers(dx: 0.002), time: 0.05)
+        XCTAssertNil(controller.handle(type: .leftMouseDown, event: event(.leftMouseDown)))
+        XCTAssertNil(controller.handle(type: .leftMouseUp, event: event(.leftMouseUp)))
+        XCTAssertEqual(posted.map(\.type), [.otherMouseDown, .otherMouseUp])
+    }
+
+    func testMovedThreeFingerClickStillRemapsWhenThreeFingerDragIsOff() {
+        let contacts = ThreeFingerContactState()
+        let processor = FrameProcessor(threeFingerContacts: contacts)
+        let controller = ThreeFingerClickController(threeFingerContacts: contacts)
+        controller.shouldHandle = { true }
+        controller.isSystemThreeFingerDragEnabled = { false }
+        var posted: [CGEvent] = []
+        controller.postEvent = { posted.append($0) }
+        feed(processor, threeFingers(dx: 0), time: 0)
+        feed(processor, threeFingers(dx: 0.02), time: 0.02)
+        XCTAssertNil(controller.handle(type: .leftMouseDown, event: event(.leftMouseDown)))
+        XCTAssertEqual(posted.map(\.type), [.otherMouseDown])
+    }
 }
