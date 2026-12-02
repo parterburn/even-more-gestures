@@ -304,64 +304,22 @@ struct SettingsView: View {
                 Picker("Filter apps",selection:$appFilter) { ForEach(AppFilter.allCases) { Text($0.rawValue).tag($0) } }
                     .labelsHidden().pickerStyle(.menu).frame(width:145)
             }
-            ForEach(filteredApps) { app in
-                VStack(spacing:0) {
-                    HStack(spacing:12) {
-                        Button { withAnimation(.easeInOut(duration:0.15)) { expanded = expanded == app.id ? nil : app.id } } label: {
-                            HStack(spacing:12) {
-                                Image(nsImage:app.icon).resizable().frame(width:32,height:32)
-                                Text(app.name).font(.system(size:13,weight:.medium))
-                                Text(app.isCustom ? "Custom" : "Preset").font(.system(size:9,weight:.medium)).foregroundStyle(.secondary).padding(.horizontal,7).padding(.vertical,3).background(.quaternary,in:Capsule())
-                                Spacer()
-                                Image(systemName: expanded == app.id ? "chevron.down" : "chevron.right").font(.system(size:10)).foregroundStyle(.secondary)
-                            }.contentShape(Rectangle())
-                        }.buttonStyle(.plain)
-                        if !model.store.isEnabled(bundleIdentifier: app.id) {
-                            Button {
-                                withAnimation(.easeInOut(duration:0.15)) {
-                                    if expanded == app.id { expanded = nil }
-                                    model.removeApp(app)
-                                }
-                            } label: {
-                                Image(systemName:"trash").foregroundStyle(.secondary)
-                            }
-                            .buttonStyle(.borderless)
-                            .help("Remove \(app.name) from this list. Its custom settings are kept.")
+            // The open app's name stays pinned at the top while its gestures scroll.
+            LazyVStack(alignment:.leading,spacing:0,pinnedViews:[.sectionHeaders]) {
+                ForEach(filteredApps) { app in
+                    let isOpen = expanded == app.id
+                    Section {
+                        VStack(spacing:0) {
+                            if isOpen { appGestures(app).background(cardPiece(top:false,bottom:true)) }
+                            Color.clear.frame(height:16)
                         }
-                        Toggle("Enable \(app.name)",isOn:Binding(get:{model.store.isEnabled(bundleIdentifier:app.id)},set:{model.store.setEnabled($0,bundleIdentifier:app.id)})).labelsHidden().toggleStyle(.switch).controlSize(.small)
-                    }.padding(13)
-                    if expanded == app.id {
-                        Divider()
-                        VStack(spacing:12) {
-                            ForEach(GestureAction.allCases) { action in
-                                let globallyEnabled = model.isGestureEnabled(action)
-                                let appEnabled = model.store.isEnabled(bundleIdentifier: app.id)
-                                let actionEnabled = appEnabled && globallyEnabled
-                                let isLive = actionEnabled && model.store.plan(action:action,bundleIdentifier:app.id) != nil
-                                HStack(spacing:12) {
-                                    ActionGestureCue(action:action,pinchFingerCount:model.pinchFingerCount,isActive:model.settingsVisible,inverted:model.invert,isOff:!isLive)
-                                    VStack(alignment:.leading,spacing:3) {
-                                        Text(action.gestureName(inverted:model.invert)).font(.system(size:12,weight:.medium))
-                                        if !appEnabled {
-                                            Text("Disabled for this app").font(.system(size:12)).foregroundStyle(.secondary)
-                                        } else if globallyEnabled {
-                                            actionDescriptionView(action, app: app)
-                                        } else {
-                                            Text("Disabled in Gestures").font(.system(size:12)).foregroundStyle(.secondary)
-                                        }
-                                    }
-                                    Spacer()
-                                    let mode = model.store.overrideMode(action:action,bundleIdentifier:app.id)
-                                    Menu {
-                                        Button("Default") { model.store.setOverride(.useDefault,action:action,bundleIdentifier:app.id) }
-                                        Button("Off") { model.store.setOverride(.off,action:action,bundleIdentifier:app.id) }
-                                        Button("Custom shortcut…") { editing = ShortcutSelection(app:app,action:action) }
-                                    } label: { Text(modeLabel(mode)).frame(width:80,alignment:.trailing) }.menuStyle(.borderlessButton).fixedSize()
-                                }.opacity(actionEnabled ? 1 : 0.45).disabled(!actionEnabled)
-                            }
-                        }.padding(16)
+                    } header: {
+                        VStack(spacing:0) {
+                            appHeader(app)
+                            if isOpen { Divider() }
+                        }.background(cardPiece(top:true,bottom:!isOpen))
                     }
-                }.card()
+                }
             }
             if model.apps.isEmpty { ContentUnavailableView("Add your first app",systemImage:"app.badge",description:Text("Choose an app and assign a shortcut to any gesture.")) }
             else if filteredApps.isEmpty {
@@ -370,6 +328,67 @@ struct SettingsView: View {
             }
             Text("Some gestures start off where they could get in the way, like pinch to close in Terminal or twist in photo apps.").font(.caption).foregroundStyle(.secondary)
         }
+    }
+    private func appHeader(_ app: InstalledApp) -> some View {
+        HStack(spacing:12) {
+            Button { withAnimation(.easeInOut(duration:0.15)) { expanded = expanded == app.id ? nil : app.id } } label: {
+                HStack(spacing:12) {
+                    Image(nsImage:app.icon).resizable().frame(width:32,height:32)
+                    Text(app.name).font(.system(size:13,weight:.medium))
+                    Text(app.isCustom ? "Custom" : "Preset").font(.system(size:9,weight:.medium)).foregroundStyle(.secondary).padding(.horizontal,7).padding(.vertical,3).background(.quaternary,in:Capsule())
+                    Spacer()
+                    Image(systemName: expanded == app.id ? "chevron.down" : "chevron.right").font(.system(size:10)).foregroundStyle(.secondary)
+                }.contentShape(Rectangle())
+            }.buttonStyle(.plain)
+            if !model.store.isEnabled(bundleIdentifier: app.id) {
+                Button {
+                    withAnimation(.easeInOut(duration:0.15)) {
+                        if expanded == app.id { expanded = nil }
+                        model.removeApp(app)
+                    }
+                } label: {
+                    Image(systemName:"trash").foregroundStyle(.secondary)
+                }
+                .buttonStyle(.borderless)
+                .help("Remove \(app.name) from this list. Its custom settings are kept.")
+            }
+            Toggle("Enable \(app.name)",isOn:Binding(get:{model.store.isEnabled(bundleIdentifier:app.id)},set:{model.store.setEnabled($0,bundleIdentifier:app.id)})).labelsHidden().toggleStyle(.switch).controlSize(.small)
+        }.padding(13)
+    }
+    private func appGestures(_ app: InstalledApp) -> some View {
+        VStack(spacing:12) {
+            ForEach(GestureAction.allCases) { action in
+                let globallyEnabled = model.isGestureEnabled(action)
+                let appEnabled = model.store.isEnabled(bundleIdentifier: app.id)
+                let actionEnabled = appEnabled && globallyEnabled
+                let isLive = actionEnabled && model.store.plan(action:action,bundleIdentifier:app.id) != nil
+                HStack(spacing:12) {
+                    ActionGestureCue(action:action,pinchFingerCount:model.pinchFingerCount,isActive:model.settingsVisible,inverted:model.invert,isOff:!isLive)
+                    VStack(alignment:.leading,spacing:3) {
+                        Text(action.gestureName(inverted:model.invert)).font(.system(size:12,weight:.medium))
+                        if !appEnabled {
+                            Text("Disabled for this app").font(.system(size:12)).foregroundStyle(.secondary)
+                        } else if globallyEnabled {
+                            actionDescriptionView(action, app: app)
+                        } else {
+                            Text("Disabled in Gestures").font(.system(size:12)).foregroundStyle(.secondary)
+                        }
+                    }
+                    Spacer()
+                    let mode = model.store.overrideMode(action:action,bundleIdentifier:app.id)
+                    Menu {
+                        Button("Default") { model.store.setOverride(.useDefault,action:action,bundleIdentifier:app.id) }
+                        Button("Off") { model.store.setOverride(.off,action:action,bundleIdentifier:app.id) }
+                        Button("Custom shortcut…") { editing = ShortcutSelection(app:app,action:action) }
+                    } label: { Text(modeLabel(mode)).frame(width:80,alignment:.trailing) }.menuStyle(.borderlessButton).fixedSize()
+                }.opacity(actionEnabled ? 1 : 0.45).disabled(!actionEnabled)
+            }
+        }.padding(16)
+    }
+    /// A card split in two, so its header can pin while the rest scrolls.
+    private func cardPiece(top: Bool, bottom: Bool) -> some View {
+        let shape = UnevenRoundedRectangle(topLeadingRadius:top ? 10 : 0, bottomLeadingRadius:bottom ? 10 : 0, bottomTrailingRadius:bottom ? 10 : 0, topTrailingRadius:top ? 10 : 0)
+        return shape.fill(Color(nsColor:.controlBackgroundColor)).overlay(shape.stroke(.secondary.opacity(0.12),lineWidth:0.5))
     }
     private var filteredApps: [InstalledApp] {
         model.apps.filter { app in
