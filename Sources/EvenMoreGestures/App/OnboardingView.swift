@@ -99,6 +99,8 @@ struct PracticeView: View {
             Text(title).font(.system(size:11,weight:.medium)).foregroundStyle(.secondary)
             ForEach(0..<3, id:\.self) { _ in RoundedRectangle(cornerRadius:3).fill(.secondary.opacity(0.12)).frame(height:8) }
             Spacer(minLength:0)
-        }.padding(12).frame(width:120).frame(maxHeight:.infinity).background(.secondary.opacity(0.05)).transition(.opacity)
+        }.padding(12).frame(width:120).frame(maxHeight:.infinity)
+        // An explicit Rectangle: a bare style background takes the container's rounded shape on newer macOS.
+        .background(Rectangle().fill(Color.secondary.opacity(0.05))).transition(.opacity)
     }
 }
