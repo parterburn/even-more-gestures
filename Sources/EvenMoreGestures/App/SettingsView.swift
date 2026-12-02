@@ -173,11 +173,11 @@ struct SettingsView: View {
                 Divider()
                 HStack {
                     VStack(alignment:.leading,spacing:3) {
-                        Text("Hold to keep switching tabs")
-                        Text("Turn far, then hold still to repeat, like holding down a key. Lift to stop.").font(.caption).foregroundStyle(.secondary)
+                        Text("Continuous tabbing")
+                        Text(model.continuousTabbing ? "Keep turning to move through tabs, or turn far and hold to keep going." : "Each rotation switches one tab.").font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Toggle("Hold to keep switching tabs",isOn:$model.rotationHoldRepeat).labelsHidden().toggleStyle(.switch).controlSize(.small)
+                    Toggle("Continuous tabbing",isOn:$model.continuousTabbing).labelsHidden().toggleStyle(.switch).controlSize(.small)
                 }.disabled(!model.rotateEnabled)
                 Divider()
                 settingToggle("Haptic feedback",value:$model.haptics)

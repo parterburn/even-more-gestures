@@ -32,26 +32,27 @@ public struct GestureConfiguration: Codable, Equatable, Sendable {
         didSet { pinchFingerCount = pinchFingerCount == 2 ? 2 : 3 }
     }
 
-    /// After a large rotation, holding the fingers still repeats the tab switch, like key repeat.
-    public var rotationHoldRepeat: Bool
+    /// On: one rotation can switch several tabs, and holding still after a large rotation
+    /// keeps switching, like key repeat. Off: each rotation switches exactly one tab.
+    public var continuousRotation: Bool
 
-    public init(rotationStepDegrees: Double = 30, pinchFingerCount: Int = 3, rotationHoldRepeat: Bool = false) {
+    public init(rotationStepDegrees: Double = 30, pinchFingerCount: Int = 3, continuousRotation: Bool = true) {
         self.rotationStepDegrees = Self.clamped(rotationStepDegrees)
         self.pinchFingerCount = pinchFingerCount == 2 ? 2 : 3
-        self.rotationHoldRepeat = rotationHoldRepeat
+        self.continuousRotation = continuousRotation
     }
 
     private static func clamped(_ value: Double) -> Double {
         value.isFinite ? min(45, max(20, value)) : 30
     }
 
-    private enum CodingKeys: String, CodingKey { case rotationStepDegrees, pinchFingerCount, rotationHoldRepeat }
+    private enum CodingKeys: String, CodingKey { case rotationStepDegrees, pinchFingerCount, continuousRotation }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.init(rotationStepDegrees: try container.decode(Double.self, forKey: .rotationStepDegrees),
                   pinchFingerCount: try container.decodeIfPresent(Int.self, forKey: .pinchFingerCount) ?? 3,
-                  rotationHoldRepeat: try container.decodeIfPresent(Bool.self, forKey: .rotationHoldRepeat) ?? false)
+                  continuousRotation: try container.decodeIfPresent(Bool.self, forKey: .continuousRotation) ?? true)
     }
 }
 
@@ -261,8 +262,14 @@ public final class GestureEngine {
                     events.append(.rotateClockwise)
                     rotationRemainder += step
                 }
-                // Always run, so the hold clock restarts on any turning, even a stepping frame.
-                if configuration.rotationHoldRepeat, let repeated = holdRepeat(timestamp), events.isEmpty {
+                if !configuration.continuousRotation {
+                    // One tab per gesture: the first step ends the session until the fingers lift.
+                    if let first = events.first {
+                        consume(current)
+                        return [first]
+                    }
+                } else if let repeated = holdRepeat(timestamp), events.isEmpty {
+                    // holdRepeat always runs, so the hold clock restarts on any turning, even a stepping frame.
                     events.append(repeated)
                 }
             }
