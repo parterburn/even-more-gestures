@@ -30,7 +30,11 @@ struct SettingsView: View {
             // Setup runs on its own, without the tabs or the permission banner.
             if !model.showOnboarding {
                 if !model.permission { permissionBanner.padding(.horizontal,28).padding(.bottom,20) }
-                Picker("Settings",selection:$tab) { ForEach(tabs,id:\.self) { Text($0) } }.pickerStyle(.segmented).labelsHidden().frame(width:400).padding(.bottom,20)
+                Picker("Settings",selection:$tab) { ForEach(tabs,id:\.self) { Text($0) } }.pickerStyle(.segmented).labelsHidden().frame(width:400)
+                    // A segmented control ignores clicks on the selected segment, so catch clicks here:
+                    // clicking Apps again goes back to the full grid.
+                    .overlay(HStack(spacing:0) { ForEach(tabs,id:\.self) { name in Color.clear.contentShape(Rectangle()).onTapGesture { selectTab(name) } } })
+                    .padding(.bottom,20)
             }
             Divider()
             if model.showOnboarding { OnboardingView(model:model) }
@@ -77,6 +81,12 @@ struct SettingsView: View {
         .sheet(isPresented:$showingAccessibilityHelp) { accessibilityHelp }
         .sheet(item:$model.importReview) { review in ImportReviewView(model:model,review:review) }
         .alert("Even More Gestures",isPresented:Binding(get:{model.issue != nil},set:{if !$0 {model.issue = nil}})) { Button("OK") { model.issue = nil } } message: { Text(model.issue ?? "") }
+    }
+    private func selectTab(_ name: String) {
+        if name == "Apps" && tab == "Apps" {
+            withAnimation(.easeInOut(duration:0.15)) { selectedApp = nil; search = ""; appFilter = nil }
+        }
+        tab = name
     }
     /// Top right of the window, on every tab.
     private var statusButton: some View {
