@@ -5,7 +5,7 @@ final class GestureConfigTests: XCTestCase {
     private let settings: GestureSettings = [
         .rotate: .bool(true), .pinch: .bool(true), .spreadToReopen: .bool(true), .swipeLeft: .bool(true), .swipeRight: .bool(true),
         .threeFingerClick: .bool(true), .threeFingerTap: .bool(false), .pinchFingers: .int(2), .rotationDegreesPerTab: .int(30),
-        .threeFingerAction: .string("middleClick"), .invertSidebars: .bool(false)
+        .invertSidebars: .bool(false)
     ]
     private func overrides() -> [String: AppOverride] {
         var terminal = AppOverride(); terminal.actions["closeTab"] = .custom("cmd+w")
@@ -54,6 +54,13 @@ final class GestureConfigTests: XCTestCase {
         XCTAssertEqual(merged["com.example.App"], overrides()["com.example.App"], "Apps the import leaves out are untouched")
     }
 
+    func testOlderExportsWithTheRetiredThreeFingerActionStillImport() throws {
+        for value in ["\"middleClick\"", "\"optionClick\""] {
+            let config = try GestureConfig.parse(#"{"version":1,"gestures":{"threeFingerAction":"# + value + #","pinch":false}}"#)
+            XCTAssertEqual(config.settings, [.pinch: .bool(false)])
+        }
+    }
+
     func testRejectsUnknownKeysGesturesActionsAndBadValues() {
         XCTAssertEqual(problems(#"{"version":1,"apps":{},"theme":"dark"}"#).count, 1)
         XCTAssertTrue(problems(#"{"apps":{}}"#).contains { $0.contains("\"version\"") })
@@ -64,7 +71,6 @@ final class GestureConfigTests: XCTestCase {
         XCTAssertFalse(problems(#"{"version":1,"gestures":{"pinch":1}}"#).isEmpty)
         XCTAssertFalse(problems(#"{"version":1,"gestures":{"pinchFingers":4}}"#).isEmpty)
         XCTAssertFalse(problems(#"{"version":1,"gestures":{"rotationDegreesPerTab":30.5}}"#).isEmpty)
-        XCTAssertFalse(problems(#"{"version":1,"gestures":{"threeFingerAction":"rightClick"}}"#).isEmpty)
         XCTAssertFalse(problems(#"{"version":1,"apps":{"Figma":{}}}"#).isEmpty)
         XCTAssertFalse(problems(#"{"version":1,"apps":{"com.figma.Desktop":{"actions":{"zoomIn":"cmd+="}}}}"#).isEmpty)
         XCTAssertFalse(problems(#"{"version":1,"apps":{"com.figma.Desktop":{"actions":{"closeTab":"t"}}}}"#).isEmpty)

@@ -39,9 +39,10 @@ struct InstalledApp: Identifiable {
     @Published var rightEnabled: Bool { didSet { save(rightEnabled, "right"); input.resetGestureSessions() } }
     @Published var undoEnabled: Bool { didSet { save(undoEnabled, "undo"); undo.clear() } }
     @Published var pinchFingerCount: Int { didSet { UserDefaults.standard.set(pinchFingerCount, forKey: "pinchFingers"); input.setPinchFingers(pinchFingerCount) } }
-    @Published var threeFingerClick: Bool { didSet { save(threeFingerClick, "threeFingerClick"); input.setThreeFingerClick(enabled: threeFingerClick, action: threeFingerClickAction) } }
-    @Published var threeFingerTap: Bool { didSet { save(threeFingerTap, "threeFingerTap"); input.setThreeFingerTap(enabled: threeFingerTap) } }
-    @Published var threeFingerClickAction: ThreeFingerClickAction { didSet { UserDefaults.standard.set(threeFingerClickAction.rawValue, forKey: "threeFingerClickAction"); input.setThreeFingerClick(enabled: threeFingerClick, action: threeFingerClickAction) } }
+    @Published var threeFingerClick: Bool { didSet { save(threeFingerClick, "threeFingerClick"); input.setThreeFingerClick(enabled: threeFingerClick, action: .middleClick); input.setThreeFingerTap(enabled: threeFingerTapActive) } }
+    /// Tap is an option of 3-finger middle click: it only works while middle click is on.
+    @Published var threeFingerTap: Bool { didSet { save(threeFingerTap, "threeFingerTap"); input.setThreeFingerTap(enabled: threeFingerTapActive) } }
+    var threeFingerTapActive: Bool { threeFingerClick && threeFingerTap }
     @Published var haptics: Bool { didSet { save(haptics, "haptics") } }
     @Published var invert: Bool { didSet { save(invert, "invert"); input.resetGestureSessions() } }
     @Published var showHUD: Bool { didSet { save(showHUD, "hud") } }
@@ -71,14 +72,15 @@ struct InstalledApp: Identifiable {
     private var lastSpaceChange = Date.distantPast
     init() {
         let defaults = UserDefaults.standard
-        defaults.register(defaults: ["rotate":true,"pinch":true,"left":true,"right":true,"undo":true,"threeFingerClick":true,"threeFingerTap":true,"threeFingerClickAction":ThreeFingerClickAction.middleClick.rawValue,"haptics":true,"hud":true,"menuIcon":true,"rotationStep":30.0,"continuousTabbing":true,"pinchFingers":2])
+        defaults.register(defaults: ["rotate":true,"pinch":true,"left":true,"right":true,"undo":true,"threeFingerClick":true,"threeFingerTap":true,"haptics":true,"hud":true,"menuIcon":true,"rotationStep":35.0,"continuousTabbing":true,"pinchFingers":2])
         rotateEnabled = defaults.bool(forKey: "rotate"); pinchEnabled = defaults.bool(forKey: "pinch")
         leftEnabled = defaults.bool(forKey: "left"); rightEnabled = defaults.bool(forKey: "right")
         undoEnabled = defaults.bool(forKey: "undo"); haptics = defaults.bool(forKey: "haptics")
         pinchFingerCount = defaults.integer(forKey: "pinchFingers") == 2 ? 2 : 3
         threeFingerClick = defaults.bool(forKey: "threeFingerClick")
         threeFingerTap = defaults.bool(forKey: "threeFingerTap")
-        threeFingerClickAction = ThreeFingerClickAction(rawValue: defaults.string(forKey: "threeFingerClickAction") ?? "") ?? .middleClick
+        // 0.2.33 and earlier offered Option-click here. Three fingers now always middle-click.
+        defaults.removeObject(forKey: "threeFingerClickAction")
         invert = defaults.bool(forKey: "invert"); showHUD = defaults.bool(forKey: "hud")
         showMenuIcon = defaults.bool(forKey: "menuIcon"); rotationStep = defaults.double(forKey: "rotationStep")
         continuousTabbing = defaults.bool(forKey: "continuousTabbing")
@@ -90,8 +92,8 @@ struct InstalledApp: Identifiable {
         input.setRotationStep(rotationStep)
         input.setContinuousRotation(continuousTabbing)
         input.setPinchFingers(pinchFingerCount)
-        input.setThreeFingerClick(enabled: threeFingerClick, action: threeFingerClickAction)
-        input.setThreeFingerTap(enabled: threeFingerTap)
+        input.setThreeFingerClick(enabled: threeFingerClick, action: .middleClick)
+        input.setThreeFingerTap(enabled: threeFingerTapActive)
         store.objectWillChange.sink { [weak self] _ in
             guard let self else { return }
             self.objectWillChange.send(); self.routeGeneration += 1; self.input.resetGestureSessions(); self.executor.invalidate()
@@ -269,10 +271,10 @@ struct InstalledApp: Identifiable {
         }
     }
     private func handleThreeFingerTap() {
-        guard threeFingerTap, canHandleExternalInput(), input.performThreeFingerTap() else { return }
+        guard threeFingerTapActive, canHandleExternalInput(), input.performThreeFingerTap() else { return }
         if let app = NSWorkspace.shared.frontmostApplication {
             let name = app.localizedName ?? "Current app"
-            lastEvent = "\(threeFingerClickAction.title) · \(name)"
+            lastEvent = "Middle click · \(name)"
             if haptics { NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now) }
         }
     }
