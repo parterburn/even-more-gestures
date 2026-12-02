@@ -5,10 +5,9 @@ import Carbon
 public struct KeyShortcut: Equatable {
     public let key: String
     public let modifiers: CGEventFlags
-    /// `allowBare` admits keys with no ⌘, ⌃ or ⌥, such as Esc or C. Only presets may use them,
-    /// for apps whose own shortcuts are single keys (Notion Calendar); a custom gesture must not
-    /// type bare characters into a document.
-    public static func parse(_ text: String, allowBare: Bool = false) -> KeyShortcut? {
+    /// Keys without ⌘, ⌃ or ⌥ are allowed, such as Esc or C, for apps whose shortcuts are
+    /// single keys (Notion Calendar). Settings warns that such a key also types into text fields.
+    public static func parse(_ text: String) -> KeyShortcut? {
         let parts = text.lowercased().split(separator: "+", omittingEmptySubsequences: false).map(String.init)
         guard let key = parts.last, !key.isEmpty else { return nil }
         var flags: CGEventFlags = []
@@ -22,7 +21,6 @@ public struct KeyShortcut: Equatable {
             }
         }
         guard key.count == 1 || ["tab", "left", "right", "up", "down", "return", "escape", "space", "delete"].contains(key) else { return nil }
-        guard allowBare || !flags.intersection([.maskCommand, .maskControl, .maskAlternate]).isEmpty else { return nil }
         return KeyShortcut(key: key, modifiers: flags)
     }
     public static func flagsFromAX(_ mask: Int) -> CGEventFlags {
@@ -100,7 +98,7 @@ public final class ActionExecutor {
                     }
                 }
                 if !succeeded { self.cache.removeValue(forKey: cacheKey) }
-            } else if let shortcut = plan.shortcut.flatMap({ KeyShortcut.parse($0, allowBare: true) }), let (code, extra) = KeyboardLayout.resolve(shortcut.key) {
+            } else if let shortcut = plan.shortcut.flatMap(KeyShortcut.parse), let (code, extra) = KeyboardLayout.resolve(shortcut.key) {
                 // A plain shortcut may be a global hotkey (macOS App Shortcuts, Chrome's ⌃G for Gemini,
                 // another app's hotkey) that never sees events posted to one process. Post it as if
                 // typed; canExecute has just confirmed this app is still frontmost.

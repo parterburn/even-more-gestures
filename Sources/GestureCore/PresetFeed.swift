@@ -53,7 +53,7 @@ public enum PresetFeedVerifier {
                       action.menuPaths.allSatisfy({ path in
                           (1...8).contains(path.count) && path.allSatisfy { (1...100).contains($0.count) }
                       }),
-                      action.shortcut.map({ KeyShortcut.parse($0, allowBare: true) != nil }) ?? true else {
+                      action.shortcut.map({ KeyShortcut.parse($0) != nil }) ?? true else {
                     throw PresetFeedError.invalidPreset
                 }
             }

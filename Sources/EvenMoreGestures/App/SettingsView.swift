@@ -638,6 +638,10 @@ struct ShortcutEditor: View {
             } else {
                 Text("Click a key to remove it.").font(.caption).foregroundStyle(.secondary)
             }
+            if let keys = KeyShortcut.parse(shortcut), keys.modifiers.intersection([.maskCommand,.maskControl,.maskAlternate]).isEmpty {
+                Label("Without ⌘, ⌃ or ⌥, this key also types into text fields in \(selection.app.name).",systemImage:"exclamationmark.triangle")
+                    .font(.caption).foregroundStyle(.orange)
+            }
             ShortcutRecorder(shortcut:$shortcut,recording:$recording).frame(width:1,height:1).accessibilityHidden(true)
             VStack(alignment:.leading,spacing:6) {
                 Text("Label (optional)").font(.system(size:12,weight:.medium))

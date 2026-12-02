@@ -166,12 +166,11 @@ final class PresetTests: XCTestCase {
         XCTAssertFalse(store.isRemoved(bundleIdentifier: "com.example.App"))
         XCTAssertEqual(store.plan(action: .closeTab, bundleIdentifier: "com.example.App")?.shortcut, "cmd+shift+k")
     }
-    func testShortcutParserRejectsBareTypingAndInvalidModifiers() {
-        XCTAssertNil(KeyShortcut.parse("t")); XCTAssertNil(KeyShortcut.parse("shift+t")); XCTAssertNil(KeyShortcut.parse("bad+t")); XCTAssertNil(KeyShortcut.parse("cmd+"))
+    func testShortcutParserAcceptsSingleKeysAndRejectsInvalidModifiers() {
+        XCTAssertNil(KeyShortcut.parse("bad+t")); XCTAssertNil(KeyShortcut.parse("cmd+")); XCTAssertNil(KeyShortcut.parse("cmd+tt"))
         XCTAssertNotNil(KeyShortcut.parse("cmd+shift+]")); XCTAssertNotNil(KeyShortcut.parse("ctrl+tab"))
-        // Single keys only for presets, never for custom gestures.
-        XCTAssertNotNil(KeyShortcut.parse("escape", allowBare: true)); XCTAssertNotNil(KeyShortcut.parse("c", allowBare: true)); XCTAssertNotNil(KeyShortcut.parse("\\", allowBare: true))
-        XCTAssertNil(KeyShortcut.parse("escape")); XCTAssertNil(KeyShortcut.parse("bad+c", allowBare: true))
+        // Single keys work too, for apps with single-key shortcuts.
+        XCTAssertNotNil(KeyShortcut.parse("escape")); XCTAssertNotNil(KeyShortcut.parse("c")); XCTAssertNotNil(KeyShortcut.parse("\\")); XCTAssertNotNil(KeyShortcut.parse("shift+t"))
     }
     func testAXCommandIsImplicitUnlessNoCommandBitSet() {
         XCTAssertEqual(KeyShortcut.flagsFromAX(0),.maskCommand)
@@ -181,6 +180,6 @@ final class PresetTests: XCTestCase {
     }
     @MainActor func testEveryBundledFallbackParses() {
         let store = PresetStore(file:FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
-        for preset in store.presets { for action in preset.actions.values { if let keys = action.shortcut { XCTAssertNotNil(KeyShortcut.parse(keys, allowBare: true),"\(preset.name): \(keys)") } } }
+        for preset in store.presets { for action in preset.actions.values { if let keys = action.shortcut { XCTAssertNotNil(KeyShortcut.parse(keys),"\(preset.name): \(keys)") } } }
     }
 }
