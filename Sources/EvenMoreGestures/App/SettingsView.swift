@@ -506,6 +506,8 @@ struct SettingsView: View {
                     Button("Quit") { NSApp.terminate(nil) }
                 }
             }.font(.system(size:13)).toggleStyle(.switch).padding(16).card()
+            sectionLabel("BACKUP")
+            BackupCard(model:model).font(.system(size:13)).padding(16).frame(maxWidth:.infinity,alignment:.leading).card()
             sectionLabel("PERMISSIONS & INPUT")
             VStack(alignment:.leading,spacing:14) {
                 HStack { Label("Accessibility",systemImage: model.permission ? "checkmark.circle.fill" : "exclamationmark.circle").foregroundStyle(model.permission ? .green : .orange); Spacer(); Button(model.permission ? "System Settings…" : "Allow…") { model.requestPermission() } }
@@ -518,8 +520,6 @@ struct SettingsView: View {
             Text("Some gestures may not work in full-screen apps or while switching Spaces.").font(.system(size:12)).foregroundStyle(.primary.opacity(0.68))
             if model.conflicts.isEmpty { banner("No other gesture utilities detected.",icon:"checkmark.shield",color:.green) }
             ForEach(model.conflicts,id:\.self) { banner($0,icon:"exclamationmark.triangle",color:.orange) }
-            sectionLabel("BACKUP")
-            BackupCard(model:model).font(.system(size:13)).padding(16).frame(maxWidth:.infinity,alignment:.leading).card()
             sectionLabel("UPDATES & ABOUT")
             VStack(alignment:.leading,spacing:9) {
                 Text("Even More Gestures \(Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "")").fontWeight(.medium)
