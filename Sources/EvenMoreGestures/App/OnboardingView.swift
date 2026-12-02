@@ -12,28 +12,28 @@ struct OnboardingView: View {
             switch step {
             case 0:
                 VStack(spacing:12) {
-                    Text("Your trackpad has more to give.").font(.system(size:28,weight:.semibold))
-                    Text("Switch tabs, close them, and open sidebars.\nAlready set up for the apps you use.").font(.system(size:14)).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    Text("More trackpad gestures").font(.system(size:28,weight:.semibold))
+                    Text("Switch tabs, close tabs, and open sidebars.").font(.system(size:14)).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 }
                 GesturePreview(gesture:.rotate,pinchFingerCount:model.pinchFingerCount,isActive:model.settingsVisible)
             case 1:
                 Image(systemName: model.permission ? "checkmark.shield.fill" : "hand.raised.circle.fill").font(.system(size:52)).foregroundStyle(model.permission ? .green : .blue)
-                Text(model.permission ? "You’re all set." : "A small permission. More possibilities.").font(.system(size:25,weight:.semibold))
-                Text("Accessibility lets Even More Gestures activate commands in the app you’re using. Everything stays on your Mac.").font(.system(size:14)).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth:440)
+                Text(model.permission ? "Accessibility allowed" : "Allow Accessibility").font(.system(size:25,weight:.semibold))
+                Text("Needed to send tab and sidebar commands to your apps. Nothing leaves your Mac.").font(.system(size:14)).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth:440)
                 Button(model.permission ? "Accessibility allowed" : "Allow Accessibility") { model.requestPermission() }.buttonStyle(.borderedProminent).disabled(model.permission)
-                Text("Return here after enabling the app in System Settings.").font(.caption).foregroundStyle(.secondary)
+                Text("Come back here after turning it on in System Settings.").font(.caption).foregroundStyle(.secondary)
             case 2:
                 VStack(spacing:10) {
-                    Text("Give it a little twist.").font(.system(size:27,weight:.semibold))
-                    Text("Rotate to switch tabs. Pinch with \(model.pinchFingerCount) fingers to close. Spread to bring it back.").foregroundStyle(.secondary)
+                    Text("Try it").font(.system(size:27,weight:.semibold))
+                    Text("Rotate to switch tabs. Pinch with \(model.pinchFingerCount) fingers to close. Spread to reopen.").foregroundStyle(.secondary)
                 }
                 PracticeView(model:model)
-                Text(model.permission ? "These are practice tabs. Your other apps stay untouched." : "You can explore the demo below, then enable Accessibility to use your trackpad.").font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                Text(model.permission ? "Practice tabs only. Other apps aren’t affected." : "Practice tabs only. Gestures in other apps need Accessibility.").font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
             default:
                 Image(systemName:"checkmark.circle.fill").font(.system(size:54)).foregroundStyle(.green)
-                Text("Already set up for \(model.apps.count) apps.").font(.system(size:27,weight:.semibold))
+                Text("Ready for \(model.apps.count) apps").font(.system(size:27,weight:.semibold))
                 HStack(spacing:10) { ForEach(Array(model.apps.prefix(9))) { app in Image(nsImage:app.icon).resizable().frame(width:36,height:36).help(app.name) } }
-                Text("Make it yours in Settings. Pause any time from the menu bar.").font(.callout).foregroundStyle(.secondary)
+                Text("Change settings or pause from the menu bar.").font(.callout).foregroundStyle(.secondary)
                 Toggle("Launch at login",isOn:$login).toggleStyle(.checkbox).fixedSize()
             }
             Spacer(minLength:0)
@@ -41,7 +41,7 @@ struct OnboardingView: View {
             HStack {
                 Button(step == 0 ? "Skip setup" : "Back") { if step == 0 { model.finishOnboarding() } else { step -= 1; model.practice = step == 2 } }.buttonStyle(.plain).foregroundStyle(.secondary)
                 Spacer()
-                Button(step == 3 ? "Let’s go" : step == 1 && !model.permission ? "Try the demo" : "Continue") {
+                Button(step == 3 ? "Done" : step == 1 && !model.permission ? "Try the demo" : "Continue") {
                     if step == 3 { if login { model.setLogin(true) }; model.finishOnboarding() }
                     else { step += 1; model.practice = step == 2 }
                 }.buttonStyle(.borderedProminent).controlSize(.large).keyboardShortcut(.defaultAction)
@@ -58,12 +58,12 @@ struct PracticeView: View {
                     Text(tab).font(.system(size:11,weight:index == model.practiceIndex ? .medium : .regular)).lineLimit(1).padding(.horizontal,10).padding(.vertical,9)
                         .frame(maxWidth:.infinity).background(index == model.practiceIndex ? Color.accentColor.opacity(0.12) : Color.secondary.opacity(0.05),in:RoundedRectangle(cornerRadius:6))
                 }
-                if model.practiceTabs.isEmpty { Text("All clear. Spread to open a tab.").font(.caption).foregroundStyle(.secondary).padding(8) }
+                if model.practiceTabs.isEmpty { Text("No tabs. Spread to open one.").font(.caption).foregroundStyle(.secondary).padding(8) }
             }.padding(10)
             Divider()
             VStack(spacing:9) {
                 Image(systemName:"sparkles").font(.system(size:25)).foregroundStyle(.blue)
-                Text(model.practiceTabs.isEmpty ? "Room for a fresh start." : model.practiceTabs[min(model.practiceIndex,model.practiceTabs.count-1)]).font(.system(size:17,weight:.medium))
+                Text(model.practiceTabs.isEmpty ? "No tabs" : model.practiceTabs[min(model.practiceIndex,model.practiceTabs.count-1)]).font(.system(size:17,weight:.medium))
                 Text(model.lastEvent).font(.system(size:10)).foregroundStyle(.secondary)
             }.frame(maxWidth:.infinity).padding(.vertical,24)
             Divider()

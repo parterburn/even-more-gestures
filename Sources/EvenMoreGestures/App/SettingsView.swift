@@ -24,10 +24,14 @@ struct SettingsView: View {
                     Text("Even More Gestures").font(.system(size:20,weight:.semibold))
                 }
                 Spacer()
-                statusButton
+                // The Accessibility banner below already says this.
+                if model.permission || model.showOnboarding { statusButton }
             }.padding(.horizontal,28).padding(.top,25).padding(.bottom,20)
-            if !model.permission { permissionBanner.padding(.horizontal,28).padding(.bottom,20) }
-            Picker("Settings",selection:$tab) { ForEach(tabs,id:\.self) { Text($0) } }.pickerStyle(.segmented).labelsHidden().frame(width:400).padding(.bottom,20)
+            // Setup runs on its own, without the tabs or the permission banner.
+            if !model.showOnboarding {
+                if !model.permission { permissionBanner.padding(.horizontal,28).padding(.bottom,20) }
+                Picker("Settings",selection:$tab) { ForEach(tabs,id:\.self) { Text($0) } }.pickerStyle(.segmented).labelsHidden().frame(width:400).padding(.bottom,20)
+            }
             Divider()
             if model.showOnboarding { OnboardingView(model:model) }
             else {

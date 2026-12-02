@@ -25,10 +25,12 @@ struct InstalledApp: Identifiable {
     @Published var paused = false
     @Published var pauseRemaining: TimeInterval?
     @Published var lastApp: NSRunningApplication?
-    @Published var lastEvent = "Ready when you are"
+    @Published var lastEvent = "No gesture yet"
     @Published var showOnboarding: Bool
-    @Published var practice = false
-    @Published var practiceTabs = ["Start page", "Inspiration", "A little more"]
+    /// The demo is open. Touch input runs for it even without Accessibility, since reading the
+    /// trackpad doesn't need it; only acting on other apps does, and `handle` still checks that.
+    @Published var practice = false { didSet { if practice != oldValue { updatePracticeInput() } } }
+    @Published var practiceTabs = ["Tab 1", "Tab 2", "Tab 3"]
     @Published var practiceIndex = 0
     @Published var practiceClosed: String?
     @Published var issue: String?
@@ -147,6 +149,10 @@ struct InstalledApp: Identifiable {
             startPermissionPolling()
         }
         onStatusChange?()
+    }
+    private func updatePracticeInput() {
+        guard !permission else { return }
+        if practice && !paused { input.start(withoutPermission: true) } else { input.stop() }
     }
     func refresh() {
         refreshPermission()
