@@ -21,7 +21,7 @@ struct SettingsView: View {
     @State private var showingAccessibilityHelp = false
     /// The gesture whose Options sheet is open.
     @State private var optionsFor: GestureOptions?
-    private let tabs = ["Gestures", "Apps", "Try It", "General"]
+    private let tabs = ["Gestures", "Apps", "General"]
     var body: some View {
         VStack(spacing:0) {
             HStack(spacing:13) {
@@ -50,7 +50,6 @@ struct SettingsView: View {
                         if let error = model.store.error { banner(error, icon:"exclamationmark.triangle", color:.orange) }
                         switch tab {
                         case "Apps": appsView
-                        case "Try It": tryItView
                         case "General": generalView
                         default: gesturesView
                         }
@@ -67,9 +66,11 @@ struct SettingsView: View {
                 }
             }
         }.frame(minWidth:720,minHeight:690).background(Color(nsColor:.windowBackgroundColor))
-        .onChange(of:tab) { _, newTab in model.practice = newTab == "Try It" }
+        .onChange(of:tab) { _, _ in updatePractice() }
+        // After setup closes; async so it lands after setup's own onDisappear turns practice off.
+        .onChange(of:model.showOnboarding) { _, _ in DispatchQueue.main.async { updatePractice() } }
         .onAppear {
-            isVisible = true; model.refresh()
+            isVisible = true; model.refresh(); updatePractice()
             // A page swipe goes back from an app's gestures to the grid, like Back in a browser.
             if swipeMonitor == nil {
                 swipeMonitor = NSEvent.addLocalMonitorForEvents(matching:.swipe) { event in
@@ -97,6 +98,12 @@ struct SettingsView: View {
         .sheet(item:$model.importReview) { review in ImportReviewView(model:model,review:review) }
         .alert("Even More Gestures",isPresented:Binding(get:{model.issue != nil},set:{if !$0 {model.issue = nil}})) { Button("OK") { model.issue = nil } } message: { Text(model.issue ?? "") }
     }
+    /// The demo on the Gestures tab takes real gestures while Settings is in front, so nothing in other apps changes.
+    /// Setup runs its own demo, so leave practice alone while it shows.
+    private func updatePractice() {
+        guard !model.showOnboarding else { return }
+        model.practice = tab == "Gestures"
+    }
     private func selectTab(_ name: String) {
         if name == "Apps" && tab == "Apps" {
             withAnimation(.easeInOut(duration:0.15)) { selectedApp = nil; search = ""; appFilter = nil }
@@ -116,7 +123,7 @@ struct SettingsView: View {
     private var tryItView: some View {
         VStack(alignment:.leading,spacing:14) {
             VStack(alignment:.leading,spacing:4) {
-                Text("Try the gestures").font(.system(size:15,weight:.medium))
+                Text("Try them here").font(.system(size:15,weight:.medium))
                 Text("Rotate, pinch, spread, or swipe with 4 fingers. Click or tap the link with 3 fingers. Only this demo changes.").font(.system(size:12)).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
             }
             PracticeView(model:model)
@@ -203,8 +210,7 @@ struct SettingsView: View {
         VStack(spacing:18) {
             gestureList
             hapticsCard
-            Button("Try them on the Try It tab") { tab = "Try It" }.buttonStyle(.link).font(.caption)
-                .frame(maxWidth:.infinity,alignment:.leading)
+            tryItView
         }
     }
     private var gestureList: some View {

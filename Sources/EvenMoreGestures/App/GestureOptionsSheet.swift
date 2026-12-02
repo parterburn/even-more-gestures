@@ -41,6 +41,14 @@ enum GestureOptions: String, Identifiable, CaseIterable {
 
     static let defaultRotationStep = 35.0
     static let defaultPinchFingers = 2
+    /// Rotation per tab as a sensitivity choice. Less turning per tab is more sensitive.
+    static let rotationSensitivities: [(label: String, degrees: Int)] = [
+        ("Very sensitive", 20), ("Sensitive", 28), ("Standard", 35), ("Relaxed", 40), ("Very relaxed", 45)
+    ]
+    /// The closest choice, so a value from an older version or an imported file still shows one.
+    static func sensitivity(for degrees: Double) -> (label: String, degrees: Int) {
+        rotationSensitivities.min { abs(Double($0.degrees) - degrees) < abs(Double($1.degrees) - degrees) }!
+    }
 
     /// Settings changed from their defaults, shown on the row after the summary.
     /// Pinch fingers is left out because the row's title already says it.
@@ -48,15 +56,16 @@ enum GestureOptions: String, Identifiable, CaseIterable {
         var result: [String] = []
         switch self {
         case .rotate:
-            if Int(model.rotationStep) != Int(Self.defaultRotationStep) { result.append("\(Int(model.rotationStep))° per tab") }
+            let sensitivity = Self.sensitivity(for: model.rotationStep)
+            if sensitivity.degrees != Int(Self.defaultRotationStep) { result.append(sensitivity.label) }
             if !model.continuousTabbing { result.append("One tab per turn") }
         case .pinch:
-            if !model.undoEnabled { result.append("Spread to reopen off") }
-            else if !model.showHUD { result.append("Reopen hint off") }
+            if !model.undoEnabled { result.append("Spread always opens a new tab") }
+            else if !model.showHUD { result.append("No reopen hint") }
         case .swipe:
             if model.invert { result.append("Inverted") }
         case .click:
-            if !model.threeFingerTap { result.append("Tap off") }
+            if !model.threeFingerTap { result.append("Click only") }
         }
         return result
     }
@@ -110,56 +119,72 @@ struct GestureOptionsSheet: View {
     @ViewBuilder private var settings: some View {
         switch gesture {
         case .rotate:
-            HStack {
-                label("Rotation per tab", "Lower switches tabs with a smaller turn.")
-                Spacer()
-                Slider(value:$model.rotationStep, in:20...45, step:1).frame(width:170).accessibilityLabel("Degrees per tab")
-                Text("\(Int(model.rotationStep))°").monospacedDigit().foregroundStyle(.secondary).frame(width:32)
+            menuRow("Sensitivity", "How far to turn for each tab.", selection:rotationSensitivity) {
+                ForEach(GestureOptions.rotationSensitivities, id:\.degrees) { option in
+                    Text(option.degrees == Int(GestureOptions.defaultRotationStep) ? "\(option.label) (default)" : option.label).tag(option.degrees)
+                }
             }
             Divider()
-            toggle("Continuous tabbing", "Keep turning to move through several tabs.", value:$model.continuousTabbing)
+            menuRow("When you keep turning", nil, selection:$model.continuousTabbing) {
+                Text("Keep switching tabs (default)").tag(true)
+                Text("Stop after one tab").tag(false)
+            }
         case .pinch:
-            HStack {
-                label("Fingers", model.pinchFingerCount == 2 ? "May also zoom in some apps." : nil)
-                Spacer()
-                Picker("Fingers", selection:$model.pinchFingerCount) {
-                    Text("2 fingers").tag(2)
-                    Text("3 fingers").tag(3)
-                }.labelsHidden().pickerStyle(.segmented).frame(width:190)
+            menuRow("Fingers", model.pinchFingerCount == 2 ? "2 fingers may also zoom in some apps." : nil, selection:$model.pinchFingerCount) {
+                Text("2 fingers (default)").tag(2)
+                Text("3 fingers").tag(3)
             }.onHover { if $0 { preview = .pinch } }
             Divider()
-            toggle("Spread to reopen", "Right after a pinch, spread to bring the tab back.", value:$model.undoEnabled)
-                .onHover { if $0 { preview = .spread } }
-            if model.undoEnabled {
-                Divider()
-                toggle("Show reopen hint", "A note after closing a tab that you can spread to reopen it.", value:$model.showHUD)
-                    .onHover { if $0 { preview = .spread } }
-            }
+            menuRow("Spread right after a pinch", spreadCaption, selection:reopenMode) {
+                Text("Reopens the tab, with a hint (default)").tag(ReopenMode.reopenWithHint)
+                Text("Reopens the tab").tag(ReopenMode.reopen)
+                Text("Opens a new tab").tag(ReopenMode.newTab)
+            }.onHover { if $0 { preview = .spread } }
         case .swipe:
-            toggle("Invert direction", "Swipe left for the right sidebar.", value:$model.invert)
-                .onHover { if $0 { preview = model.invert ? .left : .right } }
+            menuRow("Swipe left", nil, selection:$model.invert) {
+                Text("Left sidebar (default)").tag(false)
+                Text("Right sidebar").tag(true)
+            }.onHover { if $0 { preview = model.invert ? .right : .left } }
         case .click:
-            toggle("3-finger tap", tapCaption, value:$model.threeFingerTap)
-                .onHover { if $0 { preview = .tap } }
+            menuRow("Works with", nil, selection:$model.threeFingerTap) {
+                Text("Click + tap (default)").tag(true)
+                Text("Click only").tag(false)
+            }.onHover { if $0 { preview = model.threeFingerTap ? .tap : .click } }
+            if model.threeFingerTap {
+                Label("If a 3-finger tap also looks up words, turn off “Look up & data detectors” in System Settings › Trackpad.", systemImage:"exclamationmark.triangle")
+                    .font(.caption).foregroundStyle(.orange).fixedSize(horizontal:false,vertical:true)
+            }
         }
     }
 
-    private var tapCaption: String {
-        model.threeFingerTap
-            ? "Middle-click without pressing. Turn off Look up & data detectors if it conflicts."
-            : "Middle-click without pressing."
+    private enum ReopenMode: Hashable { case reopenWithHint, reopen, newTab }
+    /// Spread to reopen and its hint, as one choice: the hint only matters while reopen is on.
+    private var reopenMode: Binding<ReopenMode> {
+        Binding(get: { !model.undoEnabled ? .newTab : model.showHUD ? .reopenWithHint : .reopen },
+                set: { mode in
+                    model.undoEnabled = mode != .newTab
+                    if mode != .newTab { model.showHUD = mode == .reopenWithHint }
+                })
     }
+    private var spreadCaption: String? {
+        model.undoEnabled && model.showHUD ? "A note appears after you close a tab." : nil
+    }
+    private var rotationSensitivity: Binding<Int> {
+        Binding(get: { GestureOptions.sensitivity(for: model.rotationStep).degrees },
+                set: { model.rotationStep = Double($0) })
+    }
+
     private func label(_ title: String, _ caption: String?) -> some View {
         VStack(alignment:.leading,spacing:3) {
             Text(title)
             if let caption { Text(caption).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true) }
         }
     }
-    private func toggle(_ title: String, _ caption: String?, value: Binding<Bool>) -> some View {
-        HStack(alignment:.top) {
+    private func menuRow<Value: Hashable, Options: View>(_ title: String, _ caption: String?, selection: Binding<Value>, @ViewBuilder options: () -> Options) -> some View {
+        HStack(alignment:.firstTextBaseline) {
             label(title, caption)
             Spacer(minLength:16)
-            Toggle(title,isOn:value).labelsHidden()
+            Picker(title, selection:selection, content:options).labelsHidden().pickerStyle(.menu).fixedSize()
         }.contentShape(Rectangle())
     }
 }
