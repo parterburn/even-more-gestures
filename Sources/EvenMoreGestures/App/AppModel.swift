@@ -384,11 +384,13 @@ struct InstalledApp: Identifiable {
         }
     }
     /// Holding ⌘, ⌥, ⌃ or ⇧ means the touch is part of something else (a modified click, a
-    /// selection), so gestures stand down. Reads the physical keyboard, not posted events.
+    /// selection), so gestures stand down. Reads whether the modifier keys themselves are down.
+    /// The HID flags state can't be used: a shortcut we post carries its modifiers as flags,
+    /// which stuck in that state after a sidebar toggle and blocked the next few swipes.
     private func modifierKeyHeld() -> Bool {
-        // Our own system-wide shortcut posts leave their modifiers in the HID state for a moment.
-        guard !executor.postedSystemWideRecently() else { return false }
-        return !CGEventSource.flagsState(.hidSystemState).intersection([.maskCommand, .maskAlternate, .maskControl, .maskShift]).isEmpty
+        // Left and right ⌘, ⇧, ⌥ and ⌃. We never post these keys, only flags on other keys.
+        let modifierKeys: [CGKeyCode] = [55, 54, 56, 60, 58, 61, 59, 62]
+        return modifierKeys.contains { CGEventSource.keyState(.hidSystemState, key: $0) }
     }
     private func canHandleExternalInput() -> Bool {
         guard !modifierKeyHeld(), !pause.isPaused(), permission, AXIsProcessTrusted(), !NSApp.isActive,
