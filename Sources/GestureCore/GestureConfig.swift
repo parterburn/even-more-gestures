@@ -6,29 +6,27 @@ import Foundation
 
 public enum GestureSettingKey: String, CaseIterable, Comparable {
     case rotate, pinch, spreadToReopen, swipeLeft, swipeRight, threeFingerClick, threeFingerTap
-    case pinchFingers, rotationDegreesPerTab, threeFingerAction, invertSidebars, continuousTabbing
+    case pinchFingers, rotationDegreesPerTab, invertSidebars, continuousTabbing
 
     public enum Kind: Equatable { case bool, int(ClosedRange<Int>), choice([String]) }
     public var kind: Kind {
         switch self {
         case .pinchFingers: return .int(2...3)
         case .rotationDegreesPerTab: return .int(20...45)
-        case .threeFingerAction: return .choice(["middleClick", "optionClick"])
         default: return .bool
         }
     }
     public var title: String {
         switch self {
-        case .rotate: return "Rotate with two fingers"
+        case .rotate: return "2-finger rotate"
         case .pinch: return "Pinch and spread"
         case .spreadToReopen: return "Spread out to reopen a closed tab"
-        case .swipeLeft: return "Swipe left with four fingers"
-        case .swipeRight: return "Swipe right with four fingers"
-        case .threeFingerClick: return "Click with three fingers"
-        case .threeFingerTap: return "Tap with three fingers"
+        case .swipeLeft: return "4-finger swipe left"
+        case .swipeRight: return "4-finger swipe right"
+        case .threeFingerClick: return "3-finger middle click"
+        case .threeFingerTap: return "Tap to middle click"
         case .pinchFingers: return "Fingers for pinch and spread"
         case .rotationDegreesPerTab: return "Rotation per tab"
-        case .threeFingerAction: return "Three-finger action"
         case .invertSidebars: return "Invert sidebar direction"
         case .continuousTabbing: return "Continuous tabbing"
         }
@@ -45,7 +43,7 @@ public enum GestureSettingValue: Equatable {
         switch self {
         case .bool(let v): return v ? "On" : "Off"
         case .int(let v): return key == .rotationDegreesPerTab ? "\(v)°" : "\(v)"
-        case .string(let v): return v == "middleClick" ? "Middle click" : v == "optionClick" ? "Option-click" : v
+        case .string(let v): return v
         }
     }
 }
@@ -166,10 +164,14 @@ public enum GestureConfig {
         object.keys.filter { !allowed.contains($0) }.sorted().map { "Unknown key \"\($0)\" in \(place). Allowed: \(allowed.sorted().joined(separator: ", "))." }
     }
 
+    private static let legacyThreeFingerAction = "threeFingerAction"
+
     private static func parseSettings(_ object: [String: Any], problems: inout [String]) -> GestureSettings {
         var result: GestureSettings = [:]
         for name in object.keys.sorted() {
             let value = object[name]!
+            // Retired setting: three fingers always middle-click now. Older exports still import.
+            if name == legacyThreeFingerAction { continue }
             guard let key = GestureSettingKey(rawValue: name) else {
                 problems.append("Unknown gesture setting \"\(name)\". Valid settings: \(GestureSettingKey.allCases.map(\.rawValue).joined(separator: ", ")).")
                 continue
@@ -368,7 +370,7 @@ public enum GestureConfig {
         - continuousTabbing: true lets one rotation switch several tabs (and holding after a big turn keeps going); false switches one tab per rotation
         - pinchFingers: 2 or 3
         - rotationDegreesPerTab: whole number from 20 to 45
-        - threeFingerAction: "middleClick" or "optionClick" (what a three-finger click or tap sends)
+        - threeFingerTap only works while threeFingerClick is true; both send a middle click
 
         ## Built-in defaults for known apps
         Apps not listed here only get rotate to switch tabs, through the Window menu.

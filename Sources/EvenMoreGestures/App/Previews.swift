@@ -16,13 +16,13 @@ enum PreviewGesture: String, CaseIterable {
     }
     var instruction: String {
         switch self {
-        case .rotate: return "Rotate with two fingers"
-        case .pinch: return "Pinch with three fingers"
-        case .spread: return "Spread with three fingers"
-        case .left: return "Swipe left with four fingers"
-        case .right: return "Swipe right with four fingers"
-        case .click: return "Click with three fingers"
-        case .tap: return "Tap with three fingers"
+        case .rotate: return "Rotate with 2 fingers"
+        case .pinch: return "Pinch with 3 fingers"
+        case .spread: return "Spread with 3 fingers"
+        case .left: return "Swipe left with 4 fingers"
+        case .right: return "Swipe right with 4 fingers"
+        case .click: return "Click with 3 fingers"
+        case .tap: return "Tap with 3 fingers"
         }
     }
 }
@@ -43,9 +43,9 @@ extension GestureAction {
     }
     func gestureInstruction(pinchFingerCount: Int = 3, inverted: Bool = false) -> String {
         switch self {
-        case .nextTab, .previousTab: return "\(gestureName(inverted: inverted)) · two fingers"
+        case .nextTab, .previousTab: return "\(gestureName(inverted: inverted)) · 2 fingers"
         case .closeTab, .newTab, .reopenClosedTab: return "\(gestureName(inverted: inverted)) · \(pinchFingerCount) fingers"
-        case .toggleLeftSidebar, .toggleRightSidebar: return "\(gestureName(inverted: inverted)) · four fingers"
+        case .toggleLeftSidebar, .toggleRightSidebar: return "\(gestureName(inverted: inverted)) · 4 fingers"
         }
     }
 }
@@ -126,6 +126,9 @@ struct GesturePreview: View {
     let gesture: PreviewGesture
     var pinchFingerCount = 3
     var isActive = true
+    /// The smaller version pinned to the bottom of the Gestures tab.
+    var compact = false
+    private var stageHeight: CGFloat { compact ? 104 : 133 }
     private var instruction: String {
         switch gesture {
         case .pinch: return "Pinch with \(pinchFingerCount) fingers"
@@ -197,28 +200,29 @@ struct GesturePreview: View {
                             ctx.fill(Path(ellipseIn:CGRect(x:point.x-8,y:point.y-8,width:16,height:16)),with:.color(.accentColor.opacity(0.85)))
                             ctx.stroke(Path(ellipseIn:CGRect(x:point.x-8,y:point.y-8,width:16,height:16)),with:.color(.white.opacity(0.65)),lineWidth:1)
                         }
-                    }.frame(height: 133)
-                    Text(instruction).font(.system(size:12)).foregroundStyle(.secondary)
+                    }.frame(height: stageHeight)
+                    Text(instruction).font(.system(size:compact ? 11 : 12)).foregroundStyle(.secondary)
                 }.frame(maxWidth:.infinity)
-                VStack(spacing:13) {
-                    MiniWindow(gesture: gesture, progress: progress).frame(height:133)
-                    Text(gesture.title).font(.system(size:12)).foregroundStyle(.secondary)
+                VStack(spacing:compact ? 8 : 13) {
+                    MiniWindow(gesture: gesture, progress: progress, compact: compact).frame(height:stageHeight)
+                    Text(gesture.title).font(.system(size:compact ? 11 : 12)).foregroundStyle(.secondary)
                 }.frame(maxWidth:.infinity)
             }
-        }.padding(20).background(.quaternary.opacity(0.35),in:RoundedRectangle(cornerRadius:16))
+        }.padding(compact ? 12 : 20).background(.quaternary.opacity(0.35),in:RoundedRectangle(cornerRadius:compact ? 12 : 16))
         .accessibilityElement(children:.ignore).accessibilityLabel(instruction + ". " + gesture.title)
     }
 }
 private struct MiniWindow: View {
     let gesture: PreviewGesture
     let progress: Double
+    var compact = false
     var body: some View {
         VStack(spacing:0) {
             HStack(spacing:4) {
                 ForEach([Color.red.opacity(0.65),.yellow.opacity(0.75),.green.opacity(0.6)],id:\.self) { color in Circle().fill(color).frame(width:6,height:6) }
                 Spacer()
                 Image(systemName:"sidebar.left").font(.system(size:10)).foregroundStyle(.secondary)
-            }.padding(.horizontal,10).frame(height:25).background(.quaternary.opacity(0.4))
+            }.padding(.horizontal,10).frame(height:compact ? 20 : 25).background(.quaternary.opacity(0.4))
             HStack(spacing:3) {
                 ForEach(0..<3) { index in
                     RoundedRectangle(cornerRadius:4).fill(index == (progress > 0.5 ? 1 : 0) ? Color.accentColor.opacity(0.15) : Color.secondary.opacity(0.07))
@@ -226,20 +230,20 @@ private struct MiniWindow: View {
                         .opacity(gesture == .pinch && index == 1 ? 1-progress : 1)
                 }
                 if gesture == .spread { Image(systemName:"plus").font(.system(size:10)).opacity(progress) }
-            }.padding(5).frame(height:27)
+            }.padding(compact ? 4 : 5).frame(height:compact ? 24 : 27)
             HStack(spacing:0) {
                 if gesture == .left { sidebar.frame(width:progress*58) }
-                VStack(alignment:.leading,spacing:7) {
+                VStack(alignment:.leading,spacing:compact ? 5 : 7) {
                     RoundedRectangle(cornerRadius:3).fill(Color.accentColor.opacity(0.2)).frame(width:70,height:8)
                     RoundedRectangle(cornerRadius:3).fill(.quaternary).frame(height:5)
                     RoundedRectangle(cornerRadius:3).fill(.quaternary).frame(width:95,height:5)
                     Spacer(minLength:0)
-                }.padding(15).frame(maxWidth:.infinity,alignment:.leading)
+                }.padding(compact ? 10 : 15).frame(maxWidth:.infinity,alignment:.leading)
                 if gesture == .right { sidebar.frame(width:progress*58) }
             }.clipped()
         }.background(Color(nsColor:.controlBackgroundColor),in:RoundedRectangle(cornerRadius:9))
             .clipShape(RoundedRectangle(cornerRadius:9)).overlay(RoundedRectangle(cornerRadius:9).stroke(.secondary.opacity(0.23),lineWidth:1))
-            .padding(.horizontal,9).padding(.vertical,8)
+            .padding(.horizontal,9).padding(.vertical,compact ? 6 : 8)
     }
     private var sidebar: some View {
         VStack(alignment:.leading,spacing:9) { ForEach(0..<3) { _ in Capsule().fill(Color.accentColor.opacity(0.18)).frame(height:4) }; Spacer(minLength:0) }.padding(10).background(Color.accentColor.opacity(0.04))
