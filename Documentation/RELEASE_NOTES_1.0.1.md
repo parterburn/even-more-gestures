@@ -16,5 +16,6 @@
 - Pressing Return saves a custom shortcut.
 
 ## Also new
+- Type "trackpad" or "gestures" in Spotlight to find Even More Gestures. Open the app once after updating so Spotlight learns about it.
 - The "Spread to reopen" hint is a small glass capsule near the top of the window, with a bar that shows how long a spread still reopens the tab.
 - New presets for Photoshop, Illustrator, InDesign, Lightroom Classic, Figma, Sketch, Final Cut Pro and Logic Pro.
