@@ -15,19 +15,23 @@ struct SettingsView: View {
     @State private var editing: ShortcutSelection?
     @State private var isVisible = false
     @State private var showingAccessibilityHelp = false
-    private let tabs = ["Gestures", "Apps", "General"]
+    private let tabs = ["Gestures", "Apps", "Try It", "General"]
     var body: some View {
         VStack(spacing:0) {
             HStack(spacing:13) {
                 Image(nsImage:NSApp.applicationIconImage).resizable().interpolation(.high).frame(width:52,height:52)
                 VStack(alignment:.leading,spacing:4) {
                     Text("Even More Gestures").font(.system(size:20,weight:.semibold))
-                    Text("A little more at your fingertips.").font(.system(size:12)).foregroundStyle(.secondary)
                 }
                 Spacer()
+                // The Accessibility banner below already says this.
+                if model.permission || model.showOnboarding { statusButton }
             }.padding(.horizontal,28).padding(.top,25).padding(.bottom,20)
-            if !model.permission { permissionBanner.padding(.horizontal,28).padding(.bottom,20) }
-            Picker("Settings",selection:$tab) { ForEach(tabs,id:\.self) { Text($0) } }.pickerStyle(.segmented).labelsHidden().frame(width:306).padding(.bottom,20)
+            // Setup runs on its own, without the tabs or the permission banner.
+            if !model.showOnboarding {
+                if !model.permission { permissionBanner.padding(.horizontal,28).padding(.bottom,20) }
+                Picker("Settings",selection:$tab) { ForEach(tabs,id:\.self) { Text($0) } }.pickerStyle(.segmented).labelsHidden().frame(width:400).padding(.bottom,20)
+            }
             Divider()
             if model.showOnboarding { OnboardingView(model:model) }
             else {
@@ -36,6 +40,7 @@ struct SettingsView: View {
                         if let error = model.store.error { banner(error, icon:"exclamationmark.triangle", color:.orange) }
                         switch tab {
                         case "Apps": appsView
+                        case "Try It": tryItView
                         case "General": generalView
                         default: gesturesView
                         }
@@ -43,16 +48,12 @@ struct SettingsView: View {
                 }
                 if tab == "Gestures" {
                     Divider()
-                    if !model.practice {
-                        GesturePreview(gesture:model.preview, pinchFingerCount:model.pinchFingerCount, isActive:model.settingsVisible, compact:true)
-                            .padding(.horizontal,26).padding(.top,14)
-                    }
-                    footerBar
-                    if model.practice { PracticeView(model:model).padding([.horizontal,.bottom],20) }
+                    GesturePreview(gesture:model.preview, pinchFingerCount:model.pinchFingerCount, isActive:model.settingsVisible, compact:true)
+                        .padding(.horizontal,26).padding(.vertical,14)
                 }
             }
         }.frame(minWidth:720,minHeight:690).background(Color(nsColor:.windowBackgroundColor))
-        .onChange(of:tab) { _, newTab in if newTab != "Gestures" { model.practice = false } }
+        .onChange(of:tab) { _, newTab in model.practice = newTab == "Try It" }
         .onAppear { isVisible = true; model.refresh() }
         .onDisappear { isVisible = false; model.practice = false; model.importUndo = nil; model.configNotice = nil }
         .task(id:model.settingsVisible) {
@@ -68,24 +69,31 @@ struct SettingsView: View {
         .sheet(item:$model.importReview) { review in ImportReviewView(model:model,review:review) }
         .alert("Even More Gestures",isPresented:Binding(get:{model.issue != nil},set:{if !$0 {model.issue = nil}})) { Button("OK") { model.issue = nil } } message: { Text(model.issue ?? "") }
     }
-    private var footerBar: some View {
-        HStack {
-            Button(action: performFooterStatusAction) {
-                HStack(spacing:6) {
-                    Image(systemName: footerStatus.symbol).font(.system(size:10,weight:.semibold))
-                    Text(footerStatus.title).font(.system(size:10,weight:.medium)).monospacedDigit()
-                }.foregroundStyle(footerStatus.color)
-            }.buttonStyle(.plain).help(footerStatus.help)
-            Spacer()
-            Button(model.practice ? "End practice" : "Try the gestures") { model.practice.toggle() }.buttonStyle(.link).font(.system(size:11))
-        }.padding(.horizontal,26).padding(.vertical,12)
+    /// Top right of the window, on every tab.
+    private var statusButton: some View {
+        Button(action: performFooterStatusAction) {
+            HStack(spacing:6) {
+                Image(systemName: footerStatus.symbol).font(.system(size:11,weight:.semibold))
+                Text(footerStatus.title).font(.system(size:11,weight:.medium)).monospacedDigit()
+            }.foregroundStyle(footerStatus.color)
+        }.buttonStyle(.plain).help(footerStatus.help)
+    }
+    /// Practice tabs that react to real gestures while this tab is open, so nothing in other apps changes.
+    private var tryItView: some View {
+        VStack(alignment:.leading,spacing:14) {
+            VStack(alignment:.leading,spacing:4) {
+                Text("Try the gestures").font(.system(size:15,weight:.medium))
+                Text("Rotate, pinch or spread on your trackpad. Only these practice tabs change.").font(.system(size:12)).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+            }
+            PracticeView(model:model)
+        }
     }
     private var permissionBanner: some View {
         HStack(alignment:.top,spacing:14) {
             Image(systemName:"hand.raised.fill").font(.system(size:24,weight:.medium)).foregroundStyle(.blue).frame(width:36)
             VStack(alignment:.leading,spacing:5) {
-                Text("Finish setup to turn gestures on").font(.system(size:15,weight:.semibold))
-                Text("Even More Gestures needs Accessibility permission before it can switch tabs, close them, or open sidebars in your apps.").font(.system(size:12)).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+                Text("Accessibility permission needed").font(.system(size:15,weight:.semibold))
+                Text("Required to switch tabs and open sidebars in your apps.").font(.system(size:12)).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
                 Button("Show setup steps") { showingAccessibilityHelp = true }.buttonStyle(.link).font(.system(size:12))
             }
             Spacer()
@@ -98,15 +106,15 @@ struct SettingsView: View {
                 Image(systemName:"hand.raised.fill").font(.system(size:28)).foregroundStyle(.blue)
                 VStack(alignment:.leading,spacing:3) {
                     Text("Turn on Accessibility").font(.title2.weight(.semibold))
-                    Text("One-time setup. Your settings stay on this Mac.").foregroundStyle(.secondary)
+                    Text("One-time setup.").foregroundStyle(.secondary)
                 }
             }
             VStack(alignment:.leading,spacing:13) {
-                setupStep("1", "Open the Accessibility pane", "Use the button below. macOS opens directly to the right list.")
-                setupStep("2", "Enable Even More Gestures", "Find it in the list and turn its switch on. If it isn’t listed, click + and choose this app from Applications.")
-                setupStep("3", "Come back here", "This screen notices the permission automatically and turns your gestures on.")
+                setupStep("1", "Open Accessibility", "Use the button below.")
+                setupStep("2", "Turn on Even More Gestures", "If it isn’t listed, click + and choose it from Applications.")
+                setupStep("3", "Come back here", "Gestures turn on automatically.")
             }
-            Text("macOS protects this list, so apps cannot add themselves or accept permission on your behalf. You only need to do this once per app copy.").font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+            Text("macOS doesn’t let apps grant this to themselves.").font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
             HStack { Spacer(); Button("Not now") { showingAccessibilityHelp = false }; Button("Open Accessibility") { model.requestPermission(); showingAccessibilityHelp = false }.buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction) }
         }.padding(28).frame(width:510)
     }
@@ -155,13 +163,11 @@ struct SettingsView: View {
             model.input.start()
         }
     }
-    // Each gesture group is its own property: one large ViewBuilder with every row and
-    // condition inline made the Swift type checker take minutes on this file.
+    // Each gesture group is its own property, which keeps every view body small.
     private var gesturesView: some View {
         VStack(spacing:18) {
             gestureList
             hapticsCard
-            Text("Already set up for the apps you use. Fine-tune individual apps in the Apps tab.").font(.system(size:11)).foregroundStyle(.secondary)
         }
     }
     private var gestureList: some View {
@@ -170,9 +176,7 @@ struct SettingsView: View {
             groupDivider
             pinchGroup
             groupDivider
-            swipeLeftGroup
-            Divider().padding(.leading,50)
-            swipeRightGroup
+            swipeGroup
             groupDivider
             middleClickGroup
         }.card().clipShape(RoundedRectangle(cornerRadius:10))
@@ -184,44 +188,41 @@ struct SettingsView: View {
     }
     private var rotateGroup: some View {
         gestureGroup([.rotate]) {
-            gestureRow("2-finger rotate", subtitle:"Switches between tabs in enabled apps", icon:"arrow.trianglehead.2.clockwise.rotate.90", binding:$model.rotateEnabled, preview:.rotate)
+            gestureRow("2-finger rotate", subtitle:"Switch tabs.", icon:"arrow.trianglehead.2.clockwise.rotate.90", binding:$model.rotateEnabled, preview:.rotate)
             if model.rotateEnabled { rotateSettings }
         }
     }
     private var rotateSettings: some View {
         let degrees: String = "\(Int(model.rotationStep))°"
-        let continuousCaption: String = model.continuousTabbing
-            ? "Keep turning to move through tabs, or turn far and hold to keep going."
-            : "Each rotation switches one tab."
         return subSettings(preview:.rotate) {
             HStack {
-                subLabel("Rotation per tab", "Smaller turns switch tabs sooner.")
+                subLabel("Rotation per tab", nil)
                 Spacer()
                 Slider(value:$model.rotationStep, in:20...45, step:1).frame(width:170).accessibilityLabel("Degrees per tab")
                 Text(degrees).monospacedDigit().foregroundStyle(.secondary).frame(width:32)
             }
-            subToggle("Continuous tabbing", continuousCaption, value:$model.continuousTabbing)
+            subToggle("Continuous tabbing", "Keep turning to move through several tabs.", value:$model.continuousTabbing)
         }
     }
     private var pinchGroup: some View {
         let title: String = "\(model.pinchFingerCount)-finger pinch and spread"
         return gestureGroup([.pinch, .spread]) {
-            gestureRow(title, subtitle:"Pinch in to close a tab, spread out to open one", icon:"arrow.down.right.and.arrow.up.left", binding:$model.pinchEnabled, preview:.pinch)
+            gestureRow(title, subtitle:"Pinch to close a tab. Spread to open one.", icon:"arrow.down.right.and.arrow.up.left", binding:$model.pinchEnabled, preview:.pinch)
             if model.pinchEnabled { pinchSettings }
         }
     }
     private var pinchSettings: some View {
-        let zoomNote: String? = model.pinchFingerCount == 2 ? "2-finger pinch may also zoom in the app you’re using." : nil
+        let zoomNote: String? = model.pinchFingerCount == 2 ? "May also zoom in some apps." : nil
         return subSettings(preview:.pinch) {
             HStack {
                 subLabel("Fingers", zoomNote)
                 Spacer()
                 fingerPicker
             }
-            subToggle("Spread to reopen a closed tab", "Right after a pinch, spreading brings that tab back instead of opening a new one.", value:$model.undoEnabled)
+            subToggle("Spread to reopen", "Right after a pinch, spread to bring the tab back.", value:$model.undoEnabled)
                 .onHover { hovering in if hovering { model.preview = .spread } }
             if model.undoEnabled {
-                subToggle("Show the undo hint", "A brief note after a pinch closes a tab.", value:$model.showHUD)
+                subToggle("Show reopen hint", nil, value:$model.showHUD)
             }
         }
     }
@@ -231,31 +232,25 @@ struct SettingsView: View {
             Text("3 fingers").tag(3)
         }.labelsHidden().pickerStyle(.segmented).frame(width:190)
     }
-    private var swipeLeftGroup: some View {
-        gestureGroup([.left]) {
-            gestureRow("4-finger swipe left", subtitle:"Shows or hides the left sidebar in selected apps", icon:"sidebar.left", binding:$model.leftEnabled, preview:.left)
-        }
-    }
-    private var swipeRightGroup: some View {
-        let anySwipe: Bool = model.leftEnabled || model.rightEnabled
-        return gestureGroup([.right]) {
-            gestureRow("4-finger swipe right", subtitle:"Shows or hides the right sidebar in selected apps", icon:"sidebar.right", binding:$model.rightEnabled, preview:.right)
-            if anySwipe {
+    private var swipeGroup: some View {
+        gestureGroup([.left, .right]) {
+            gestureRow("4-finger swipe", subtitle:"Show or hide sidebars.", icon:"sidebar.left", binding:$model.swipeEnabled, preview:.left)
+            if model.swipeEnabled {
                 subSettings(preview:.right) {
-                    subToggle("Invert sidebar direction", "Swipe left for the right sidebar, and right for the left.", value:$model.invert)
+                    subToggle("Invert direction", "Swipe left for the right sidebar.", value:$model.invert)
                 }
             }
         }
     }
     private var middleClickGroup: some View {
         let tapCaption: String = model.threeFingerTap
-            ? "A light 3-finger tap does the same, no press needed. If macOS also looks up words, turn off Look up & data detectors in Trackpad settings."
-            : "A light 3-finger tap does the same, no press needed."
+            ? "Middle-click without pressing. Turn off Look up & data detectors if it conflicts."
+            : "Middle-click without pressing."
         return gestureGroup([.click, .tap]) {
-            gestureRow("3-finger click opens links in new tabs", subtitle:"Sends a middle click, which also closes a browser tab you click on", icon:"cursorarrow.click.2", binding:$model.threeFingerClick, preview:.click)
+            gestureRow("3-finger click", subtitle:"Middle-click. Opens links in new tabs.", icon:"cursorarrow.click.2", binding:$model.threeFingerClick, preview:.click)
             if model.threeFingerClick {
                 subSettings(preview:.tap) {
-                    subToggle("Tap works too", tapCaption, value:$model.threeFingerTap)
+                    subToggle("3-finger tap", tapCaption, value:$model.threeFingerTap)
                 }
             }
         }
@@ -264,10 +259,11 @@ struct SettingsView: View {
     private func gestureGroup<Content: View>(_ previews: Set<PreviewGesture>, @ViewBuilder _ content: () -> Content) -> some View {
         let isShowing: Bool = previews.contains(model.preview)
         return VStack(spacing:0) { content() }
-            .background(Color.primary.opacity(isShowing ? 0.05 : 0))
+            .background(Rectangle().fill(Color.primary.opacity(isShowing ? 0.05 : 0)))
             .animation(.easeOut(duration:0.12), value:isShowing)
     }
-    private var groupDivider: some View { Divider().padding(.leading,16) }
+    // Inset on both sides like System Settings, so the square hover tint meets clean edges.
+    private var groupDivider: some View { Divider() }
     /// A gesture's own settings, indented under its toggle. Only shown while the gesture is on.
     private func subSettings<Content: View>(preview: PreviewGesture, @ViewBuilder _ content: () -> Content) -> some View {
         VStack(alignment:.leading,spacing:12) { content() }
@@ -308,71 +304,91 @@ struct SettingsView: View {
                 Picker("Filter apps",selection:$appFilter) { ForEach(AppFilter.allCases) { Text($0.rawValue).tag($0) } }
                     .labelsHidden().pickerStyle(.menu).frame(width:145)
             }
-            ForEach(filteredApps) { app in
-                VStack(spacing:0) {
-                    HStack(spacing:12) {
-                        Button { withAnimation(.easeInOut(duration:0.15)) { expanded = expanded == app.id ? nil : app.id } } label: {
-                            HStack(spacing:12) {
-                                Image(nsImage:app.icon).resizable().frame(width:32,height:32)
-                                Text(app.name).font(.system(size:13,weight:.medium))
-                                Text(app.isCustom ? "Custom" : "Preset").font(.system(size:9,weight:.medium)).foregroundStyle(.secondary).padding(.horizontal,7).padding(.vertical,3).background(.quaternary,in:Capsule())
-                                Spacer()
-                                Image(systemName: expanded == app.id ? "chevron.down" : "chevron.right").font(.system(size:10)).foregroundStyle(.secondary)
-                            }.contentShape(Rectangle())
-                        }.buttonStyle(.plain)
-                        if !model.store.isEnabled(bundleIdentifier: app.id) {
-                            Button {
-                                withAnimation(.easeInOut(duration:0.15)) {
-                                    if expanded == app.id { expanded = nil }
-                                    model.removeApp(app)
-                                }
-                            } label: {
-                                Image(systemName:"trash").foregroundStyle(.secondary)
-                            }
-                            .buttonStyle(.borderless)
-                            .help("Remove \(app.name) from this list. Its custom settings are kept.")
+            // The open app's name stays pinned at the top while its gestures scroll.
+            LazyVStack(alignment:.leading,spacing:0,pinnedViews:[.sectionHeaders]) {
+                ForEach(filteredApps) { app in
+                    let isOpen = expanded == app.id
+                    Section {
+                        VStack(spacing:0) {
+                            if isOpen { appGestures(app).background(cardPiece(top:false,bottom:true)) }
+                            Color.clear.frame(height:16)
                         }
-                        Toggle("Enable \(app.name)",isOn:Binding(get:{model.store.isEnabled(bundleIdentifier:app.id)},set:{model.store.setEnabled($0,bundleIdentifier:app.id)})).labelsHidden().toggleStyle(.switch).controlSize(.small)
-                    }.padding(13)
-                    if expanded == app.id {
-                        Divider()
-                        VStack(spacing:12) {
-                            ForEach(GestureAction.allCases) { action in
-                                let globallyEnabled = model.isGestureEnabled(action)
-                                let appEnabled = model.store.isEnabled(bundleIdentifier: app.id)
-                                let actionEnabled = appEnabled && globallyEnabled
-                                HStack(spacing:12) {
-                                    ActionGestureCue(action:action,pinchFingerCount:model.pinchFingerCount,isActive:model.settingsVisible,inverted:model.invert)
-                                    VStack(alignment:.leading,spacing:3) {
-                                        Text(action.gestureName(inverted:model.invert)).font(.system(size:12,weight:.medium))
-                                        if !appEnabled {
-                                            Text("Disabled for this app").font(.system(size:12)).foregroundStyle(.secondary)
-                                        } else if globallyEnabled {
-                                            actionDescriptionView(action, app: app)
-                                        } else {
-                                            Text("Disabled in Gestures").font(.system(size:12)).foregroundStyle(.secondary)
-                                        }
-                                    }
-                                    Spacer()
-                                    let mode = model.store.overrideMode(action:action,bundleIdentifier:app.id)
-                                    Menu {
-                                        Button("Default") { model.store.setOverride(.useDefault,action:action,bundleIdentifier:app.id) }
-                                        Button("Off") { model.store.setOverride(.off,action:action,bundleIdentifier:app.id) }
-                                        Button("Custom shortcut…") { editing = ShortcutSelection(app:app,action:action) }
-                                    } label: { Text(modeLabel(mode)).frame(width:80,alignment:.trailing) }.menuStyle(.borderlessButton).fixedSize()
-                                }.opacity(actionEnabled ? 1 : 0.45).disabled(!actionEnabled)
-                            }
-                        }.padding(16)
+                    } header: {
+                        VStack(spacing:0) {
+                            appHeader(app)
+                            if isOpen { Divider() }
+                        }.background(cardPiece(top:true,bottom:!isOpen))
                     }
-                }.card()
+                }
             }
-            if model.apps.isEmpty { ContentUnavailableView("Add your first app",systemImage:"app.badge",description:Text("Choose an app and assign a shortcut to any gesture.")) }
+            if model.apps.isEmpty { ContentUnavailableView("No apps yet",systemImage:"app.badge",description:Text("Add an app to set its gestures.")) }
             else if filteredApps.isEmpty {
                 ContentUnavailableView("No apps found",systemImage:"magnifyingglass",description:Text("Try a different search or filter."))
                     .frame(maxWidth:.infinity,minHeight:240)
             }
-            Text("Some gestures start off where they could get in the way, like pinch to close in Terminal or twist in photo apps.").font(.caption).foregroundStyle(.secondary)
+            Text("Some gestures are off by default where they’d conflict, like pinch in Terminal.").font(.caption).foregroundStyle(.secondary)
         }
+    }
+    private func appHeader(_ app: InstalledApp) -> some View {
+        HStack(spacing:12) {
+            Button { withAnimation(.easeInOut(duration:0.15)) { expanded = expanded == app.id ? nil : app.id } } label: {
+                HStack(spacing:12) {
+                    Image(nsImage:app.icon).resizable().frame(width:32,height:32)
+                    Text(app.name).font(.system(size:13,weight:.medium))
+                    Text(app.isCustom ? "Custom" : "Preset").font(.system(size:9,weight:.medium)).foregroundStyle(.secondary).padding(.horizontal,7).padding(.vertical,3).background(.quaternary,in:Capsule())
+                    Spacer()
+                    Image(systemName: expanded == app.id ? "chevron.down" : "chevron.right").font(.system(size:10)).foregroundStyle(.secondary)
+                }.contentShape(Rectangle())
+            }.buttonStyle(.plain)
+            if !model.store.isEnabled(bundleIdentifier: app.id) {
+                Button {
+                    withAnimation(.easeInOut(duration:0.15)) {
+                        if expanded == app.id { expanded = nil }
+                        model.removeApp(app)
+                    }
+                } label: {
+                    Image(systemName:"trash").foregroundStyle(.secondary)
+                }
+                .buttonStyle(.borderless)
+                .help("Remove from list. Custom settings are kept.")
+            }
+            Toggle("Enable \(app.name)",isOn:Binding(get:{model.store.isEnabled(bundleIdentifier:app.id)},set:{model.store.setEnabled($0,bundleIdentifier:app.id)})).labelsHidden().toggleStyle(.switch).controlSize(.small)
+        }.padding(13)
+    }
+    private func appGestures(_ app: InstalledApp) -> some View {
+        VStack(spacing:12) {
+            ForEach(GestureAction.allCases) { action in
+                let globallyEnabled = model.isGestureEnabled(action)
+                let appEnabled = model.store.isEnabled(bundleIdentifier: app.id)
+                let actionEnabled = appEnabled && globallyEnabled
+                let isLive = actionEnabled && model.store.plan(action:action,bundleIdentifier:app.id) != nil
+                HStack(spacing:12) {
+                    ActionGestureCue(action:action,pinchFingerCount:model.pinchFingerCount,isActive:model.settingsVisible,inverted:model.invert,isOff:!isLive)
+                    VStack(alignment:.leading,spacing:3) {
+                        Text(action.gestureName(inverted:model.invert)).font(.system(size:12,weight:.medium))
+                        if !appEnabled {
+                            Text("Off for this app").font(.system(size:12)).foregroundStyle(.secondary)
+                        } else if globallyEnabled {
+                            actionDescriptionView(action, app: app)
+                        } else {
+                            Text("Off in Gestures tab").font(.system(size:12)).foregroundStyle(.secondary)
+                        }
+                    }
+                    Spacer()
+                    let mode = model.store.overrideMode(action:action,bundleIdentifier:app.id)
+                    Menu {
+                        Button("Default") { model.store.setOverride(.useDefault,action:action,bundleIdentifier:app.id) }
+                        Button("Off") { model.store.setOverride(.off,action:action,bundleIdentifier:app.id) }
+                        Button("Custom shortcut…") { editing = ShortcutSelection(app:app,action:action) }
+                    } label: { Text(modeLabel(mode)).frame(width:80,alignment:.trailing) }.menuStyle(.borderlessButton).fixedSize()
+                }.opacity(actionEnabled ? 1 : 0.45).disabled(!actionEnabled)
+            }
+        }.padding(16)
+    }
+    /// A card split in two, so its header can pin while the rest scrolls.
+    private func cardPiece(top: Bool, bottom: Bool) -> some View {
+        let shape = UnevenRoundedRectangle(topLeadingRadius:top ? 10 : 0, bottomLeadingRadius:bottom ? 10 : 0, bottomTrailingRadius:bottom ? 10 : 0, topTrailingRadius:top ? 10 : 0)
+        return shape.fill(Color(nsColor:.controlBackgroundColor)).overlay(shape.stroke(.secondary.opacity(0.12),lineWidth:0.5))
     }
     private var filteredApps: [InstalledApp] {
         model.apps.filter { app in
@@ -442,14 +458,14 @@ struct SettingsView: View {
                 settingToggle("Launch at login",value:Binding(get:{model.launchAtLogin},set:{model.setLogin($0)}))
                 Divider()
                 settingToggle("Show menu bar icon",value:$model.showMenuIcon)
-                Text("If you hide the icon, open Even More Gestures from Finder or Spotlight to return here. You can quit from the bottom of this card or with ⌘Q.").font(.caption).foregroundStyle(.secondary).frame(maxWidth:.infinity,alignment:.leading)
+                Text("When hidden, open the app from Finder or Spotlight to get back here.").font(.caption).foregroundStyle(.secondary).frame(maxWidth:.infinity,alignment:.leading)
                 Divider()
                 HStack { Text("Gestures"); Spacer(); Button(model.paused ? "Resume" : "Pause") { model.togglePause() }; Button("Pause for 1 Hour") { model.pauseForHour() } }
                 Divider()
                 HStack(alignment:.firstTextBaseline) {
                     VStack(alignment:.leading,spacing:3) {
                         Text("Quit Even More Gestures")
-                        Text(model.launchAtLogin ? "Gestures stop until you reopen the app or log in again." : "Gestures stop until you open the app again.").font(.caption).foregroundStyle(.secondary)
+                        Text("Gestures stop until you reopen the app.").font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer()
                     Button("Quit") { NSApp.terminate(nil) }
@@ -466,7 +482,7 @@ struct SettingsView: View {
             sectionLabel("COMPATIBILITY")
             if model.conflicts.isEmpty { banner("No other gesture utilities detected.",icon:"checkmark.shield",color:.green) }
             ForEach(model.conflicts,id:\.self) { banner($0,icon:"exclamationmark.triangle",color:.orange) }
-            Text("In full-screen apps or when switching Spaces, some gestures may not work as expected.").font(.caption).foregroundStyle(.secondary)
+            Text("Some gestures may not work in full-screen apps or while switching Spaces.").font(.caption).foregroundStyle(.secondary)
             sectionLabel("EDIT WITH CLAUDE OR CHATGPT")
             ConfigTransferCard(model:model).font(.system(size:12)).padding(16).frame(maxWidth:.infinity,alignment:.leading).card()
             sectionLabel("UPDATES & ABOUT")
@@ -474,7 +490,7 @@ struct SettingsView: View {
                 Text("Even More Gestures \(Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "")").fontWeight(.medium)
                 Link("paularterburn.com/even-more-gestures", destination: URL(string: "https://paularterburn.com/even-more-gestures/")!)
                     .font(.system(size:12))
-                Text("App updates download securely in the background. Gesture defaults refresh daily so supported apps can stay current. Your custom shortcuts always take priority.").foregroundStyle(.secondary)
+                Text("Updates install in the background. App defaults refresh daily. Your custom shortcuts always win.").foregroundStyle(.secondary)
                 DefaultsRevisionLine(store: model.store)
                 HStack(spacing:10) {
                     Button("Show setup again") { model.showOnboarding = true }
@@ -519,13 +535,13 @@ struct ShortcutEditor: View {
     var body: some View {
         VStack(alignment:.leading,spacing:18) {
             Text("\(selection.action.title) in \(selection.app.name)").font(.headline)
-            Text("Choose a shortcut by recording the keys you want to press together.").font(.callout).foregroundStyle(.secondary)
+            Text("Record the keys to press together.").font(.callout).foregroundStyle(.secondary)
             ShortcutPillField(shortcut:$shortcut,recording:$recording)
             if recording {
-                Label("Listening now — press the keys together. Press Escape to stop.",systemImage:"record.circle")
+                Label("Listening. Press the keys, or Escape to stop.",systemImage:"record.circle")
                     .font(.caption).foregroundStyle(.blue)
             } else {
-                Text("Click a key below to remove it, then record a replacement.").font(.caption).foregroundStyle(.secondary)
+                Text("Click a key to remove it.").font(.caption).foregroundStyle(.secondary)
             }
             ShortcutRecorder(shortcut:$shortcut,recording:$recording).frame(width:1,height:1).accessibilityHidden(true)
             HStack {

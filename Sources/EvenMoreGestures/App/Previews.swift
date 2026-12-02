@@ -5,13 +5,13 @@ enum PreviewGesture: String, CaseIterable {
     case rotate, pinch, spread, left, right, click, tap
     var title: String {
         switch self {
-        case .rotate: return "A twist. A different tab."
-        case .pinch: return "Pinch it closed."
-        case .spread: return "Make room for something new."
-        case .left: return "Your sidebar, within reach."
-        case .right: return "A little space on the right."
-        case .click: return "A press. A link in a new tab."
-        case .tap: return "A tap. A link in a new tab."
+        case .rotate: return "Next tab"
+        case .pinch: return "Close tab"
+        case .spread: return "New tab"
+        case .left: return "Left sidebar"
+        case .right: return "Right sidebar"
+        case .click: return "Middle-click"
+        case .tap: return "Middle-click"
         }
     }
     var instruction: String {
@@ -55,12 +55,20 @@ struct ActionGestureCue: View {
     var pinchFingerCount = 3
     var isActive = true
     var inverted = false
+    /// An Off gesture: drawn still and in grayscale.
+    var isOff = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion || !isActive)) { context in
-            let phase = reduceMotion ? 0.6 : context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 2.6) / 2.6
-            cueCanvas(progress: 0.15 + 0.85 * sin(phase * .pi))
+        Group {
+            if isOff {
+                cueCanvas(progress: 0.75).saturation(0)
+            } else {
+                TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion || !isActive)) { context in
+                    let phase = reduceMotion ? 0.6 : context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 2.6) / 2.6
+                    cueCanvas(progress: 0.15 + 0.85 * sin(phase * .pi))
+                }
+            }
         }
         .frame(width: 46, height: 46)
         .accessibilityElement(children: .ignore)
@@ -128,8 +136,7 @@ struct GesturePreview: View {
     var isActive = true
     /// The smaller version pinned to the bottom of the Gestures tab.
     var compact = false
-    // Sizes as typed properties: untyped `compact ? 12 : 20` literals inside the large
-    // TimelineView/Canvas closure below send the type checker into a very slow search.
+    // Sizes as typed properties, so the large TimelineView/Canvas body below stays easy to type-check.
     private var stageHeight: CGFloat { compact ? 104 : 133 }
     private var captionSize: CGFloat { compact ? 11 : 12 }
     private var columnSpacing: CGFloat { compact ? 8 : 13 }

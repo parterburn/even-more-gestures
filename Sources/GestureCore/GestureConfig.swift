@@ -371,6 +371,7 @@ public enum GestureConfig {
         - pinchFingers: 2 or 3
         - rotationDegreesPerTab: whole number from 20 to 45
         - threeFingerTap only works while threeFingerClick is true; both send a middle click
+        - swipeLeft and swipeRight are one "4-finger swipe" toggle in the app: always set them to the same value
 
         ## Built-in defaults for known apps
         Apps not listed here only get rotate to switch tabs, through the Window menu.

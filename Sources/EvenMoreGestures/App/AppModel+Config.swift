@@ -42,6 +42,8 @@ extension AppModel {
             default: break
             }
         }
+        // One toggle covers both swipe directions; an import that splits them turns both on.
+        if leftEnabled != rightEnabled { swipeEnabled = true }
     }
 
     func copyAIPrompt() {

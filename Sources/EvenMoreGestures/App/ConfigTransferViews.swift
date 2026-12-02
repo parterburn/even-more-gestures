@@ -6,7 +6,7 @@ struct ConfigTransferCard: View {
     @ObservedObject var model: AppModel
     var body: some View {
         VStack(alignment:.leading,spacing:12) {
-            Text("Describe a change in plain words, like “turn off pinch in Figma” or “make swipe left open Slack’s sidebar.” Copy the prompt into Claude or ChatGPT, add your request, then import the reply. You’ll see every change before anything is applied.")
+            Text("Copy the prompt into Claude or ChatGPT, describe your change (like “turn off pinch in Figma”), then import the reply. You review every change before it’s applied.")
                 .foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
             HStack(spacing:10) {
                 Button("Copy Prompt for AI") { model.copyAIPrompt() }
@@ -23,7 +23,7 @@ struct ConfigTransferCard: View {
                     if model.importUndo != nil { Button("Undo Import") { model.undoImport() } }
                 }
             }
-            Text("This app never sends your settings anywhere. The prompt includes your gesture settings and the bundle IDs of apps you’ve customized, so read it before pasting if that matters to you.")
+            Text("This app sends nothing anywhere. The prompt includes your gesture settings and the bundle IDs of apps you’ve customized.")
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
         }
     }
@@ -45,10 +45,10 @@ struct ImportReviewView: View {
         VStack(alignment:.leading,spacing:16) {
             Text(title).font(.title3.weight(.semibold))
             if !review.errors.isEmpty {
-                Text("Nothing was changed. Fix these in the chat, copy the new reply and import it again.").foregroundStyle(.secondary)
+                Text("Nothing changed. Fix these in the chat, then import the new reply.").foregroundStyle(.secondary)
                 list(review.errors, icon:"xmark.octagon.fill", color:.red)
             } else if review.changes.isEmpty {
-                Text("These settings already match yours, so there’s nothing to change.").foregroundStyle(.secondary)
+                Text("Already matches your settings.").foregroundStyle(.secondary)
             } else {
                 if !review.warnings.isEmpty { list(review.warnings, icon:"exclamationmark.triangle.fill", color:.orange) }
                 ScrollView {

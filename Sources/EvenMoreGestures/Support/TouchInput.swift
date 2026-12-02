@@ -172,9 +172,11 @@ final class FrameProcessor {
             }
         }
     }
-    func start() {
+    /// `withoutPermission` is for the in-app demo only: reading touches needs no permission,
+    /// and every action on another app still checks Accessibility.
+    func start(withoutPermission: Bool = false) {
         guard !suspended else { return }
-        guard AXIsProcessTrusted() else { stop(); status = "Accessibility permission needed"; return }
+        guard withoutPermission || AXIsProcessTrusted() else { stop(); status = "Accessibility permission needed"; return }
         clickController.stop()
         threeFingerContacts.reset()
         EMGReset(rotation, pinchFingers, continuous)
