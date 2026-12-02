@@ -6,6 +6,8 @@ struct SettingsView: View {
     @ObservedObject var model: AppModel
     @State private var tab = "Gestures"
     @State private var search = ""
+    /// The Apps search field takes focus when the grid appears and on ⌘F.
+    @FocusState private var searchFocused: Bool
     /// nil shows all apps; otherwise "Customized" or a category name.
     @State private var appFilter: String?
     /// The app whose gestures are open; nil shows the grid.
@@ -326,6 +328,13 @@ struct SettingsView: View {
         VStack(alignment:.leading,spacing:14) {
             HStack(spacing:10) {
                 TextField("Search your apps",text:$search).textFieldStyle(.roundedBorder)
+                    .focused($searchFocused)
+                    // Focus after the grid is on screen, so it lands when switching tabs or coming back from an app.
+                    .onAppear { DispatchQueue.main.async { searchFocused = true } }
+                    .background {
+                        Button("") { searchFocused = true }
+                            .keyboardShortcut("f", modifiers:.command).frame(width:0,height:0).opacity(0).accessibilityHidden(true)
+                    }
                 Button {
                     guard let id = model.addApp() else { return }
                     search = ""; appFilter = nil; openApp(id)
@@ -421,6 +430,9 @@ struct SettingsView: View {
             // Esc also goes back to the grid.
             Button("") { withAnimation(.easeInOut(duration:0.15)) { selectedApp = nil } }
                 .keyboardShortcut(.escape, modifiers:[]).frame(width:0,height:0).opacity(0).accessibilityHidden(true)
+            // ⌘F goes back to the grid, where the search field takes focus.
+            Button("") { withAnimation(.easeInOut(duration:0.15)) { selectedApp = nil } }
+                .keyboardShortcut("f", modifiers:.command).frame(width:0,height:0).opacity(0).accessibilityHidden(true)
             Image(nsImage:app.icon).resizable().frame(width:32,height:32)
             Text(app.name).font(.system(size:14,weight:.semibold))
             Text(app.isCustom ? "Added" : "Preset").font(.system(size:9,weight:.medium)).foregroundStyle(.secondary).padding(.horizontal,7).padding(.vertical,3).background(.quaternary,in:Capsule())
