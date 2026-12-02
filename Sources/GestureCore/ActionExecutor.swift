@@ -60,9 +60,17 @@ public enum KeyboardLayout {
 public final class ActionExecutor {
     private let queue = DispatchQueue(label: "app.evenmoregestures.accessibility", qos: .userInteractive)
     private var cache: [String: AXUIElement] = [:]
+    private let postLock = NSLock()
+    private var lastSystemWidePost = Date.distantPast
     public init() {}
+    /// True shortly after a system-wide key post. Those posts carry modifier flags into the
+    /// HID system state, which would otherwise read as the person holding ⌘, ⌃, ⌥ or ⇧.
+    public func postedSystemWideRecently(within interval: TimeInterval = 0.3) -> Bool {
+        postLock.lock(); defer { postLock.unlock() }
+        return Date().timeIntervalSince(lastSystemWidePost) < interval
+    }
     public func invalidate() { queue.async { self.cache.removeAll() } }
-    public func execute(plan: ActionPlan, action: GestureAction, pid: pid_t, allowBackground: Bool = false, isValid: @escaping () -> Bool = { true }, completion: @escaping (Bool) -> Void) {
+    public func execute(plan: ActionPlan, action: GestureAction, pid: pid_t, allowBackground: Bool = false, systemWide: Bool = false, isValid: @escaping () -> Bool = { true }, completion: @escaping (Bool) -> Void) {
         queue.async {
             let canExecute = {
                 isValid() && NSRunningApplication(processIdentifier: pid)?.isTerminated == false && AXIsProcessTrusted() &&
@@ -99,10 +107,11 @@ public final class ActionExecutor {
                 }
                 if !succeeded { self.cache.removeValue(forKey: cacheKey) }
             } else if let shortcut = plan.shortcut.flatMap(KeyShortcut.parse), let (code, extra) = KeyboardLayout.resolve(shortcut.key) {
-                // A plain shortcut may be a global hotkey (macOS App Shortcuts, Chrome's ⌃G for Gemini,
-                // another app's hotkey) that never sees events posted to one process. Post it as if
-                // typed; canExecute has just confirmed this app is still frontmost.
-                succeeded = self.post(code, flags: shortcut.modifiers.union(extra), pid: pid, systemWide: !allowBackground, isValid: canExecute)
+                // A custom shortcut may be a global hotkey (macOS App Shortcuts, Chrome's ⌃G for Gemini,
+                // another app's hotkey) that never sees events posted to one process, so the caller
+                // asks to post it as if typed; canExecute has just confirmed this app is frontmost.
+                // Preset shortcuts stay with the app's process, which is faster for rapid rotation.
+                succeeded = self.post(code, flags: shortcut.modifiers.union(extra), pid: pid, systemWide: systemWide && !allowBackground, isValid: canExecute)
             }
             DispatchQueue.main.async { completion(succeeded) }
         }
@@ -129,7 +138,10 @@ public final class ActionExecutor {
         down.flags = flags; up.flags = flags
         // Keyboard-layout lookup and AX attribute reads can outlive a focus or settings change.
         guard isValid() else { return false }
-        if systemWide { down.post(tap: .cghidEventTap); up.post(tap: .cghidEventTap) } else { down.postToPid(pid); up.postToPid(pid) }
+        if systemWide {
+            postLock.lock(); lastSystemWidePost = Date(); postLock.unlock()
+            down.post(tap: .cghidEventTap); up.post(tap: .cghidEventTap)
+        } else { down.postToPid(pid); up.postToPid(pid) }
         return true
     }
 }

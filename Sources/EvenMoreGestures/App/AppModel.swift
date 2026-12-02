@@ -307,7 +307,8 @@ struct InstalledApp: Identifiable {
         let generation = routeGeneration
         let inputGeneration = EMGGeneration()
         let firedAt = Date()
-        executor.execute(plan: plan, action: action, pid: pid, isValid: { EMGGeneration() == inputGeneration }) { [weak self] success in
+        let custom: Bool = { if case .custom = store.overrideMode(action: action, bundleIdentifier: bundle) { return true } else { return false } }()
+        executor.execute(plan: plan, action: action, pid: pid, systemWide: custom, isValid: { EMGGeneration() == inputGeneration }) { [weak self] success in
             guard let self, success else { return }
             if action == .toggleLeftSidebar || action == .toggleRightSidebar {
                 if self.lastSpaceChange >= firedAt && self.lastSpaceChange.timeIntervalSince(firedAt) <= 0.6 {
@@ -341,7 +342,9 @@ struct InstalledApp: Identifiable {
     /// Holding ⌘, ⌥, ⌃ or ⇧ means the touch is part of something else (a modified click, a
     /// selection), so gestures stand down. Reads the physical keyboard, not posted events.
     private func modifierKeyHeld() -> Bool {
-        !CGEventSource.flagsState(.hidSystemState).intersection([.maskCommand, .maskAlternate, .maskControl, .maskShift]).isEmpty
+        // Our own system-wide shortcut posts leave their modifiers in the HID state for a moment.
+        guard !executor.postedSystemWideRecently() else { return false }
+        return !CGEventSource.flagsState(.hidSystemState).intersection([.maskCommand, .maskAlternate, .maskControl, .maskShift]).isEmpty
     }
     private func canHandleExternalInput() -> Bool {
         guard !modifierKeyHeld(), !pause.isPaused(), permission, AXIsProcessTrusted(), !NSApp.isActive,
