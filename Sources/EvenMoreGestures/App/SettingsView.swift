@@ -59,7 +59,7 @@ struct SettingsView: View {
                 .onChange(of:scrollTarget) { _, target in
                     guard let target else { return }
                     DispatchQueue.main.async {
-                        withAnimation(.easeInOut(duration:0.25)) { proxy.scrollTo(target, anchor:.top) }
+                        proxy.scrollTo(target, anchor:.top)
                         scrollTarget = nil
                     }
                 }
@@ -106,7 +106,7 @@ struct SettingsView: View {
     }
     private func selectTab(_ name: String) {
         if name == "Apps" && tab == "Apps" {
-            withAnimation(.easeInOut(duration:0.15)) { selectedApp = nil; search = ""; appFilter = nil }
+            selectedApp = nil; search = ""; appFilter = nil
         }
         tab = name
     }
@@ -260,7 +260,9 @@ struct SettingsView: View {
             else { appsGrid }
         }
     }
-    private func goBackToGrid() { withAnimation(.easeInOut(duration:0.15)) { selectedApp = nil } }
+    // Switching between the grid and an app is instant, like System Settings: a crossfade
+    // showed both pages at once while the scroll jumped.
+    private func goBackToGrid() { selectedApp = nil }
     private static let customizedFilter = "Customized"
     private var appCategories: [String] { Array(Set(model.apps.map(\.category))).sorted { a, b in
         // "Other" goes last.
@@ -350,7 +352,7 @@ struct SettingsView: View {
         .accessibilityLabel("\(app.name)\(enabled ? "" : ", off")\(customized ? ", gestures customized" : "")")
     }
     private func openApp(_ id: String) {
-        withAnimation(.easeInOut(duration:0.15)) { selectedApp = id }
+        selectedApp = id
         scrollTarget = appsTopID
     }
     private let appsTopID = "apps-top"
@@ -369,14 +371,14 @@ struct SettingsView: View {
     }
     private func appHeader(_ app: InstalledApp) -> some View {
         HStack(spacing:12) {
-            Button { withAnimation(.easeInOut(duration:0.15)) { selectedApp = nil } } label: {
+            Button { selectedApp = nil } label: {
                 Image(systemName:"chevron.left").font(.system(size:13,weight:.semibold)).frame(width:22,height:22).contentShape(Rectangle())
             }.buttonStyle(.borderless).help("All apps").keyboardShortcut("[", modifiers:.command)
             // Esc also goes back to the grid.
-            Button("") { withAnimation(.easeInOut(duration:0.15)) { selectedApp = nil } }
+            Button("") { selectedApp = nil }
                 .keyboardShortcut(.escape, modifiers:[]).frame(width:0,height:0).opacity(0).accessibilityHidden(true)
             // ⌘F goes back to the grid, where the search field takes focus.
-            Button("") { withAnimation(.easeInOut(duration:0.15)) { selectedApp = nil } }
+            Button("") { selectedApp = nil }
                 .keyboardShortcut("f", modifiers:.command).frame(width:0,height:0).opacity(0).accessibilityHidden(true)
             Image(nsImage:app.icon).resizable().frame(width:32,height:32)
             Text(app.name).font(.system(size:14,weight:.semibold))
@@ -384,7 +386,7 @@ struct SettingsView: View {
             Spacer()
             Menu {
                 Button("Reset to Defaults") { model.store.resetApp(bundleIdentifier:app.id) }.disabled(!hasOverride(app))
-                Button("Remove from List") { withAnimation(.easeInOut(duration:0.15)) { selectedApp = nil; model.removeApp(app) } }
+                Button("Remove from List") { selectedApp = nil; model.removeApp(app) }
             } label: { Image(systemName:"ellipsis.circle") }.menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
             Toggle("Enable \(app.name)",isOn:Binding(get:{model.store.isEnabled(bundleIdentifier:app.id)},set:{model.store.setEnabled($0,bundleIdentifier:app.id)})).labelsHidden().toggleStyle(.switch).controlSize(.small)
         }.padding(13)
