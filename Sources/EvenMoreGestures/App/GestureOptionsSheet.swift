@@ -194,7 +194,9 @@ struct GestureOptionsSheet: View {
         HStack(alignment:.firstTextBaseline) {
             label(title, caption)
             Spacer(minLength:16)
-            Picker(title, selection:selection, content:options).labelsHidden().pickerStyle(.menu).fixedSize()
+            Picker(title, selection:selection, content:options).labelsHidden().pickerStyle(.menu)
+                .buttonStyle(.borderless) // System Settings look: plain value text and a gray ⌃⌄, no bordered box
+                .fixedSize()
         }.contentShape(Rectangle())
     }
 }
