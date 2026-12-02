@@ -72,7 +72,7 @@ struct InstalledApp: Identifiable {
     private var lastSpaceChange = Date.distantPast
     init() {
         let defaults = UserDefaults.standard
-        defaults.register(defaults: ["rotate":true,"pinch":true,"left":true,"right":true,"undo":true,"threeFingerClick":true,"threeFingerTap":true,"haptics":true,"hud":true,"menuIcon":true,"rotationStep":30.0,"continuousTabbing":true,"pinchFingers":2])
+        defaults.register(defaults: ["rotate":true,"pinch":true,"left":true,"right":true,"undo":true,"threeFingerClick":true,"threeFingerTap":true,"haptics":true,"hud":true,"menuIcon":true,"rotationStep":35.0,"continuousTabbing":true,"pinchFingers":2])
         rotateEnabled = defaults.bool(forKey: "rotate"); pinchEnabled = defaults.bool(forKey: "pinch")
         leftEnabled = defaults.bool(forKey: "left"); rightEnabled = defaults.bool(forKey: "right")
         undoEnabled = defaults.bool(forKey: "undo"); haptics = defaults.bool(forKey: "haptics")
