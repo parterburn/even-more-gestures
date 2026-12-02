@@ -5,13 +5,13 @@ enum PreviewGesture: String, CaseIterable {
     case rotate, pinch, spread, left, right, click, tap
     var title: String {
         switch self {
-        case .rotate: return "A twist. A different tab."
-        case .pinch: return "Pinch it closed."
-        case .spread: return "Make room for something new."
-        case .left: return "Your sidebar, within reach."
-        case .right: return "A little space on the right."
-        case .click: return "A press. A link in a new tab."
-        case .tap: return "A tap. A link in a new tab."
+        case .rotate: return "Next tab"
+        case .pinch: return "Close tab"
+        case .spread: return "New tab"
+        case .left: return "Left sidebar"
+        case .right: return "Right sidebar"
+        case .click: return "Middle-click"
+        case .tap: return "Middle-click"
         }
     }
     var instruction: String {
