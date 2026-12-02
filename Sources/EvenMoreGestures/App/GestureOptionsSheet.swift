@@ -45,6 +45,16 @@ enum GestureOptions: String, Identifiable, CaseIterable {
     static let rotationSensitivities: [(label: String, degrees: Int)] = [
         ("Very sensitive", 20), ("Sensitive", 28), ("Standard", 35), ("Relaxed", 40), ("Very relaxed", 45)
     ]
+    /// What the chosen sensitivity feels like, shown under the menu.
+    static func sensitivityCaption(degrees: Int) -> String {
+        switch degrees {
+        case 20: return "A small twist (about 20°) switches tabs. Fast, but easier to trigger by accident."
+        case 28: return "A light twist (about 28°) switches tabs."
+        case 40: return "Takes a firmer twist (about 40°). Fewer accidental switches."
+        case 45: return "Takes a deliberate twist (about 45°). Hardest to trigger by accident."
+        default: return "A moderate twist (about 35°) switches tabs. Works for most people."
+        }
+    }
     /// The closest choice, so a value from an older version or an imported file still shows one.
     static func sensitivity(for degrees: Double) -> (label: String, degrees: Int) {
         rotationSensitivities.min { abs(Double($0.degrees) - degrees) < abs(Double($1.degrees) - degrees) }!
@@ -119,7 +129,7 @@ struct GestureOptionsSheet: View {
     @ViewBuilder private var settings: some View {
         switch gesture {
         case .rotate:
-            menuRow("Sensitivity", "How far to turn for each tab.", selection:rotationSensitivity) {
+            menuRow("Sensitivity", GestureOptions.sensitivityCaption(degrees:rotationSensitivity.wrappedValue), selection:rotationSensitivity) {
                 ForEach(GestureOptions.rotationSensitivities, id:\.degrees) { option in
                     Text(option.degrees == Int(GestureOptions.defaultRotationStep) ? "\(option.label) (default)" : option.label).tag(option.degrees)
                 }
