@@ -132,7 +132,12 @@ public final class ActionExecutor {
         }
         return current
     }
-    private func normalized(_ text: String) -> String { text.replacingOccurrences(of: "…", with: "...").trimmingCharacters(in: .whitespaces) }
+    // Some apps (WhatsApp) prefix menu titles with invisible direction marks (U+200E, U+200F).
+    private func normalized(_ text: String) -> String {
+        text.replacingOccurrences(of: "…", with: "...")
+            .replacingOccurrences(of: "\u{200E}", with: "").replacingOccurrences(of: "\u{200F}", with: "")
+            .trimmingCharacters(in: .whitespaces)
+    }
     private func post(_ code: CGKeyCode, flags: CGEventFlags, pid: pid_t, systemWide: Bool = false, isValid: () -> Bool) -> Bool {
         guard let source = CGEventSource(stateID: .privateState), let down = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: true), let up = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: false) else { return false }
         down.flags = flags; up.flags = flags
