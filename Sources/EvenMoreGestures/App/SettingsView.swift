@@ -237,8 +237,8 @@ struct SettingsView: View {
             VStack(alignment:.leading,spacing:4) {
                 Text(title).font(.system(size:15,weight:.semibold))
                 // Anything changed from its default shows here, so it isn't buried in Options.
-                (Text(gesture.summary) + Text(changes.isEmpty ? "" : " · " + changes.joined(separator:" · ")).foregroundColor(.primary.opacity(0.72)))
-                    .font(.system(size:12)).foregroundStyle(.secondary).lineLimit(1)
+                (Text(gesture.summary) + Text(changes.isEmpty ? "" : " · " + changes.joined(separator:" · ")).foregroundColor(.primary.opacity(0.85)))
+                    .font(.system(size:13)).foregroundStyle(.primary.opacity(0.68)).lineLimit(1)
             }
             Spacer(minLength:12)
             Button("Options…") { optionsFor = gesture }

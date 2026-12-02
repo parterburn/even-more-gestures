@@ -101,12 +101,12 @@ struct GestureOptionsSheet: View {
                 Image(systemName:gesture.icon).font(.system(size:22)).foregroundStyle(.blue).frame(width:28)
                 VStack(alignment:.leading,spacing:2) {
                     Text(gesture.title(model)).font(.title3.weight(.semibold))
-                    Text(gesture.summary).font(.system(size:12)).foregroundStyle(.secondary)
+                    Text(gesture.summary).font(.system(size:13)).foregroundStyle(.primary.opacity(0.68))
                 }
             }
-            GesturePreview(gesture:preview, pinchFingerCount:model.pinchFingerCount, isActive:true, compact:true, inverted:model.invert)
+            GesturePreview(gesture:preview, pinchFingerCount:model.pinchFingerCount, isActive:true, inverted:model.invert)
             VStack(alignment:.leading,spacing:14) { settings }
-                .font(.system(size:12)).toggleStyle(.switch).controlSize(.small)
+                .font(.system(size:13))
                 .padding(16).frame(maxWidth:.infinity,alignment:.leading).card()
             HStack {
                 Button("Reset to Defaults") { gesture.resetToDefaults(model) }.disabled(gesture.isDefault(model))
@@ -152,7 +152,7 @@ struct GestureOptionsSheet: View {
             }.onHover { if $0 { preview = model.threeFingerTap ? .tap : .click } }
             if model.threeFingerTap {
                 Label("If a 3-finger tap also looks up words, turn off “Look up & data detectors” in System Settings › Trackpad.", systemImage:"exclamationmark.triangle")
-                    .font(.caption).foregroundStyle(.orange).fixedSize(horizontal:false,vertical:true)
+                    .font(.system(size:12)).foregroundStyle(.orange).fixedSize(horizontal:false,vertical:true)
             }
         }
     }
@@ -177,7 +177,7 @@ struct GestureOptionsSheet: View {
     private func label(_ title: String, _ caption: String?) -> some View {
         VStack(alignment:.leading,spacing:3) {
             Text(title)
-            if let caption { Text(caption).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true) }
+            if let caption { Text(caption).font(.system(size:12)).foregroundStyle(.primary.opacity(0.68)).fixedSize(horizontal:false,vertical:true) }
         }
     }
     private func menuRow<Value: Hashable, Options: View>(_ title: String, _ caption: String?, selection: Binding<Value>, @ViewBuilder options: () -> Options) -> some View {
