@@ -318,10 +318,20 @@ final class ThreeFingerClickController {
         }
     }
 
+    /// Whether macOS three-finger drag is on. Re-reads the stored settings each time, because
+    /// this process keeps a cached copy of another app's preferences and the person may turn
+    /// the setting on or off while the app runs. The trackpad domains hold the setting on the
+    /// built-in and Bluetooth trackpads; the per-host global key mirrors it on current macOS.
     static func systemThreeFingerDragEnabled() -> Bool {
-        ["com.apple.AppleMultitouchTrackpad", "com.apple.driver.AppleBluetoothMultitouch.trackpad"].contains { domain in
-            (CFPreferencesCopyAppValue("TrackpadThreeFingerDrag" as CFString, domain as CFString) as? Bool) == true
+        let domains = ["com.apple.AppleMultitouchTrackpad", "com.apple.driver.AppleBluetoothMultitouch.trackpad"]
+        for domain in domains {
+            CFPreferencesAppSynchronize(domain as CFString)
+            if (CFPreferencesCopyAppValue("TrackpadThreeFingerDrag" as CFString, domain as CFString) as? Bool) == true { return true }
         }
+        CFPreferencesSynchronize(kCFPreferencesAnyApplication, kCFPreferencesCurrentUser, kCFPreferencesCurrentHost)
+        let global = CFPreferencesCopyValue("com.apple.trackpad.threeFingerDragGesture" as CFString, kCFPreferencesAnyApplication,
+                                            kCFPreferencesCurrentUser, kCFPreferencesCurrentHost)
+        return (global as? Bool) == true || (global as? Int).map { $0 != 0 } == true
     }
 
     @discardableResult private func post(action: ThreeFingerClickAction, type: CGEventType, location: CGPoint, flags: CGEventFlags = [], clickCount: Int64 = 1) -> Bool {

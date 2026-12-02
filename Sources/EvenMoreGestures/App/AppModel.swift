@@ -186,10 +186,8 @@ struct InstalledApp: Identifiable {
             guard let name = app.localizedName, ["BetterTouchTool", "TouchBridge", "Multitouch"].contains(name) else { return nil }
             return "\(name) is running. Overlapping gestures may fire twice."
         }
-        for domain in ["com.apple.AppleMultitouchTrackpad", "com.apple.driver.AppleBluetoothMultitouch.trackpad"] {
-            if (CFPreferencesCopyAppValue("TrackpadThreeFingerDrag" as CFString, domain as CFString) as? Bool) == true {
-                conflicts.append("Three-finger drag is enabled. Pinching may also start a drag."); break
-            }
+        if ThreeFingerClickController.systemThreeFingerDragEnabled() {
+            conflicts.append("Three-finger drag is enabled. Pinching may also start a drag.")
         }
     }
     func togglePause() { pause.toggle(); updatePause() }
