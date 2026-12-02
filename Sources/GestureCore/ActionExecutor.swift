@@ -107,10 +107,10 @@ public final class ActionExecutor {
                 }
                 if !succeeded { self.cache.removeValue(forKey: cacheKey) }
             } else if let shortcut = plan.shortcut.flatMap(KeyShortcut.parse), let (code, extra) = KeyboardLayout.resolve(shortcut.key) {
-                // A custom shortcut may be a global hotkey (macOS App Shortcuts, Chrome's ⌃G for Gemini,
+                // A shortcut may be a global hotkey (macOS App Shortcuts, Chrome's ⌃G for Gemini,
                 // another app's hotkey) that never sees events posted to one process, so the caller
                 // asks to post it as if typed; canExecute has just confirmed this app is frontmost.
-                // Preset shortcuts stay with the app's process, which is faster for rapid rotation.
+                // The caller keeps rapid preset tab rotation on the app's process.
                 succeeded = self.post(code, flags: shortcut.modifiers.union(extra), pid: pid, systemWide: systemWide && !allowBackground, isValid: canExecute)
             }
             DispatchQueue.main.async { completion(succeeded) }

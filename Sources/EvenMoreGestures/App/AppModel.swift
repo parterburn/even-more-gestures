@@ -307,8 +307,12 @@ struct InstalledApp: Identifiable {
         let generation = routeGeneration
         let inputGeneration = EMGGeneration()
         let firedAt = Date()
+        // Shortcuts are posted as if typed so global hotkeys (Chrome's ⌃G for Gemini, macOS App
+        // Shortcuts) fire. Preset tab rotation stays on the app's process: it fires in quick
+        // succession and HID posts of ⌃Tab would leave ⌃ in the modifier state between steps.
         let custom: Bool = { if case .custom = store.overrideMode(action: action, bundleIdentifier: bundle) { return true } else { return false } }()
-        executor.execute(plan: plan, action: action, pid: pid, systemWide: custom, isValid: { EMGGeneration() == inputGeneration }) { [weak self] success in
+        let rotation = action == .nextTab || action == .previousTab
+        executor.execute(plan: plan, action: action, pid: pid, systemWide: custom || !rotation, isValid: { EMGGeneration() == inputGeneration }) { [weak self] success in
             guard let self, success else { return }
             if action == .toggleLeftSidebar || action == .toggleRightSidebar {
                 if self.lastSpaceChange >= firedAt && self.lastSpaceChange.timeIntervalSince(firedAt) <= 0.6 {
