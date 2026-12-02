@@ -6,7 +6,7 @@ final class PresetTests: XCTestCase {
     @MainActor func testSafeDefaultsAndExplicitOverrides() throws {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString).appendingPathComponent("overrides.json")
         let store = PresetStore(file:file)
-        XCTAssertEqual(store.presets.count,55)
+        XCTAssertEqual(store.presets.count,56)
         XCTAssertNil(store.error)
         for id in ["com.apple.Terminal","com.googlecode.iterm2","com.mitchellh.ghostty","dev.warp.Warp-Stable"] { XCTAssertNil(store.plan(action:.closeTab,bundleIdentifier:id)) }
         for id in ["com.apple.Preview","com.apple.Photos","com.apple.Maps"] { XCTAssertNil(store.plan(action:.nextTab,bundleIdentifier:id)) }
@@ -73,6 +73,8 @@ final class PresetTests: XCTestCase {
         XCTAssertEqual(store.plan(action:.toggleLeftSidebar,bundleIdentifier:"com.google.Chrome")?.shortcut,"cmd+shift+l")
         XCTAssertEqual(store.plan(action:.toggleRightSidebar,bundleIdentifier:"com.google.Chrome")?.shortcut,"ctrl+g")
         XCTAssertEqual(store.plan(action:.toggleLeftSidebar,bundleIdentifier:"net.whatsapp.WhatsApp")?.shortcut,"alt+cmd+s")
+        XCTAssertEqual(store.plan(action:.toggleLeftSidebar,bundleIdentifier:"com.google.GeminiMacOS")?.menuPaths,[["View","Toggle Sidebar"]])
+        XCTAssertNil(store.plan(action:.nextTab,bundleIdentifier:"com.google.GeminiMacOS"))
         XCTAssertEqual(store.plan(action:.nextTab,bundleIdentifier:"net.whatsapp.WhatsApp")?.shortcut,"cmd+shift+]")
         XCTAssertEqual(store.plan(action:.closeTab,bundleIdentifier:"net.whatsapp.WhatsApp")?.shortcut,"escape")
         XCTAssertEqual(store.plan(action:.newTab,bundleIdentifier:"net.whatsapp.WhatsApp")?.shortcut,"cmd+n")

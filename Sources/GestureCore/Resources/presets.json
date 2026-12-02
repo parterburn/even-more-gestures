@@ -2695,5 +2695,23 @@
     "rotateEnabled": true,
     "closeEnabled": true,
     "verification": "Paul's mapping, 2026-12-02; menus read from WhatsApp 26.46.74"
+  },
+  {
+    "bundleIdentifier": "com.google.GeminiMacOS",
+    "name": "Gemini",
+    "actions": {
+      "toggleLeftSidebar": {
+        "menuPaths": [
+          [
+            "View",
+            "Toggle Sidebar"
+          ]
+        ],
+        "shortcut": "cmd+ctrl+s"
+      }
+    },
+    "rotateEnabled": false,
+    "closeEnabled": false,
+    "verification": "Paul's mapping, 2026-12-02; menus read from Gemini 1.150.3 (Edit > Next Model owns \u21e7\u2318], so rotation stays off)"
   }
 ]
