@@ -15,7 +15,7 @@ struct SettingsView: View {
     @State private var editing: ShortcutSelection?
     @State private var isVisible = false
     @State private var showingAccessibilityHelp = false
-    private let tabs = ["Gestures", "Apps", "General"]
+    private let tabs = ["Gestures", "Apps", "Try It", "General"]
     var body: some View {
         VStack(spacing:0) {
             HStack(spacing:13) {
@@ -25,9 +25,10 @@ struct SettingsView: View {
                     Text("A little more at your fingertips.").font(.system(size:12)).foregroundStyle(.secondary)
                 }
                 Spacer()
+                statusButton
             }.padding(.horizontal,28).padding(.top,25).padding(.bottom,20)
             if !model.permission { permissionBanner.padding(.horizontal,28).padding(.bottom,20) }
-            Picker("Settings",selection:$tab) { ForEach(tabs,id:\.self) { Text($0) } }.pickerStyle(.segmented).labelsHidden().frame(width:306).padding(.bottom,20)
+            Picker("Settings",selection:$tab) { ForEach(tabs,id:\.self) { Text($0) } }.pickerStyle(.segmented).labelsHidden().frame(width:400).padding(.bottom,20)
             Divider()
             if model.showOnboarding { OnboardingView(model:model) }
             else {
@@ -36,6 +37,7 @@ struct SettingsView: View {
                         if let error = model.store.error { banner(error, icon:"exclamationmark.triangle", color:.orange) }
                         switch tab {
                         case "Apps": appsView
+                        case "Try It": tryItView
                         case "General": generalView
                         default: gesturesView
                         }
@@ -43,16 +45,12 @@ struct SettingsView: View {
                 }
                 if tab == "Gestures" {
                     Divider()
-                    if !model.practice {
-                        GesturePreview(gesture:model.preview, pinchFingerCount:model.pinchFingerCount, isActive:model.settingsVisible, compact:true)
-                            .padding(.horizontal,26).padding(.top,14)
-                    }
-                    footerBar
-                    if model.practice { PracticeView(model:model).padding([.horizontal,.bottom],20) }
+                    GesturePreview(gesture:model.preview, pinchFingerCount:model.pinchFingerCount, isActive:model.settingsVisible, compact:true)
+                        .padding(.horizontal,26).padding(.vertical,14)
                 }
             }
         }.frame(minWidth:720,minHeight:690).background(Color(nsColor:.windowBackgroundColor))
-        .onChange(of:tab) { _, newTab in if newTab != "Gestures" { model.practice = false } }
+        .onChange(of:tab) { _, newTab in model.practice = newTab == "Try It" }
         .onAppear { isVisible = true; model.refresh() }
         .onDisappear { isVisible = false; model.practice = false; model.importUndo = nil; model.configNotice = nil }
         .task(id:model.settingsVisible) {
@@ -68,17 +66,24 @@ struct SettingsView: View {
         .sheet(item:$model.importReview) { review in ImportReviewView(model:model,review:review) }
         .alert("Even More Gestures",isPresented:Binding(get:{model.issue != nil},set:{if !$0 {model.issue = nil}})) { Button("OK") { model.issue = nil } } message: { Text(model.issue ?? "") }
     }
-    private var footerBar: some View {
-        HStack {
-            Button(action: performFooterStatusAction) {
-                HStack(spacing:6) {
-                    Image(systemName: footerStatus.symbol).font(.system(size:10,weight:.semibold))
-                    Text(footerStatus.title).font(.system(size:10,weight:.medium)).monospacedDigit()
-                }.foregroundStyle(footerStatus.color)
-            }.buttonStyle(.plain).help(footerStatus.help)
-            Spacer()
-            Button(model.practice ? "End practice" : "Try the gestures") { model.practice.toggle() }.buttonStyle(.link).font(.system(size:11))
-        }.padding(.horizontal,26).padding(.vertical,12)
+    /// Top right of the window, on every tab.
+    private var statusButton: some View {
+        Button(action: performFooterStatusAction) {
+            HStack(spacing:6) {
+                Image(systemName: footerStatus.symbol).font(.system(size:11,weight:.semibold))
+                Text(footerStatus.title).font(.system(size:11,weight:.medium)).monospacedDigit()
+            }.foregroundStyle(footerStatus.color)
+        }.buttonStyle(.plain).help(footerStatus.help)
+    }
+    /// Practice tabs that react to real gestures while this tab is open, so nothing in other apps changes.
+    private var tryItView: some View {
+        VStack(alignment:.leading,spacing:14) {
+            VStack(alignment:.leading,spacing:4) {
+                Text("Try the gestures here").font(.system(size:15,weight:.medium))
+                Text("Rotate, pinch and spread on your trackpad while this tab is open. Only these practice tabs change.").font(.system(size:12)).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+            }
+            PracticeView(model:model)
+        }
     }
     private var permissionBanner: some View {
         HStack(alignment:.top,spacing:14) {
