@@ -77,13 +77,13 @@ private struct ReopenHintView: View {
     var body: some View {
         HStack(spacing: 9) {
             Image(systemName: "arrow.up.left.and.arrow.down.right")
-                .font(.system(size: 13, weight: .semibold)).foregroundStyle(.tint)
+                .font(.system(size: 13, weight: .semibold)).foregroundStyle(.secondary)
             VStack(alignment: .leading, spacing: 5) {
                 Text("Spread to reopen").font(.system(size: 13, weight: .medium))
                 // Drains over the reopen window.
                 Capsule().fill(.primary.opacity(0.12)).frame(height: 3)
                     .overlay(alignment: .leading) {
-                        GeometryReader { proxy in Capsule().fill(.tint).frame(width: proxy.size.width * remaining) }
+                        GeometryReader { proxy in Capsule().fill(.secondary).frame(width: proxy.size.width * remaining) }
                     }
             }.fixedSize(horizontal: true, vertical: false)
         }
