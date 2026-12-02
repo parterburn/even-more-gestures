@@ -29,6 +29,11 @@ struct Main {
         model.onStatusChange = { [weak self] in self?.updateIcon() }
         model.onHUD = { [weak self] text in self?.showHUD(text) }
         model.onCheckForUpdates = { [weak self] in self?.updaterController.checkForUpdates(nil) }
+        // Sparkle keeps this choice in its own defaults (SUAutomaticallyUpdate); Info.plist sets the default.
+        model.autoInstallUpdatesAccess = (
+            get: { [weak self] in self?.updaterController.updater.automaticallyDownloadsUpdates ?? false },
+            set: { [weak self] in self?.updaterController.updater.automaticallyDownloadsUpdates = $0 }
+        )
         setStatusVisible(model.showMenuIcon)
         let mainMenu = NSMenu()
         let appMenuItem = NSMenuItem()

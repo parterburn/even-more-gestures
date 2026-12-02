@@ -511,16 +511,21 @@ struct SettingsView: View {
                 Text("Even More Gestures \(Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "")").fontWeight(.medium)
                 Link("paularterburn.com/even-more-gestures", destination: URL(string: "https://paularterburn.com/even-more-gestures/")!)
                     .font(.system(size:12))
-                Text("Updates install in the background. App defaults refresh daily. Your custom shortcuts always win.").foregroundStyle(.secondary)
+                HStack(alignment:.firstTextBaseline) {
+                    VStack(alignment:.leading,spacing:3) {
+                        Text("Install updates automatically")
+                        Text(model.autoInstallUpdates ? "Downloads in the background and installs the next time the app quits." : "You’re asked before each update.").font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Toggle("Install updates automatically",isOn:Binding(get:{model.autoInstallUpdates},set:{model.autoInstallUpdates = $0})).labelsHidden().toggleStyle(.switch).controlSize(.small)
+                }
+                Text("App defaults refresh daily.").foregroundStyle(.secondary)
                 DefaultsRevisionLine(store: model.store)
                 HStack(spacing:10) {
                     Button("Show setup again") { model.showOnboarding = true }
                     Button("Check for Updates…") { model.checkForUpdates() }
                 }
             }.font(.system(size:12)).padding(16).frame(maxWidth:.infinity,alignment:.leading).card()
-            Link("Made by Paul Arterburn", destination: URL(string: "https://paularterburn.com/")!)
-                .font(.system(size:12,weight:.medium))
-                .frame(maxWidth:.infinity,alignment:.leading)
         }
     }
     private func settingToggle(_ title: String, value: Binding<Bool>) -> some View {

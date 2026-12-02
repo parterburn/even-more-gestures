@@ -179,6 +179,11 @@ struct InstalledApp: Identifiable {
         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
     }
     func checkForUpdates() { onCheckForUpdates?() }
+    var autoInstallUpdatesAccess: (get: () -> Bool, set: (Bool) -> Void)?
+    var autoInstallUpdates: Bool {
+        get { autoInstallUpdatesAccess?.get() ?? false }
+        set { objectWillChange.send(); autoInstallUpdatesAccess?.set(newValue) }
+    }
     func openInputMonitoring() { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent")!) }
     func setLogin(_ value: Bool) {
         do {
