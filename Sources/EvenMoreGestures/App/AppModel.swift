@@ -174,14 +174,26 @@ struct InstalledApp: Identifiable {
     /// A 4-finger sideways swipe is starting. True when it will toggle a sidebar here, so macOS
     /// shouldn't also switch Spaces with it. Where it does nothing, Spaces still switch.
     private func shouldKeepSwipeFromDock() -> Bool {
-        guard input.fourFingersDown(), swipeEnabled, permission, !pause.isPaused(), !modifierKeyHeld() else { return false }
+        let (keep, reason) = dockSwipeDecision()
+        if FrameProcessor.tracing {
+            let app = NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "none"
+            FrameProcessor.swipeLog.info("Dock swipe \(keep ? "kept" : "passed", privacy: .public): \(reason, privacy: .public), app \(app, privacy: .public), fingers \(self.input.fingerCountDescription(), privacy: .public)")
+        }
+        return keep
+    }
+    private func dockSwipeDecision() -> (Bool, String) {
+        guard input.fourFingersDown() else { return (false, "not a 4-finger touch") }
+        guard swipeEnabled else { return (false, "swipe off") }
+        guard permission, !pause.isPaused() else { return (false, "paused or no permission") }
+        guard !modifierKeyHeld() else { return (false, "modifier held") }
         // In Settings a sideways swipe goes back a page, and in the demo it shows the sidebars.
-        if NSApp.isActive { return true }
+        if NSApp.isActive { return (true, "EMG in front") }
         guard let app = NSWorkspace.shared.frontmostApplication, let bundle = app.bundleIdentifier,
-              store.isEnabled(bundleIdentifier: bundle) else { return false }
-        return [GestureAction.toggleLeftSidebar, .toggleRightSidebar].contains {
+              store.isEnabled(bundleIdentifier: bundle) else { return (false, "app off or unknown") }
+        let hasSidebar = [GestureAction.toggleLeftSidebar, .toggleRightSidebar].contains {
             isGestureEnabled($0) && store.plan(action: $0, bundleIdentifier: bundle) != nil
         }
+        return hasSidebar ? (true, "sidebar gesture") : (false, "no sidebar gesture in this app")
     }
     func refreshPermission() {
         let current = AXIsProcessTrusted()
@@ -308,9 +320,14 @@ struct InstalledApp: Identifiable {
         if practice && NSApp.isActive { practiceEvent(event); return }
         // In Settings, a sideways swipe acts like going back a page.
         if NSApp.isActive && (event == .swipeLeft || event == .swipeRight) { settingsBackRequest += 1; return }
+        let isSwipe = event == .swipeLeft || event == .swipeRight
         guard !modifierKeyHeld(), !pause.isPaused(), permission, !NSApp.isActive,
               let app = NSWorkspace.shared.frontmostApplication, let bundle = app.bundleIdentifier,
-              app.processIdentifier != ProcessInfo.processInfo.processIdentifier, store.isEnabled(bundleIdentifier: bundle) else { return }
+              app.processIdentifier != ProcessInfo.processInfo.processIdentifier, store.isEnabled(bundleIdentifier: bundle) else {
+            if isSwipe, FrameProcessor.tracing { FrameProcessor.swipeLog.info("Swipe not routed (modifier, pause, permission or app off)") }
+            return
+        }
+        if isSwipe, FrameProcessor.tracing { FrameProcessor.swipeLog.info("Swipe \(event.rawValue, privacy: .public) → \(bundle, privacy: .public)") }
         let pid = app.processIdentifier
         let action: GestureAction
         switch event {
@@ -335,6 +352,7 @@ struct InstalledApp: Identifiable {
         let custom: Bool = { if case .custom = store.overrideMode(action: action, bundleIdentifier: bundle) { return true } else { return false } }()
         let rotation = action == .nextTab || action == .previousTab
         executor.execute(plan: plan, action: action, pid: pid, systemWide: custom || !rotation, isValid: { EMGGeneration() == inputGeneration }) { [weak self] success in
+            if isSwipe, FrameProcessor.tracing { FrameProcessor.swipeLog.info("Swipe action \(action.rawValue, privacy: .public) \(success ? "ran" : "FAILED", privacy: .public)") }
             guard let self, success else { return }
             if action == .toggleLeftSidebar || action == .toggleRightSidebar {
                 if self.lastSpaceChange >= firedAt && self.lastSpaceChange.timeIntervalSince(firedAt) <= 0.6 {
@@ -394,6 +412,7 @@ struct InstalledApp: Identifiable {
     }
     private func revertSidebarIfNeeded() {
         lastSpaceChange = Date()
+        if FrameProcessor.tracing { FrameProcessor.swipeLog.info("Space changed\(self.sidebar == nil ? "" : "; reverting the sidebar toggle", privacy: .public)") }
         guard let pending = sidebar else { return }; sidebar = nil
         guard Date().timeIntervalSince(pending.time) <= 0.6 else { return }
         executor.execute(plan: pending.plan, action: pending.action, pid: pending.pid, allowBackground: true) { _ in }

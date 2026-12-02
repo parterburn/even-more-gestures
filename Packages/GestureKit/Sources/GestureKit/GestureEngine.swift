@@ -133,6 +133,9 @@ public final class GestureEngine {
     /// Rotation smaller than this counts as holding still (trackpad contacts wobble).
     private static let holdJitter = 4.0 * Double.pi / 180
 
+    /// Diagnostics for four-finger swipes: why a session armed, fired or was dropped.
+    public var trace: ((String) -> Void)?
+
     public init(configuration: GestureConfiguration = .init()) {
         self.configuration = configuration
     }
@@ -168,6 +171,10 @@ public final class GestureEngine {
 
     public func process(contacts: UnsafeBufferPointer<TouchContact>, timestamp: Double) -> [GestureEvent] {
         if contacts.isEmpty {
+            if baseline.count == 4, state == .tracking || state == .landing {
+                let moved = lastFrame.meanOffset(from: baseline).map { String(format: "%.3f,%.3f", $0.x, $0.y) } ?? "?"
+                trace?("lifted without firing, offset \(moved)")
+            }
             if state == .rotating || (state == .cancelled && peakRotation >= Self.rotationLock) {
                 lastRotationPeakDegrees = peakRotation * 180 / .pi
             } else {
@@ -206,6 +213,9 @@ public final class GestureEngine {
                 guard timestamp - firstTimestamp <= Self.landingGrace + Self.epsilon,
                       current.count > baseline.count,
                       current.containsIDs(of: baseline) else {
+                    if current.count == 4 || baseline.count == 4 {
+                        trace?("landing cancelled: \(baseline.count)→\(current.count) fingers after \(Int((timestamp - firstTimestamp) * 1000))ms")
+                    }
                     state = .cancelled
                     return []
                 }
@@ -220,6 +230,7 @@ public final class GestureEngine {
                 state = .cancelled
                 return []
             }
+            if baseline.count == 4 { trace?("4 fingers armed after \(Int((timestamp - firstTimestamp) * 1000))ms") }
             state = .tracking
         }
 
@@ -357,12 +368,15 @@ public final class GestureEngine {
         // swipe is clearly underway, keep following the fingers that are still down.
         guard current.count == 4 || (swipeCommitted && current.count == 3),
               let offset = current.meanOffset(from: baseline) else {
+            let moved = lastFrame.meanOffset(from: baseline).map { String(format: "%.3f,%.3f", $0.x, $0.y) } ?? "?"
+            trace?("dropped: \(current.count) fingers (ids changed or lifted), committed \(swipeCommitted), last offset \(moved)")
             state = .cancelled
             return []
         }
         if current.count == 4 {
             let ratio = current.radius / baseline.radius
             guard ratio >= 0.85 - Self.epsilon, ratio <= 1.15 + Self.epsilon else {
+                trace?(String(format: "dropped: spread ratio %.2f, offset %.3f,%.3f", ratio, offset.x, offset.y))
                 if lastSwipe != nil { consume(current) } else { state = .cancelled }
                 return []
             }
@@ -370,6 +384,7 @@ public final class GestureEngine {
         let dx = abs(offset.x)
         let dy = abs(offset.y)
         if dy >= 0.08, dy > dx {
+            trace?(String(format: "dropped: vertical, offset %.3f,%.3f", offset.x, offset.y))
             if lastSwipe != nil { consume(current) } else { state = .cancelled }
             return []
         }
@@ -384,6 +399,7 @@ public final class GestureEngine {
         if horizontal, dx >= Self.swipeCommitDistance - Self.epsilon { swipeCommitted = true }
         lastFrame = current
         guard horizontal, dx >= Self.swipeDistance - Self.epsilon else { return [] }
+        trace?(String(format: "fired %@ with %d fingers, offset %.3f,%.3f", direction.rawValue, current.count, offset.x, offset.y))
         if current.count == 4 {
             // Stay armed with all four fingers down, so the next swipe needs no lift.
             lastSwipe = direction
