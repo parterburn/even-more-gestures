@@ -1947,38 +1947,46 @@
       "nextTab": {
         "menuPaths": [
           [
+            "Tab",
+            "Switch to Next Tab"
+          ],
+          [
             "Window",
             "Show Next Tab"
           ]
         ],
-        "shortcut": null
+        "shortcut": "ctrl+tab"
       },
       "previousTab": {
         "menuPaths": [
+          [
+            "Tab",
+            "Switch to Previous Tab"
+          ],
           [
             "Window",
             "Show Previous Tab"
           ]
         ],
-        "shortcut": null
+        "shortcut": "ctrl+shift+tab"
       },
       "closeTab": {
         "menuPaths": [
           [
             "File",
-            "Close Tab"
+            "Close Current Session"
           ]
         ],
-        "shortcut": null
+        "shortcut": "cmd+w"
       },
       "newTab": {
         "menuPaths": [
           [
             "File",
-            "New Tab"
+            "New Terminal Tab"
           ]
         ],
-        "shortcut": null
+        "shortcut": "cmd+t"
       },
       "toggleLeftSidebar": {
         "menuPaths": [],
@@ -1986,8 +1994,8 @@
       }
     },
     "rotateEnabled": true,
-    "closeEnabled": false,
-    "verification": "Starter preset \u2022 physical verification pending"
+    "closeEnabled": true,
+    "verification": "Paul's mapping, 2026-12-02; menus read from Warp: new tab = File > New Terminal Tab (cmd+t), pinch = cmd+w (File > Close Current Session), rotate = Tab > Switch to Next/Previous Tab (ctrl+tab)"
   },
   {
     "bundleIdentifier": "com.apple.Preview",
