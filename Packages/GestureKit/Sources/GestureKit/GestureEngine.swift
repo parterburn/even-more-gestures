@@ -32,21 +32,26 @@ public struct GestureConfiguration: Codable, Equatable, Sendable {
         didSet { pinchFingerCount = pinchFingerCount == 2 ? 2 : 3 }
     }
 
-    public init(rotationStepDegrees: Double = 30, pinchFingerCount: Int = 3) {
+    /// After a large rotation, holding the fingers still repeats the tab switch, like key repeat.
+    public var rotationHoldRepeat: Bool
+
+    public init(rotationStepDegrees: Double = 30, pinchFingerCount: Int = 3, rotationHoldRepeat: Bool = false) {
         self.rotationStepDegrees = Self.clamped(rotationStepDegrees)
         self.pinchFingerCount = pinchFingerCount == 2 ? 2 : 3
+        self.rotationHoldRepeat = rotationHoldRepeat
     }
 
     private static func clamped(_ value: Double) -> Double {
         value.isFinite ? min(45, max(20, value)) : 30
     }
 
-    private enum CodingKeys: String, CodingKey { case rotationStepDegrees, pinchFingerCount }
+    private enum CodingKeys: String, CodingKey { case rotationStepDegrees, pinchFingerCount, rotationHoldRepeat }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.init(rotationStepDegrees: try container.decode(Double.self, forKey: .rotationStepDegrees),
-                  pinchFingerCount: try container.decodeIfPresent(Int.self, forKey: .pinchFingerCount) ?? 3)
+                  pinchFingerCount: try container.decodeIfPresent(Int.self, forKey: .pinchFingerCount) ?? 3,
+                  rotationHoldRepeat: try container.decodeIfPresent(Bool.self, forKey: .rotationHoldRepeat) ?? false)
     }
 }
 
@@ -84,6 +89,14 @@ public final class GestureEngine {
     private var centroidTravel = 0.0
     private var spreadTravel = 0.0
     private var swipeCommitted = false
+    /// Largest |rotation| reached in the current two-finger session.
+    private var peakRotation = 0.0
+    /// Hold-to-repeat: the rotation where the fingers last came to rest, and when.
+    private var holdAnchor = 0.0
+    private var holdStart = 0.0
+    private var nextRepeat: Double?
+    /// Set when the fingers turn back after passing the threshold; no more repeats this session.
+    private var repeatLocked = false
     /// Contacts from a fired gesture that have not lifted yet.
     private var lingering = ContactFrame()
 
@@ -97,6 +110,16 @@ public final class GestureEngine {
     private static let swipeDistance = 0.14
     /// Travel after which a four-finger swipe survives one finger lifting early.
     private static let swipeCommitDistance = 0.06
+    /// Total rotation (degrees from where the fingers landed) before holding still repeats.
+    /// A two-finger twist tops out around 90–120° for most hands; tune against the peak
+    /// rotation logged by the app (see FrameProcessor) rather than by guesswork.
+    static let holdRepeatThresholdDegrees = 90.0
+    /// How long the fingers must stay still past the threshold before the first repeat.
+    static let holdRepeatDelay = 0.400
+    /// Time between repeats once repeating.
+    static let holdRepeatInterval = 0.175
+    /// Rotation smaller than this counts as holding still (trackpad contacts wobble).
+    private static let holdJitter = 4.0 * Double.pi / 180
 
     public init(configuration: GestureConfiguration = .init()) {
         self.configuration = configuration
@@ -113,7 +136,17 @@ public final class GestureEngine {
         spreadTravel = 0
         swipeCommitted = false
         lingering = ContactFrame()
+        peakRotation = 0
+        holdAnchor = 0
+        holdStart = 0
+        nextRepeat = nil
+        repeatLocked = false
     }
+
+    /// The largest rotation, in degrees, of the two-finger session that just ended, if it
+    /// became a rotation. Read once after a frame with no contacts; used to tune the
+    /// hold-to-repeat threshold against real hands.
+    public private(set) var lastRotationPeakDegrees: Double?
 
     public func process(contacts: [TouchContact], timestamp: Double) -> [GestureEvent] {
         contacts.withUnsafeBufferPointer { process(contacts: $0, timestamp: timestamp) }
@@ -121,6 +154,11 @@ public final class GestureEngine {
 
     public func process(contacts: UnsafeBufferPointer<TouchContact>, timestamp: Double) -> [GestureEvent] {
         if contacts.isEmpty {
+            if state == .rotating || (state == .cancelled && peakRotation >= Self.rotationLock) {
+                lastRotationPeakDegrees = peakRotation * 180 / .pi
+            } else {
+                lastRotationPeakDegrees = nil
+            }
             reset()
             return []
         }
@@ -193,6 +231,7 @@ public final class GestureEngine {
                               previousVector.x * vector.x + previousVector.y * vector.y)
             totalRotation += delta
             rotationRemainder += delta
+            peakRotation = max(peakRotation, abs(totalRotation))
             if state == .tracking, configuration.pinchFingerCount == 2 {
                 guard centroidTravel < 0.08 - Self.epsilon else {
                     state = .cancelled
@@ -222,6 +261,10 @@ public final class GestureEngine {
                     events.append(.rotateClockwise)
                     rotationRemainder += step
                 }
+                // Always run, so the hold clock restarts on any turning, even a stepping frame.
+                if configuration.rotationHoldRepeat, let repeated = holdRepeat(timestamp), events.isEmpty {
+                    events.append(repeated)
+                }
             }
         case 3:
             guard configuration.pinchFingerCount == 3 else { state = .cancelled; return [] }
@@ -242,6 +285,33 @@ public final class GestureEngine {
         }
         lastFrame = current
         return events
+    }
+
+    /// Key-repeat for rotation. Once the fingers have turned past the threshold and then
+    /// stay still for `holdRepeatDelay`, repeat the step in the same direction every
+    /// `holdRepeatInterval`. Any further turning restarts the hold clock; turning back
+    /// toward the start after passing the threshold ends repeating for this session.
+    /// Lifting a finger ends the session (and so the repeat) in `process`.
+    private func holdRepeat(_ timestamp: Double) -> GestureEvent? {
+        guard !repeatLocked else { return nil }
+        let threshold = Self.holdRepeatThresholdDegrees * .pi / 180
+        let moved = totalRotation - holdAnchor
+        if abs(moved) > Self.holdJitter {
+            if abs(holdAnchor) >= threshold - Self.epsilon, (moved > 0) != (holdAnchor > 0) {
+                repeatLocked = true
+                return nil
+            }
+            holdAnchor = totalRotation
+            holdStart = timestamp
+            nextRepeat = nil
+            return nil
+        }
+        guard abs(holdAnchor) >= threshold - Self.epsilon else { return nil }
+        let due = nextRepeat ?? holdStart + Self.holdRepeatDelay
+        guard timestamp >= due - Self.epsilon else { return nil }
+        // At most one repeat per frame, so a gap in frames never fires a burst.
+        nextRepeat = max(due, timestamp - Self.holdRepeatInterval) + Self.holdRepeatInterval
+        return holdAnchor > 0 ? .rotateCounterclockwise : .rotateClockwise
     }
 
     private func consume(_ current: ContactFrame) {
