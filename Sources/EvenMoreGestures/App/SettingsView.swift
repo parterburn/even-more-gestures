@@ -275,7 +275,7 @@ struct SettingsView: View {
                     .focused($searchFocused)
                     // No focus on arrival: the rounded field's AppKit focus ring flashed on every visit.
                     // Click it or press ⌘F to search.
-                    .onAppear { DispatchQueue.main.async { searchFocused = false } }
+                    .onAppear { DispatchQueue.main.async { searchFocused = false; NSApp.keyWindow?.makeFirstResponder(nil) } }
                     .background {
                         Button("") { searchFocused = true }
                             .keyboardShortcut("f", modifiers:.command).frame(width:0,height:0).opacity(0).accessibilityHidden(true)
