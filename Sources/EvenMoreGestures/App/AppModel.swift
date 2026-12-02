@@ -184,11 +184,13 @@ struct InstalledApp: Identifiable {
         }
         apps = found.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
-    func addApp() {
+    /// Returns the added app's bundle identifier, or nil if nothing was chosen.
+    @discardableResult func addApp() -> String? {
         let panel = NSOpenPanel(); panel.allowedContentTypes = [.application]; panel.directoryURL = URL(fileURLWithPath: "/Applications")
         panel.canChooseDirectories = false; panel.allowsMultipleSelection = false; panel.prompt = "Add App"
-        guard panel.runModal() == .OK, let url = panel.url, let bundle = Bundle(url: url), let id = bundle.bundleIdentifier else { return }
+        guard panel.runModal() == .OK, let url = panel.url, let bundle = Bundle(url: url), let id = bundle.bundleIdentifier else { return nil }
         store.addApp(bundleIdentifier: id, name: url.deletingPathExtension().lastPathComponent); reloadApps()
+        return id
     }
     func removeApp(_ app: InstalledApp) {
         store.removeApp(bundleIdentifier: app.id)

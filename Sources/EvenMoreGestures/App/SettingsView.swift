@@ -12,6 +12,7 @@ struct SettingsView: View {
     @State private var search = ""
     @State private var appFilter: AppFilter = .all
     @State private var expanded: String?
+    @State private var scrollTarget: String?
     @State private var editing: ShortcutSelection?
     @State private var isVisible = false
     @State private var showingAccessibilityHelp = false
@@ -35,7 +36,7 @@ struct SettingsView: View {
             Divider()
             if model.showOnboarding { OnboardingView(model:model) }
             else {
-                ScrollView {
+                ScrollViewReader { proxy in ScrollView {
                     VStack(spacing:18) {
                         if let error = model.store.error { banner(error, icon:"exclamationmark.triangle", color:.orange) }
                         switch tab {
@@ -45,6 +46,15 @@ struct SettingsView: View {
                         default: gesturesView
                         }
                     }.padding(26)
+                }
+                // After Add App, show the new app open in the list.
+                .onChange(of:scrollTarget) { _, target in
+                    guard let target else { return }
+                    DispatchQueue.main.async {
+                        withAnimation(.easeInOut(duration:0.25)) { proxy.scrollTo(target, anchor:.top) }
+                        scrollTarget = nil
+                    }
+                }
                 }
                 if tab == "Gestures" {
                     Divider()
@@ -297,7 +307,10 @@ struct SettingsView: View {
             HStack {
                 Text(appSummary).font(.system(size:15,weight:.medium)).foregroundStyle(.secondary)
                 Spacer()
-                Button { model.addApp() } label:{ Label("Add App",systemImage:"plus") }
+                Button {
+                    guard let id = model.addApp() else { return }
+                    search = ""; appFilter = .all; expanded = id; scrollTarget = id
+                } label:{ Label("Add App",systemImage:"plus") }
             }
             HStack(spacing:10) {
                 TextField("Search your apps",text:$search).textFieldStyle(.roundedBorder)
@@ -315,7 +328,7 @@ struct SettingsView: View {
                         }
                     } header: {
                         VStack(spacing:0) {
-                            appHeader(app)
+                            appHeader(app).id(app.id)
                             if isOpen { Divider() }
                         }.background(cardPiece(top:true,bottom:!isOpen))
                     }
@@ -436,7 +449,10 @@ struct SettingsView: View {
         case .off:
             Text("Off").font(.system(size:12)).foregroundStyle(.secondary)
         case .custom(let shortcut):
-            Text(formattedShortcut(shortcut)).font(.system(size:12)).foregroundStyle(.primary.opacity(0.72))
+            HStack(spacing:4) {
+                Text(formattedShortcut(shortcut)).foregroundStyle(.primary.opacity(0.72))
+                if let label = model.store.label(action:action,bundleIdentifier:app.id) { Text("(\(label))").foregroundStyle(.secondary) }
+            }.font(.system(size:12)).lineLimit(1)
         }
     }
     private func defaultActionDescription(_ shortcutOrMenu: String, action: GestureAction) -> some View {
@@ -532,6 +548,7 @@ struct ShortcutEditor: View {
     @Environment(\.dismiss) private var dismiss
     @State private var shortcut = ""
     @State private var recording = false
+    @State private var label = ""
     var body: some View {
         VStack(alignment:.leading,spacing:18) {
             Text("\(selection.action.title) in \(selection.app.name)").font(.headline)
@@ -544,17 +561,23 @@ struct ShortcutEditor: View {
                 Text("Click a key to remove it.").font(.caption).foregroundStyle(.secondary)
             }
             ShortcutRecorder(shortcut:$shortcut,recording:$recording).frame(width:1,height:1).accessibilityHidden(true)
+            VStack(alignment:.leading,spacing:6) {
+                Text("Label (optional)").font(.system(size:12,weight:.medium))
+                TextField("e.g. Pop out compose",text:$label).textFieldStyle(.roundedBorder)
+                    .onChange(of:label) { _, new in if new.count > ShortcutLabel.maximumLength { label = String(new.prefix(ShortcutLabel.maximumLength)) } }
+            }
             HStack {
                 Button(recording ? "Listening…" : "Record shortcut") { recording = true }
                     .disabled(recording)
                 Spacer()
                 Button("Cancel") { dismiss() }
-                Button("Save") { model.store.setOverride(.custom(shortcut),action:selection.action,bundleIdentifier:selection.app.id); dismiss() }
+                Button("Save") { model.store.setCustom(shortcut,label:label,action:selection.action,bundleIdentifier:selection.app.id); dismiss() }
                     .buttonStyle(.borderedProminent)
                     .disabled(KeyShortcut.parse(shortcut) == nil)
             }
         }.padding(24).frame(width:470).onAppear {
             if case .custom(let keys) = model.store.overrideMode(action:selection.action,bundleIdentifier:selection.app.id) { shortcut = keys }
+            label = model.store.label(action:selection.action,bundleIdentifier:selection.app.id) ?? ""
         }
     }
 }

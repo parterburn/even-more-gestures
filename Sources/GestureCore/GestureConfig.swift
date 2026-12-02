@@ -54,6 +54,8 @@ public struct AppConfigPatch: Equatable {
     public var enabled: Bool?
     public var removed: Bool?
     public var actions: [GestureAction: ActionOverride] = [:]
+    /// A label to set, or "" to clear one. Kept only on actions that end up with a custom shortcut.
+    public var labels: [GestureAction: String] = [:]
 }
 
 public struct GestureConfigImport: Equatable {
@@ -102,6 +104,9 @@ public enum GestureConfig {
                 }
             }
             if !actions.isEmpty { entry["actions"] = actions }
+            var labels: [String: String] = [:]
+            for action in GestureAction.allCases { if let label = item.label(for: action) { labels[action.rawValue] = label } }
+            if !labels.isEmpty { entry["labels"] = labels }
             apps[bundle] = entry
         }
         var gestures: [String: Any] = [:]
@@ -199,7 +204,7 @@ public enum GestureConfig {
                 continue
             }
             guard let entry = object[bundle] as? [String: Any] else { problems.append("apps.\(bundle) must be an object."); continue }
-            problems += unknownKeys(entry, allowed: ["name", "enabled", "removed", "actions"], at: "apps.\(bundle)")
+            problems += unknownKeys(entry, allowed: ["name", "enabled", "removed", "actions", "labels"], at: "apps.\(bundle)")
             var patch = AppConfigPatch()
             if let name = entry["name"] {
                 if let name = name as? String, !name.isEmpty, name.count <= 200, name.unicodeScalars.allSatisfy({ !CharacterSet.controlCharacters.contains($0) }) { patch.name = name }
@@ -237,6 +242,21 @@ public enum GestureConfig {
                         }
                     }
                 } else { problems.append("apps.\(bundle).actions must be an object.") }
+            }
+            if let labels = entry["labels"] {
+                if let labels = labels as? [String: Any] {
+                    for name in labels.keys.sorted() {
+                        guard let action = GestureAction(rawValue: name) else {
+                            problems.append("Unknown action \"\(name)\" in apps.\(bundle).labels.")
+                            continue
+                        }
+                        guard let text = labels[name] as? String, text.isEmpty || ShortcutLabel.isValid(text) else {
+                            problems.append("apps.\(bundle).labels.\(name) must be one line of text, up to \(ShortcutLabel.maximumLength) characters, or \"\" to clear it.")
+                            continue
+                        }
+                        patch.labels[action] = text.trimmingCharacters(in: .whitespaces)
+                    }
+                } else { problems.append("apps.\(bundle).labels must be an object.") }
             }
             result[bundle] = patch
         }
@@ -304,7 +324,7 @@ public enum GestureConfig {
             }
             add("Gestures in this app", status(before), status(after))
             for action in GestureAction.allCases {
-                add(action.configLabel, (before?.actions[action.rawValue]).map(describe) ?? "Default", after.actions[action.rawValue].map(describe) ?? "Default")
+                add(action.configLabel, describe(before, action), describe(after, action))
             }
         }
         return result
@@ -321,6 +341,10 @@ public enum GestureConfig {
             for (action, value) in patch.actions {
                 if value == .useDefault { item.actions.removeValue(forKey: action.rawValue) } else { item.actions[action.rawValue] = value }
             }
+            for (action, label) in patch.labels {
+                if label.isEmpty { item.labels.removeValue(forKey: action.rawValue) } else { item.labels[action.rawValue] = label }
+            }
+            item.pruneLabels()
             result[bundle] = item
         }
         return result
@@ -330,8 +354,12 @@ public enum GestureConfig {
         guard let item else { return "On" }
         return item.removed ? "Removed from list" : item.enabled ? "On" : "Off"
     }
-    private static func describe(_ value: ActionOverride) -> String {
-        switch value { case .useDefault: return "Default"; case .off: return "Off"; case .custom(let keys): return KeyShortcut.display(keys) }
+    private static func describe(_ item: AppOverride?, _ action: GestureAction) -> String {
+        switch item?.actions[action.rawValue] ?? .useDefault {
+        case .useDefault: return "Default"
+        case .off: return "Off"
+        case .custom(let keys): return item?.label(for: action).map { "\(KeyShortcut.display(keys)) (\($0))" } ?? KeyShortcut.display(keys)
+        }
     }
     static func displayName(_ name: String?, _ bundle: String) -> String { name.map { "\($0) (\(bundle))" } ?? bundle }
 
@@ -356,8 +384,9 @@ public enum GestureConfig {
         - Top level: {"format": "\(format)", "version": \(version), "gestures": {...}, "apps": {...}}. No other keys are allowed anywhere; the app rejects unknown keys.
         - Include only what changes. Anything left out stays as it is. To undo a customization, set the action to "default".
         - "apps" is keyed by the app's macOS bundle identifier (for example com.figma.Desktop). Use the exact identifier; if you aren't sure of it, say so and ask me to check with: osascript -e 'id of app "AppName"'
-        - Each app may have "name" (text), "enabled" (true/false: gestures on in that app), "removed" (true hides it from the Apps list) and "actions".
+        - Each app may have "name" (text), "enabled" (true/false: gestures on in that app), "removed" (true hides it from the Apps list), "actions" and "labels".
         - "actions" maps an action key to "default" (the built-in behavior), "off", or a keyboard shortcut the gesture should press.
+        - "labels" maps an action key to a short name for its custom shortcut, shown in the app instead of just the keys, like "Pop out compose". One line, up to \(ShortcutLabel.maximumLength) characters. Labels only apply to actions set to a shortcut; "" clears one.
         - Shortcuts are lowercase and joined with +: modifiers cmd, ctrl, alt, shift (at least one of cmd, ctrl or alt), then one key: a single character, or tab, return, escape, space, delete, left, right, up, down. Examples: "cmd+w", "cmd+shift+]", "ctrl+tab", "alt+cmd+left". Function keys, mouse buttons, scripts and menu paths aren't supported.
         - Gestures are fixed to actions: you can change what each one does in an app, but not add new gestures.
 

@@ -95,6 +95,33 @@ final class GestureConfigTests: XCTestCase {
         XCTAssertEqual(KeyShortcut.display("alt+cmd+left"), "⌥⌘←")
     }
 
+    @MainActor func testShortcutLabelsExportImportAndOnlyStickToCustomShortcuts() throws {
+        let store = PresetStore(file: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+        var mail = AppOverride(); mail.actions["newTab"] = .custom("cmd+shift+c"); mail.labels["newTab"] = "Pop out compose"
+        let data = GestureConfig.export(settings: settings, overrides: ["com.apple.mail": mail], presets: store.presets)
+        XCTAssertTrue(String(decoding: data, as: UTF8.self).contains("Pop out compose"))
+        let config = try GestureConfig.parse(String(decoding: data, as: UTF8.self))
+        XCTAssertEqual(GestureConfig.apply(config, to: [:])["com.apple.mail"]?.label(for: .newTab), "Pop out compose")
+
+        // A label on an action without a custom shortcut is dropped; "" clears one.
+        let patch = try GestureConfig.parse(#"{"version":1,"apps":{"com.apple.mail":{"labels":{"newTab":"","closeTab":"Nope"}}}}"#)
+        let merged = GestureConfig.apply(patch, to: ["com.apple.mail": mail])["com.apple.mail"]
+        XCTAssertNil(merged?.label(for: .newTab))
+        XCTAssertEqual(merged?.labels, [:])
+        XCTAssertEqual(GestureConfig.changes(patch, settings: settings, overrides: ["com.apple.mail": mail], presets: store.presets).map(\.to), ["⇧⌘C"])
+
+        XCTAssertFalse(problems(#"{"version":1,"apps":{"com.apple.mail":{"labels":{"newTab":"\#(String(repeating: "x", count: 41))"}}}}"#).isEmpty)
+        XCTAssertFalse(problems(#"{"version":1,"apps":{"com.apple.mail":{"labels":{"newTab":"two\nlines"}}}}"#).isEmpty)
+        XCTAssertFalse(problems(#"{"version":1,"apps":{"com.apple.mail":{"labels":{"swipeUp":"x"}}}}"#).isEmpty)
+        XCTAssertEqual(ShortcutLabel.clean("  Pop out\ncompose  "), "Pop outcompose")
+        XCTAssertNil(ShortcutLabel.clean("   "))
+    }
+
+    @MainActor func testOverridesWithoutLabelsStillDecode() throws {
+        let decoded = try JSONDecoder().decode(AppOverride.self, from: Data(#"{"enabled":true,"actions":{}}"#.utf8))
+        XCTAssertEqual(decoded.labels, [:])
+    }
+
     @MainActor func testPromptListsActionsAppsAndCurrentSettings() {
         let store = PresetStore(file: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
         let prompt = GestureConfig.aiPrompt(settings: settings, overrides: overrides(), presets: store.presets)
