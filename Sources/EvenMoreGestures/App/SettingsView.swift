@@ -114,8 +114,8 @@ struct SettingsView: View {
     private var statusButton: some View {
         Button(action: performFooterStatusAction) {
             HStack(spacing:6) {
-                Image(systemName: footerStatus.symbol).font(.system(size:11,weight:.semibold))
-                Text(footerStatus.title).font(.system(size:11,weight:.medium)).monospacedDigit()
+                Image(systemName: footerStatus.symbol).font(.system(size:12,weight:.semibold))
+                Text(footerStatus.title).font(.system(size:13,weight:.medium)).monospacedDigit()
             }.foregroundStyle(footerStatus.color)
         }.buttonStyle(.plain).help(footerStatus.help)
     }
@@ -124,7 +124,7 @@ struct SettingsView: View {
         VStack(alignment:.leading,spacing:14) {
             VStack(alignment:.leading,spacing:4) {
                 Text("Try them here").font(.system(size:15,weight:.medium))
-                Text("Rotate, pinch or spread. Click or tap the link with 3 fingers. Swipe with 4 fingers. Only this demo changes.").font(.system(size:12)).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+                Text("Rotate, pinch or spread. Click or tap the link with 3 fingers. Swipe with 4 fingers. Only this demo changes.").font(.system(size:13)).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
             }
             PracticeView(model:model)
         }
@@ -134,8 +134,8 @@ struct SettingsView: View {
             Image(systemName:"hand.raised.fill").font(.system(size:24,weight:.medium)).foregroundStyle(.blue).frame(width:36)
             VStack(alignment:.leading,spacing:5) {
                 Text("Accessibility permission needed").font(.system(size:15,weight:.semibold))
-                Text("Required to switch tabs and open sidebars in your apps.").font(.system(size:12)).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
-                Button("Show setup steps") { showingAccessibilityHelp = true }.buttonStyle(.link).font(.system(size:12))
+                Text("Required to switch tabs and open sidebars in your apps.").font(.system(size:13)).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+                Button("Show setup steps") { showingAccessibilityHelp = true }.buttonStyle(.link).font(.system(size:13))
             }
             Spacer()
             Button("Open Accessibility") { model.requestPermission() }.buttonStyle(.borderedProminent).controlSize(.regular)
@@ -155,14 +155,14 @@ struct SettingsView: View {
                 setupStep("2", "Turn on Even More Gestures", "If it isn’t listed, click + and choose it from Applications.")
                 setupStep("3", "Come back here", "Gestures turn on automatically.")
             }
-            Text("macOS doesn’t let apps grant this to themselves.").font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+            Text("macOS doesn’t let apps grant this to themselves.").font(.system(size:12)).foregroundStyle(.primary.opacity(0.68)).fixedSize(horizontal:false,vertical:true)
             HStack { Spacer(); Button("Not now") { showingAccessibilityHelp = false }; Button("Open Accessibility") { model.requestPermission(); showingAccessibilityHelp = false }.buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction) }
         }.padding(28).frame(width:510)
     }
     private func setupStep(_ number: String, _ title: String, _ detail: String) -> some View {
         HStack(alignment:.top,spacing:12) {
             Text(number).font(.system(size:12,weight:.bold)).foregroundStyle(.white).frame(width:24,height:24).background(Color.accentColor,in:Circle())
-            VStack(alignment:.leading,spacing:3) { Text(title).font(.system(size:13,weight:.semibold)); Text(detail).font(.system(size:12)).foregroundStyle(.secondary) }
+            VStack(alignment:.leading,spacing:3) { Text(title).font(.system(size:13,weight:.semibold)); Text(detail).font(.system(size:13)).foregroundStyle(.secondary) }
         }
     }
     private var pauseStatus: String {
@@ -226,7 +226,7 @@ struct SettingsView: View {
     }
     private var hapticsCard: some View {
         settingToggle("Haptic feedback", value:$model.haptics)
-            .font(.system(size:12)).toggleStyle(.switch).controlSize(.small)
+            .font(.system(size:13)).toggleStyle(.switch).controlSize(.small)
             .padding(.horizontal,16).padding(.vertical,12).card()
     }
     private func gestureRow(_ gesture: GestureOptions, binding: Binding<Bool>) -> some View {
@@ -242,7 +242,7 @@ struct SettingsView: View {
             }
             Spacer(minLength:12)
             Button("Options…") { optionsFor = gesture }
-                .controlSize(.small).disabled(!binding.wrappedValue)
+                .disabled(!binding.wrappedValue)
                 .accessibilityLabel("\(title) options")
             Toggle(title,isOn:binding).labelsHidden().toggleStyle(.switch).controlSize(.small)
         }.padding(.horizontal,16).padding(.vertical,13)
@@ -279,7 +279,7 @@ struct SettingsView: View {
                 }.help("Change app gestures by describing what you want to an AI assistant")
             }
             if showingAIEdit {
-                AIEditPanel(model:model).font(.system(size:12)).padding(16).frame(maxWidth:.infinity,alignment:.leading).card()
+                AIEditPanel(model:model).font(.system(size:13)).padding(16).frame(maxWidth:.infinity,alignment:.leading).card()
                     .transition(.opacity.combined(with:.move(edge:.top)))
             }
             ScrollView(.horizontal, showsIndicators:false) {
@@ -298,13 +298,13 @@ struct SettingsView: View {
                     ForEach(filteredApps) { app in appTile(app) }
                 }
             }
-            Text("Right-click an app to turn it off, reset it or remove it. Some gestures are off by default where they’d conflict, like pinch in Terminal.").font(.caption).foregroundStyle(.secondary)
+            Text("Right-click an app to turn it off, reset it or remove it. Some gestures are off by default where they’d conflict, like pinch in Terminal.").font(.system(size:12)).foregroundStyle(.primary.opacity(0.68))
         }
     }
     private func filterChip(_ title: String, value: String?) -> some View {
         let selected = appFilter == value
         return Button { appFilter = value } label: {
-            Text(title).font(.system(size:12,weight:selected ? .semibold : .regular))
+            Text(title).font(.system(size:13,weight:selected ? .semibold : .regular))
                 .padding(.horizontal,11).padding(.vertical,5)
                 .background(selected ? Color.accentColor.opacity(0.18) : Color.secondary.opacity(0.08),in:Capsule())
                 .foregroundStyle(selected ? Color.accentColor : Color.primary)
@@ -325,9 +325,9 @@ struct SettingsView: View {
                                 .offset(x:4,y:-3).help("Custom gesture settings")
                         }
                     }
-                Text(app.name).font(.system(size:11)).lineLimit(2).multilineTextAlignment(.center)
+                Text(app.name).font(.system(size:12)).lineLimit(2).multilineTextAlignment(.center)
                     .foregroundStyle(enabled ? .primary : .secondary)
-                if !enabled { Text("Off").font(.system(size:9,weight:.medium)).foregroundStyle(.secondary) }
+                if !enabled { Text("Off").font(.system(size:10,weight:.medium)).foregroundStyle(.secondary) }
             }.frame(maxWidth:.infinity).padding(.vertical,6).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -370,7 +370,7 @@ struct SettingsView: View {
                 .keyboardShortcut("f", modifiers:.command).frame(width:0,height:0).opacity(0).accessibilityHidden(true)
             Image(nsImage:app.icon).resizable().frame(width:32,height:32)
             Text(app.name).font(.system(size:14,weight:.semibold))
-            Text(app.isCustom ? "Added" : "Preset").font(.system(size:9,weight:.medium)).foregroundStyle(.secondary).padding(.horizontal,7).padding(.vertical,3).background(.quaternary,in:Capsule())
+            Text(app.isCustom ? "Added" : "Preset").font(.system(size:10,weight:.medium)).foregroundStyle(.secondary).padding(.horizontal,7).padding(.vertical,3).background(.quaternary,in:Capsule())
             Spacer()
             Menu {
                 Button("Reset to Defaults") { model.store.resetApp(bundleIdentifier:app.id) }.disabled(!hasOverride(app))
@@ -398,13 +398,13 @@ struct SettingsView: View {
                 HStack(spacing:12) {
                     ActionGestureCue(action:action,pinchFingerCount:model.pinchFingerCount,isActive:model.settingsVisible,inverted:model.invert,isOff:!isLive)
                     VStack(alignment:.leading,spacing:3) {
-                        Text(action.gestureName(inverted:model.invert)).font(.system(size:12,weight:.medium))
+                        Text(action.gestureName(inverted:model.invert)).font(.system(size:13,weight:.medium))
                         if !appEnabled {
-                            Text("Off for this app").font(.system(size:12)).foregroundStyle(.secondary)
+                            Text("Off for this app").font(.system(size:13)).foregroundStyle(.secondary)
                         } else if globallyEnabled {
                             actionDescriptionView(action, app: app)
                         } else {
-                            Text("Off in Gestures tab").font(.system(size:12)).foregroundStyle(.secondary)
+                            Text("Off in Gestures tab").font(.system(size:13)).foregroundStyle(.secondary)
                         }
                     }
                     Spacer()
@@ -455,18 +455,18 @@ struct SettingsView: View {
                 } else if let menuPath = plan.menuPaths.first?.joined(separator: " › ") {
                     defaultActionDescription(menuPath, action: action)
                 } else {
-                    Text("No action").font(.system(size:12)).foregroundStyle(.secondary)
+                    Text("No action").font(.system(size:13)).foregroundStyle(.secondary)
                 }
             } else {
-                Text("Off by default").font(.system(size:12)).foregroundStyle(.secondary)
+                Text("Off by default").font(.system(size:13)).foregroundStyle(.secondary)
             }
         case .off:
-            Text("Off").font(.system(size:12)).foregroundStyle(.secondary)
+            Text("Off").font(.system(size:13)).foregroundStyle(.secondary)
         case .custom(let shortcut):
             HStack(spacing:4) {
                 Text(formattedShortcut(shortcut)).foregroundStyle(.primary.opacity(0.72))
                 if let label = model.store.label(action:action,bundleIdentifier:app.id) { Text("(\(label))").foregroundStyle(.secondary) }
-            }.font(.system(size:12)).lineLimit(1)
+            }.font(.system(size:13)).lineLimit(1)
         }
     }
     private func defaultActionDescription(_ shortcutOrMenu: String, action: GestureAction) -> some View {
@@ -474,7 +474,7 @@ struct SettingsView: View {
             Text(shortcutOrMenu).foregroundStyle(.primary.opacity(0.72))
             Text("(\(action.title.lowercased()))").foregroundStyle(.secondary)
         }
-        .font(.system(size:12))
+        .font(.system(size:13))
         .lineLimit(1)
     }
     private func formattedShortcut(_ shortcut: String) -> String {
@@ -489,10 +489,10 @@ struct SettingsView: View {
                 HStack(alignment:.firstTextBaseline) {
                     VStack(alignment:.leading,spacing:3) {
                         Text("Show menu bar icon")
-                        Text("When hidden, open the app from Finder or Spotlight to get back here.").font(.caption).foregroundStyle(.secondary)
+                        Text("When hidden, open the app from Finder or Spotlight to get back here.").font(.system(size:12)).foregroundStyle(.primary.opacity(0.68))
                     }
                     Spacer()
-                    Toggle("Show menu bar icon",isOn:$model.showMenuIcon).labelsHidden()
+                    Toggle("Show menu bar icon",isOn:$model.showMenuIcon).labelsHidden().controlSize(.small)
                 }
                 Divider()
                 HStack { Text("Gestures"); Spacer(); Button(model.paused ? "Resume" : "Pause") { model.togglePause() }; Button("Pause for 1 Hour") { model.pauseForHour() } }
@@ -500,37 +500,37 @@ struct SettingsView: View {
                 HStack(alignment:.firstTextBaseline) {
                     VStack(alignment:.leading,spacing:3) {
                         Text("Quit Even More Gestures")
-                        Text("Gestures stop until you reopen the app.").font(.caption).foregroundStyle(.secondary)
+                        Text("Gestures stop until you reopen the app.").font(.system(size:12)).foregroundStyle(.primary.opacity(0.68))
                     }
                     Spacer()
                     Button("Quit") { NSApp.terminate(nil) }
                 }
-            }.font(.system(size:12)).toggleStyle(.switch).controlSize(.small).padding(16).card()
+            }.font(.system(size:13)).toggleStyle(.switch).padding(16).card()
             sectionLabel("PERMISSIONS & INPUT")
             VStack(alignment:.leading,spacing:14) {
                 HStack { Label("Accessibility",systemImage: model.permission ? "checkmark.circle.fill" : "exclamationmark.circle").foregroundStyle(model.permission ? .green : .orange); Spacer(); Button(model.permission ? "System Settings…" : "Allow…") { model.requestPermission() } }
                 Divider()
                 HStack { Text(model.input.status).foregroundStyle(.secondary); Spacer(); Button("Reconnect") { model.input.start() } }
-                Text("If gestures stop responding, check Input Monitoring, then click Reconnect.").font(.caption).foregroundStyle(.secondary)
+                Text("If gestures stop responding, check Input Monitoring, then click Reconnect.").font(.system(size:12)).foregroundStyle(.primary.opacity(0.68))
                 Button("Input Monitoring settings…") { model.openInputMonitoring() }.buttonStyle(.link)
-            }.font(.system(size:12)).padding(16).card()
+            }.font(.system(size:13)).padding(16).card()
             sectionLabel("COMPATIBILITY")
-            Text("Some gestures may not work in full-screen apps or while switching Spaces.").font(.caption).foregroundStyle(.secondary)
+            Text("Some gestures may not work in full-screen apps or while switching Spaces.").font(.system(size:12)).foregroundStyle(.primary.opacity(0.68))
             if model.conflicts.isEmpty { banner("No other gesture utilities detected.",icon:"checkmark.shield",color:.green) }
             ForEach(model.conflicts,id:\.self) { banner($0,icon:"exclamationmark.triangle",color:.orange) }
             sectionLabel("BACKUP")
-            BackupCard(model:model).font(.system(size:12)).padding(16).frame(maxWidth:.infinity,alignment:.leading).card()
+            BackupCard(model:model).font(.system(size:13)).padding(16).frame(maxWidth:.infinity,alignment:.leading).card()
             sectionLabel("UPDATES & ABOUT")
             VStack(alignment:.leading,spacing:9) {
                 Text("Even More Gestures \(Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "")").fontWeight(.medium)
                 Link("paularterburn.com/even-more-gestures", destination: URL(string: "https://paularterburn.com/even-more-gestures/")!)
-                    .font(.system(size:12))
+                    .font(.system(size:13))
                 HStack(alignment:.firstTextBaseline) {
                     VStack(alignment:.leading,spacing:3) {
                         Text("Install updates automatically")
                         Text(model.autoInstallUpdates
                              ? "App updates download in the background and install the next time the app quits. Gesture defaults for supported apps refresh daily."
-                             : "You’re asked before each app update. Gesture defaults refresh only when you click Check for Updates.").font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+                             : "You’re asked before each app update. Gesture defaults refresh only when you click Check for Updates.").font(.system(size:12)).foregroundStyle(.primary.opacity(0.68)).fixedSize(horizontal:false,vertical:true)
                     }
                     Spacer()
                     Toggle("Install updates automatically",isOn:Binding(get:{model.autoInstallUpdates},set:{model.autoInstallUpdates = $0})).labelsHidden().toggleStyle(.switch).controlSize(.small)
@@ -540,20 +540,20 @@ struct SettingsView: View {
                     Button("Show setup again") { model.showOnboarding = true }
                     Button("Check for Updates…") { model.checkForUpdates() }
                 }
-            }.font(.system(size:12)).padding(16).frame(maxWidth:.infinity,alignment:.leading).card()
+            }.font(.system(size:13)).padding(16).frame(maxWidth:.infinity,alignment:.leading).card()
         }
     }
     private func settingToggle(_ title: String, value: Binding<Bool>) -> some View {
         HStack { Text(title); Spacer(); Toggle(title,isOn:value).labelsHidden().toggleStyle(.switch).controlSize(.small) }
     }
-    private func sectionLabel(_ text: String) -> some View { Text(text).font(.system(size:10,weight:.semibold)).tracking(1).foregroundStyle(.secondary) }
-    private func banner(_ text: String,icon: String,color: Color) -> some View { HStack(spacing:10) { Image(systemName:icon).foregroundStyle(color); Text(text).font(.system(size:12)); Spacer(minLength:0) }.padding(14).frame(maxWidth:.infinity,alignment:.leading).background(color.opacity(0.07),in:RoundedRectangle(cornerRadius:10)) }
+    private func sectionLabel(_ text: String) -> some View { Text(text).font(.system(size:11,weight:.semibold)).tracking(1).foregroundStyle(.secondary) }
+    private func banner(_ text: String,icon: String,color: Color) -> some View { HStack(spacing:10) { Image(systemName:icon).foregroundStyle(color); Text(text).font(.system(size:13)); Spacer(minLength:0) }.padding(14).frame(maxWidth:.infinity,alignment:.leading).background(color.opacity(0.07),in:RoundedRectangle(cornerRadius:10)) }
 }
 /// "Gesture defaults: revision 4, updated Nov 30" under Updates & About.
 private struct DefaultsRevisionLine: View {
     @ObservedObject var store: PresetStore
     var body: some View {
-        Text(text).font(.caption).foregroundStyle(.tertiary)
+        Text(text).font(.system(size:12)).foregroundStyle(.secondary)
     }
     private var text: String {
         guard store.defaultsRevision > 0 else { return "Gesture defaults: included with this version" }
@@ -581,13 +581,13 @@ struct ShortcutEditor: View {
             ShortcutPillField(shortcut:$shortcut,recording:$recording)
             if recording {
                 Label("Listening. Press the keys, or Escape to stop.",systemImage:"record.circle")
-                    .font(.caption).foregroundStyle(.blue)
+                    .font(.system(size:12)).foregroundStyle(.blue)
             } else {
-                Text("Click a key to remove it.").font(.caption).foregroundStyle(.secondary)
+                Text("Click a key to remove it.").font(.system(size:12)).foregroundStyle(.primary.opacity(0.68))
             }
             if let keys = KeyShortcut.parse(shortcut), keys.modifiers.intersection([.maskCommand,.maskControl,.maskAlternate]).isEmpty {
                 Label("Without ⌘, ⌃ or ⌥, this key also types into text fields in \(selection.app.name).",systemImage:"exclamationmark.triangle")
-                    .font(.caption).foregroundStyle(.orange)
+                    .font(.system(size:12)).foregroundStyle(.orange)
             }
             ShortcutRecorder(shortcut:$shortcut,recording:$recording).frame(width:1,height:1).accessibilityHidden(true)
             VStack(alignment:.leading,spacing:6) {
