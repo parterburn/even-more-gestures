@@ -10,8 +10,8 @@ enum PreviewGesture: String, CaseIterable {
         case .spread: return "Make room for something new."
         case .left: return "Your sidebar, within reach."
         case .right: return "A little space on the right."
-        case .click: return "A press. A middle click."
-        case .tap: return "A tap. A middle click."
+        case .click: return "A press. A link in a new tab."
+        case .tap: return "A tap. A link in a new tab."
         }
     }
     var instruction: String {

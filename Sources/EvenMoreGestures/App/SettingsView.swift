@@ -199,10 +199,10 @@ struct SettingsView: View {
                     }
                 }
                 groupDivider
-                gestureRow("3-finger middle click", subtitle:"Press the trackpad with 3 fingers to middle-click", icon:"cursorarrow.click.2", binding:$model.threeFingerClick, preview:.click)
+                gestureRow("3-finger click opens links in new tabs", subtitle:"Sends a middle click, which also closes a browser tab you click on", icon:"cursorarrow.click.2", binding:$model.threeFingerClick, preview:.click)
                 if model.threeFingerClick {
                     subSettings(preview:.tap) {
-                        subToggle("Tap to middle click", model.threeFingerTap ? "If macOS also looks up words when you tap with 3 fingers, turn off Look up & data detectors in Trackpad settings." : "Middle-click with a light 3-finger tap, without pressing down.", value:$model.threeFingerTap)
+                        subToggle("Tap works too", model.threeFingerTap ? "A light 3-finger tap does the same, no press needed. If macOS also looks up words, turn off Look up & data detectors in Trackpad settings." : "A light 3-finger tap does the same, no press needed.", value:$model.threeFingerTap)
                     }
                 }
             }.card()
