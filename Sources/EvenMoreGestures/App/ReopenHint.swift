@@ -17,7 +17,8 @@ import AppLogic
         let panel = NSPanel(contentRect: NSRect(origin: .zero, size: Self.size), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.level = .floating; panel.isOpaque = false; panel.backgroundColor = .clear; panel.hasShadow = false
         panel.ignoresMouseEvents = true; panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
-        panel.contentView = NSHostingView(rootView: ReopenHintView(duration: UndoWindow.duration))
+        let hosting = NSHostingView(rootView: ReopenHintView(duration: UndoWindow.duration, systemGlass: Self.hasSystemGlass))
+        panel.contentView = Self.glassContainer(for: hosting) ?? hosting
         panel.setFrameOrigin(origin(pid: pid))
         panel.alphaValue = 0
         panel.orderFrontRegardless(); self.panel = panel
@@ -31,6 +32,26 @@ import AppLogic
         }
         dismiss = item
         DispatchQueue.main.asyncAfter(deadline: .now() + max(0, UndoWindow.duration - 0.15), execute: item)
+    }
+
+    #if compiler(>=6.2)
+    static var hasSystemGlass: Bool { if #available(macOS 26, *) { return true } else { return false } }
+    #else
+    static var hasSystemGlass: Bool { false }
+    #endif
+
+    /// The window's own Liquid Glass (NSGlassEffectView), which refracts what's behind the panel.
+    /// SwiftUI's glassEffect inside a transparent panel has nothing of the window to sample and reads as flat.
+    private static func glassContainer(for content: NSView) -> NSView? {
+        #if compiler(>=6.2)
+        if #available(macOS 26, *) {
+            let glass = NSGlassEffectView(frame: NSRect(origin: .zero, size: size))
+            glass.cornerRadius = size.height / 2
+            glass.contentView = content
+            return glass
+        }
+        #endif
+        return nil
     }
 
     /// Centered near the top of the app's focused window, or the top of the screen when the window can't be read.
@@ -71,6 +92,8 @@ import AppLogic
 
 private struct ReopenHintView: View {
     let duration: TimeInterval
+    /// The panel itself is Liquid Glass, so the view draws no background of its own.
+    let systemGlass: Bool
     @State private var remaining: CGFloat = 1
     @State private var shown = false
 
@@ -88,7 +111,7 @@ private struct ReopenHintView: View {
             }.fixedSize(horizontal: true, vertical: false)
         }
         .padding(.horizontal, 16).padding(.vertical, 9)
-        .modifier(GlassCapsule())
+        .modifier(GlassCapsule(enabled: !systemGlass))
         .scaleEffect(shown ? 1 : 0.92)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear {
@@ -99,22 +122,16 @@ private struct ReopenHintView: View {
     }
 }
 
-/// Liquid Glass where the system has it, a vibrant material elsewhere.
+/// A vibrant material capsule where the system has no Liquid Glass.
 private struct GlassCapsule: ViewModifier {
+    let enabled: Bool
     func body(content: Content) -> some View {
-        #if compiler(>=6.2)
-        if #available(macOS 26, *) {
-            content.glassEffect(.regular, in: Capsule())
+        if enabled {
+            content.background(.regularMaterial, in: Capsule())
+                .overlay(Capsule().stroke(.white.opacity(0.18), lineWidth: 0.5))
+                .shadow(color: .black.opacity(0.18), radius: 8, y: 3)
         } else {
-            fallback(content)
+            content
         }
-        #else
-        fallback(content)
-        #endif
-    }
-    private func fallback(_ content: Content) -> some View {
-        content.background(.regularMaterial, in: Capsule())
-            .overlay(Capsule().stroke(.white.opacity(0.18), lineWidth: 0.5))
-            .shadow(color: .black.opacity(0.18), radius: 8, y: 3)
     }
 }
