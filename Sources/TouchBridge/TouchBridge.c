@@ -40,7 +40,7 @@ static atomic_bool enabled;
 static atomic_uint_fast64_t generation = 1;
 static _Atomic double step = 30;
 static atomic_int pinchCount = 3;
-static atomic_bool holdRepeat = false;
+static atomic_bool continuous = true;
 static pthread_mutex_t delivery = PTHREAD_MUTEX_INITIALIZER;
 static const char *errorMessage = "Not started";
 
@@ -59,7 +59,7 @@ static void frame(Device device, const RawContact *raw, size_t count, double tim
     }
     // Five contacts force cancellation. Swift only reads the first four for valid sessions.
     if (active == 5) for (int i=0;i<5;i++) points[i] = (EMGContact){i, 0, 0};
-    if (sink) sink((uintptr_t)device, points, active, time, atomic_load(&generation), atomic_load(&step), atomic_load(&pinchCount), atomic_load(&holdRepeat), sinkContext);
+    if (sink) sink((uintptr_t)device, points, active, time, atomic_load(&generation), atomic_load(&step), atomic_load(&pinchCount), atomic_load(&continuous), sinkContext);
     pthread_mutex_unlock(&delivery);
 }
 static bool isTrackpad(Device device) {
@@ -108,5 +108,5 @@ void EMGStop(void) {
     if(deviceList) { CFRelease(deviceList); deviceList=NULL; }
 }
 uint64_t EMGGeneration(void) { return atomic_load(&generation); }
-void EMGReset(double rotation, int pinchFingers, bool repeat) { atomic_store(&step,rotation); atomic_store(&pinchCount,pinchFingers == 2 ? 2 : 3); atomic_store(&holdRepeat,repeat); atomic_fetch_add(&generation,1); }
+void EMGReset(double rotation, int pinchFingers, bool isContinuous) { atomic_store(&step,rotation); atomic_store(&pinchCount,pinchFingers == 2 ? 2 : 3); atomic_store(&continuous,isContinuous); atomic_fetch_add(&generation,1); }
 const char *EMGError(void) { return errorMessage; }

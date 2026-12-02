@@ -1,13 +1,13 @@
 import XCTest
 @testable import GestureKit
 
-final class RotationHoldRepeatTests: XCTestCase {
+final class ContinuousRotationTests: XCTestCase {
     func pair(_ degrees: Double) -> [TouchContact] {
         let a = degrees * .pi / 180
         return [.init(id:1,x:0.5+cos(a)*0.15,y:0.5+sin(a)*0.15),.init(id:2,x:0.5-cos(a)*0.15,y:0.5-sin(a)*0.15)]
     }
     func engine(_ enabled: Bool = true) -> GestureEngine {
-        let e = GestureEngine(configuration:.init(rotationHoldRepeat:enabled))
+        let e = GestureEngine(configuration:.init(continuousRotation:enabled))
         _ = e.process(contacts:pair(0),timestamp:0)
         _ = e.process(contacts:pair(0),timestamp:0.11)
         return e
@@ -26,11 +26,20 @@ final class RotationHoldRepeatTests: XCTestCase {
         return out
     }
 
-    func testOffByDefault() {
+    func testContinuousIsOnByDefault() {
+        XCTAssertTrue(GestureConfiguration().continuousRotation)
+    }
+    func testOffSwitchesExactlyOneTabPerGesture() {
         let e = engine(false)
-        let (_, t) = turn(e, from:0, to:-120, start:0.11)
+        let (events, t) = turn(e, from:0, to:-120, start:0.11)
+        XCTAssertEqual(events, [.rotateClockwise])
         XCTAssertTrue(hold(e, at:-120, from:t, until:t + 1.5).isEmpty)
-        XCTAssertFalse(GestureConfiguration().rotationHoldRepeat)
+        let (back, t2) = turn(e, from:-120, to:0, start:t + 1.5)
+        XCTAssertTrue(back.isEmpty)
+        // After lifting, the next rotation switches one tab again.
+        XCTAssertEqual(e.process(contacts:[], timestamp:t2 + 0.05), [])
+        _ = e.process(contacts:pair(0), timestamp:t2 + 0.1); _ = e.process(contacts:pair(0), timestamp:t2 + 0.21)
+        XCTAssertEqual(turn(e, from:0, to:90, start:t2 + 0.21).0, [.rotateCounterclockwise])
     }
     func testNoRepeatBelowThreshold() {
         let e = engine()
@@ -82,8 +91,8 @@ final class RotationHoldRepeatTests: XCTestCase {
         XCTAssertEqual(e.process(contacts:pair(-110), timestamp:t + 0.6), [])
         XCTAssertEqual(e.process(contacts:pair(-110), timestamp:t + 1.5), [])
     }
-    func testOldConfigurationDecodesWithRepeatOff() throws {
+    func testOldConfigurationDecodesAsContinuous() throws {
         let old = try JSONDecoder().decode(GestureConfiguration.self,from:Data(#"{"rotationStepDegrees":30,"pinchFingerCount":2}"#.utf8))
-        XCTAssertFalse(old.rotationHoldRepeat)
+        XCTAssertTrue(old.continuousRotation)
     }
 }
