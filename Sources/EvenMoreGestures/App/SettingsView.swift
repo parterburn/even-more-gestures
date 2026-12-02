@@ -19,6 +19,8 @@ struct SettingsView: View {
     /// Watches system page swipes (3-finger "Swipe between pages") while Settings is open.
     @State private var swipeMonitor: Any?
     @State private var showingAccessibilityHelp = false
+    /// The gesture whose Options sheet is open.
+    @State private var optionsFor: GestureOptions?
     private let tabs = ["Gestures", "Apps", "Try It", "General"]
     var body: some View {
         VStack(spacing:0) {
@@ -63,11 +65,6 @@ struct SettingsView: View {
                     }
                 }
                 }
-                if tab == "Gestures" {
-                    Divider()
-                    GesturePreview(gesture:model.preview, pinchFingerCount:model.pinchFingerCount, isActive:model.settingsVisible, compact:true)
-                        .padding(.horizontal,26).padding(.vertical,14)
-                }
             }
         }.frame(minWidth:720,minHeight:690).background(Color(nsColor:.windowBackgroundColor))
         .onChange(of:tab) { _, newTab in model.practice = newTab == "Try It" }
@@ -96,6 +93,7 @@ struct SettingsView: View {
         }
         .sheet(item:$editing) { selection in ShortcutEditor(model:model,selection:selection) }
         .sheet(isPresented:$showingAccessibilityHelp) { accessibilityHelp }
+        .sheet(item:$optionsFor) { gesture in GestureOptionsSheet(model:model,gesture:gesture) }
         .sheet(item:$model.importReview) { review in ImportReviewView(model:model,review:review) }
         .alert("Even More Gestures",isPresented:Binding(get:{model.issue != nil},set:{if !$0 {model.issue = nil}})) { Button("OK") { model.issue = nil } } message: { Text(model.issue ?? "") }
     }
@@ -199,22 +197,25 @@ struct SettingsView: View {
             model.input.start()
         }
     }
-    // Each gesture group is its own property, which keeps every view body small.
+    // One row per gesture: icon, name, a one-line summary and its switch. The tuning knobs
+    // live behind Options…, like System Settings › Trackpad, so the tab stays short.
     private var gesturesView: some View {
         VStack(spacing:18) {
             gestureList
             hapticsCard
+            Button("Try them on the Try It tab") { tab = "Try It" }.buttonStyle(.link).font(.caption)
+                .frame(maxWidth:.infinity,alignment:.leading)
         }
     }
     private var gestureList: some View {
         VStack(spacing:0) {
-            rotateGroup
-            groupDivider
-            pinchGroup
-            groupDivider
-            swipeGroup
-            groupDivider
-            middleClickGroup
+            gestureRow(.rotate, binding:$model.rotateEnabled)
+            Divider()
+            gestureRow(.pinch, binding:$model.pinchEnabled)
+            Divider()
+            gestureRow(.swipe, binding:$model.swipeEnabled)
+            Divider()
+            gestureRow(.click, binding:$model.threeFingerClick)
         }.card().clipShape(RoundedRectangle(cornerRadius:10))
     }
     private var hapticsCard: some View {
@@ -222,111 +223,23 @@ struct SettingsView: View {
             .font(.system(size:12)).toggleStyle(.switch).controlSize(.small)
             .padding(.horizontal,16).padding(.vertical,12).card()
     }
-    private var rotateGroup: some View {
-        gestureGroup([.rotate]) {
-            gestureRow("2-finger rotate", subtitle:"Switch tabs.", icon:"arrow.trianglehead.2.clockwise.rotate.90", binding:$model.rotateEnabled, preview:.rotate)
-            if model.rotateEnabled { rotateSettings }
-        }
-    }
-    private var rotateSettings: some View {
-        let degrees: String = "\(Int(model.rotationStep))°"
-        return subSettings(preview:.rotate) {
-            HStack {
-                subLabel("Rotation per tab", nil)
-                Spacer()
-                Slider(value:$model.rotationStep, in:20...45, step:1).frame(width:170).accessibilityLabel("Degrees per tab")
-                Text(degrees).monospacedDigit().foregroundStyle(.secondary).frame(width:32)
+    private func gestureRow(_ gesture: GestureOptions, binding: Binding<Bool>) -> some View {
+        let title = gesture.title(model)
+        let changes = gesture.changes(model)
+        return HStack(spacing:13) {
+            Image(systemName:gesture.icon).font(.system(size:20)).foregroundStyle(.blue).frame(width:26)
+            VStack(alignment:.leading,spacing:4) {
+                Text(title).font(.system(size:15,weight:.semibold))
+                // Anything changed from its default shows here, so it isn't buried in Options.
+                (Text(gesture.summary) + Text(changes.isEmpty ? "" : " · " + changes.joined(separator:" · ")).foregroundColor(.primary.opacity(0.72)))
+                    .font(.system(size:12)).foregroundStyle(.secondary).lineLimit(1)
             }
-            subToggle("Continuous tabbing", "Keep turning to move through several tabs.", value:$model.continuousTabbing)
-        }
-    }
-    private var pinchGroup: some View {
-        let title: String = "\(model.pinchFingerCount)-finger pinch and spread"
-        return gestureGroup([.pinch, .spread]) {
-            gestureRow(title, subtitle:"Pinch to close a tab. Spread to open one.", icon:"arrow.down.right.and.arrow.up.left", binding:$model.pinchEnabled, preview:.pinch)
-            if model.pinchEnabled { pinchSettings }
-        }
-    }
-    private var pinchSettings: some View {
-        let zoomNote: String? = model.pinchFingerCount == 2 ? "May also zoom in some apps." : nil
-        return subSettings(preview:.pinch) {
-            HStack {
-                subLabel("Fingers", zoomNote)
-                Spacer()
-                fingerPicker
-            }
-            subToggle("Spread to reopen", "Right after a pinch, spread to bring the tab back.", value:$model.undoEnabled)
-                .onHover { hovering in if hovering { model.preview = .spread } }
-            if model.undoEnabled {
-                subToggle("Show reopen hint", nil, value:$model.showHUD)
-            }
-        }
-    }
-    private var fingerPicker: some View {
-        Picker("Fingers", selection:$model.pinchFingerCount) {
-            Text("2 fingers").tag(2)
-            Text("3 fingers").tag(3)
-        }.labelsHidden().pickerStyle(.segmented).frame(width:190)
-    }
-    private var swipeGroup: some View {
-        gestureGroup([.left, .right]) {
-            gestureRow("4-finger swipe", subtitle:"Show or hide sidebars.", icon:"sidebar.left", binding:$model.swipeEnabled, preview:.left)
-            if model.swipeEnabled {
-                subSettings(preview:.right) {
-                    subToggle("Invert direction", "Swipe left for the right sidebar.", value:$model.invert)
-                }
-            }
-        }
-    }
-    private var middleClickGroup: some View {
-        let tapCaption: String = model.threeFingerTap
-            ? "Middle-click without pressing. Turn off Look up & data detectors if it conflicts."
-            : "Middle-click without pressing."
-        return gestureGroup([.click, .tap]) {
-            gestureRow("3-finger click", subtitle:"Middle-click. Opens links in new tabs.", icon:"cursorarrow.click.2", binding:$model.threeFingerClick, preview:.click)
-            if model.threeFingerClick {
-                subSettings(preview:.tap) {
-                    subToggle("3-finger tap", tapCaption, value:$model.threeFingerTap)
-                }
-            }
-        }
-    }
-    /// One gesture and its settings. Tinted while the animation below shows it, like System Settings › Trackpad.
-    private func gestureGroup<Content: View>(_ previews: Set<PreviewGesture>, @ViewBuilder _ content: () -> Content) -> some View {
-        let isShowing: Bool = previews.contains(model.preview)
-        return VStack(spacing:0) { content() }
-            .background(Rectangle().fill(Color.primary.opacity(isShowing ? 0.05 : 0)))
-            .animation(.easeOut(duration:0.12), value:isShowing)
-    }
-    // Inset on both sides like System Settings, so the square hover tint meets clean edges.
-    private var groupDivider: some View { Divider() }
-    /// A gesture's own settings, indented under its toggle. Only shown while the gesture is on.
-    private func subSettings<Content: View>(preview: PreviewGesture, @ViewBuilder _ content: () -> Content) -> some View {
-        VStack(alignment:.leading,spacing:12) { content() }
-            .font(.system(size:12)).toggleStyle(.switch).controlSize(.small)
-            .padding(.leading,55).padding(.trailing,16).padding(.bottom,14)
-            .contentShape(Rectangle()).onHover { if $0 { model.preview = preview } }
-    }
-    private func subLabel(_ title: String, _ caption: String?) -> some View {
-        VStack(alignment:.leading,spacing:3) {
-            Text(title)
-            if let caption { Text(caption).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true) }
-        }
-    }
-    private func subToggle(_ title: String, _ caption: String?, value: Binding<Bool>) -> some View {
-        HStack(alignment:.top) {
-            subLabel(title, caption)
-            Spacer(minLength:16)
-            Toggle(title,isOn:value).labelsHidden()
-        }
-    }
-    private func gestureRow(_ title: String, subtitle: String, icon: String, binding: Binding<Bool>, preview: PreviewGesture) -> some View {
-        HStack(spacing:13) {
-            Image(systemName:icon).font(.system(size:20)).foregroundStyle(.blue).frame(width:26)
-            VStack(alignment:.leading,spacing:4) { Text(title).font(.system(size:15,weight:.semibold)); Text(subtitle).font(.system(size:12)).foregroundStyle(.secondary) }
-            Spacer()
+            Spacer(minLength:12)
+            Button("Options…") { optionsFor = gesture }
+                .controlSize(.small).disabled(!binding.wrappedValue)
+                .accessibilityLabel("\(title) options")
             Toggle(title,isOn:binding).labelsHidden().toggleStyle(.switch).controlSize(.small)
-        }.padding(.horizontal,16).padding(.vertical,13).contentShape(Rectangle()).onHover { if $0 { model.preview = preview } }
+        }.padding(.horizontal,16).padding(.vertical,13)
     }
     private var appsView: some View {
         VStack(alignment:.leading,spacing:16) {

@@ -64,7 +64,6 @@ struct InstalledApp: Identifiable {
         return "\(name) \(practiceTabNumber)"
     }
     @Published var issue: String?
-    @Published var preview: PreviewGesture = .rotate
     @Published var rotateEnabled: Bool { didSet { save(rotateEnabled, "rotate"); input.resetGestureSessions() } }
     @Published var pinchEnabled: Bool { didSet { save(pinchEnabled, "pinch"); input.resetGestureSessions() } }
     @Published var leftEnabled: Bool { didSet { save(leftEnabled, "left"); input.resetGestureSessions() } }
