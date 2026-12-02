@@ -432,9 +432,18 @@ struct SettingsView: View {
             Toggle("Enable \(app.name)",isOn:Binding(get:{model.store.isEnabled(bundleIdentifier:app.id)},set:{model.store.setEnabled($0,bundleIdentifier:app.id)})).labelsHidden().toggleStyle(.switch).controlSize(.small)
         }.padding(13)
     }
+    /// Reopen only fires after a pinch closes a tab, so its row is hidden when pinch closes nothing
+    /// in this app, unless the person already customized it there.
+    private func visibleActions(_ app: InstalledApp) -> [GestureAction] {
+        GestureAction.allCases.filter { action in
+            guard action == .reopenClosedTab else { return true }
+            return model.store.plan(action: .closeTab, bundleIdentifier: app.id) != nil
+                || model.store.overrideMode(action: .reopenClosedTab, bundleIdentifier: app.id) != .useDefault
+        }
+    }
     private func appGestures(_ app: InstalledApp) -> some View {
         VStack(spacing:12) {
-            ForEach(GestureAction.allCases) { action in
+            ForEach(visibleActions(app)) { action in
                 let globallyEnabled = model.isGestureEnabled(action)
                 let appEnabled = model.store.isEnabled(bundleIdentifier: app.id)
                 let actionEnabled = appEnabled && globallyEnabled
