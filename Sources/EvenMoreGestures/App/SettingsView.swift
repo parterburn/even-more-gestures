@@ -436,6 +436,7 @@ struct SettingsView: View {
                     }.labelsHidden().pickerStyle(.menu).buttonStyle(.borderless)
                         .font(.system(size:13,weight:mode == .useDefault ? .regular : .semibold))
                         .fixedSize()
+                        .popUpHover()
                         // Rebuild when the shortcut sheet closes, so a cancelled "Custom Shortcut…" doesn't stay shown.
                         .id("\(action.rawValue)-\(editing == nil)")
                 }.opacity(actionEnabled ? 1 : 0.45).disabled(!actionEnabled)
