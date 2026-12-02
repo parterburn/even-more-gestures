@@ -397,6 +397,11 @@ struct InstalledApp: Identifiable {
             if (event == .swipeLeft) != invert { practiceLeftSidebar.toggle(); lastEvent = practiceLeftSidebar ? "Left sidebar shown" : "Left sidebar hidden" }
             else { practiceRightSidebar.toggle(); lastEvent = practiceRightSidebar ? "Right sidebar shown" : "Right sidebar hidden" }
         }
+        practiceHaptic()
+    }
+    /// The same light tap real gestures give, so the demo feels like the real thing.
+    private func practiceHaptic() {
+        if haptics { NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now) }
     }
     /// A click on the demo's link: with 3 fingers down it's a middle click, which opens a new tab.
     func practiceLinkClicked() {
@@ -409,7 +414,7 @@ struct InstalledApp: Identifiable {
         practiceLinkOpenedAt = Date()
         if newTab {
             guard let tab = nextPracticeTab("Link") else { return }
-            practiceTabs.append(tab); lastEvent = "Link opened in a new tab"
+            practiceTabs.append(tab); lastEvent = "Link opened in a new tab"; practiceHaptic()
         } else if !practiceTabs.isEmpty {
             practiceTabNumber += 1
             practiceTabs[min(practiceIndex,practiceTabs.count-1)] = "Link \(practiceTabNumber)"; lastEvent = "Link opened in this tab"
