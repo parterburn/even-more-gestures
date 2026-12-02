@@ -2669,6 +2669,19 @@
         ],
         "shortcut": "cmd+shift+["
       },
+      "closeTab": {
+        "menuPaths": [],
+        "shortcut": "escape"
+      },
+      "newTab": {
+        "menuPaths": [
+          [
+            "File",
+            "New Chat"
+          ]
+        ],
+        "shortcut": "cmd+n"
+      },
       "toggleLeftSidebar": {
         "menuPaths": [
           [
@@ -2680,7 +2693,7 @@
       }
     },
     "rotateEnabled": true,
-    "closeEnabled": false,
+    "closeEnabled": true,
     "verification": "Paul's mapping, 2026-12-02; menus read from WhatsApp 26.46.74"
   }
 ]

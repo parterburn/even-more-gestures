@@ -74,7 +74,8 @@ final class PresetTests: XCTestCase {
         XCTAssertEqual(store.plan(action:.toggleRightSidebar,bundleIdentifier:"com.google.Chrome")?.shortcut,"ctrl+g")
         XCTAssertEqual(store.plan(action:.toggleLeftSidebar,bundleIdentifier:"net.whatsapp.WhatsApp")?.shortcut,"alt+cmd+s")
         XCTAssertEqual(store.plan(action:.nextTab,bundleIdentifier:"net.whatsapp.WhatsApp")?.shortcut,"cmd+shift+]")
-        XCTAssertNil(store.plan(action:.closeTab,bundleIdentifier:"net.whatsapp.WhatsApp"))
+        XCTAssertEqual(store.plan(action:.closeTab,bundleIdentifier:"net.whatsapp.WhatsApp")?.shortcut,"escape")
+        XCTAssertEqual(store.plan(action:.newTab,bundleIdentifier:"net.whatsapp.WhatsApp")?.shortcut,"cmd+n")
         for id in ["com.google.Chrome","com.brave.Browser","com.microsoft.edgemac","company.thebrowser.Browser"] {
             XCTAssertEqual(store.plan(action:.nextTab,bundleIdentifier:id)?.menuPaths.first,["Tab","Select Next Tab"],id)
             XCTAssertEqual(store.plan(action:.previousTab,bundleIdentifier:id)?.menuPaths.first,["Tab","Select Previous Tab"],id)
