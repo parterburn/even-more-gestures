@@ -4,7 +4,7 @@ import Foundation
 public struct UndoWindow {
     /// How long a spread after a pinch-close reopens the tab instead of opening a new one.
     /// 3 s felt too long: a deliberate new-tab spread right after closing reopened instead.
-    public static let duration: TimeInterval = 1.5
+    public static let duration: TimeInterval = 1.25
     private var pending: (pid: Int32, deadline: Date)?
     public init() {}
     public mutating func didClose(pid: Int32, supportsReopen: Bool, now: Date = Date()) {

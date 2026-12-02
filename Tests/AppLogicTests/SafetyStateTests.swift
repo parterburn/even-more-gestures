@@ -6,9 +6,9 @@ final class SafetyStateTests: XCTestCase {
         var state = UndoWindow()
         let start = Date(timeIntervalSince1970: 100)
         state.didClose(pid: 12, supportsReopen: true, now: start)
-        XCTAssertTrue(state.shouldReopen(pid: 12, now: start.addingTimeInterval(1.499)))
+        XCTAssertTrue(state.shouldReopen(pid: 12, now: start.addingTimeInterval(1.249)))
         XCTAssertFalse(state.shouldReopen(pid: 13, now: start))
-        XCTAssertFalse(state.shouldReopen(pid: 12, now: start.addingTimeInterval(1.5)))
+        XCTAssertFalse(state.shouldReopen(pid: 12, now: start.addingTimeInterval(1.25)))
         state.clear()
         XCTAssertFalse(state.shouldReopen(pid: 12, now: start))
     }
