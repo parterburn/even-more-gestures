@@ -10,9 +10,6 @@ enum ThreeFingerClickAction: String, CaseIterable {
     var title: String { self == .middleClick ? "Middle click" : "Option-click" }
 }
 
-/// 3-finger click and the in-app demo. Debug level: read with `log stream --level debug --predicate 'subsystem == "app.evenmoregestures.mac"'`.
-let clickLog = Logger(subsystem: "app.evenmoregestures.mac", category: "click")
-
 final class ThreeFingerContactState {
     /// Finger travel (normalized trackpad units) after which a three-finger touch counts as a
     /// drag rather than a resting press. macOS three-finger drag only presses the button once
@@ -117,6 +114,9 @@ final class FrameProcessor {
     @Published private(set) var isRunning = false
     var onGesture: ((GestureEvent) -> Void)?
     var onThreeFingerTap: (() -> Void)?
+    /// A physical 3-finger press landed. The in-app demo handles it here, because a 3-finger
+    /// press never reaches its link as a click.
+    var onThreeFingerClick: (() -> Void)?
     var shouldHandleClick: () -> Bool = { !NSApp.isActive && AXIsProcessTrusted() } {
         didSet { clickController.shouldHandle = shouldHandleClick }
     }
@@ -137,7 +137,9 @@ final class FrameProcessor {
     private var suspended = false
     init() {
         clickController.shouldHandle = { [weak self] in self?.shouldHandleClick() ?? false }
-        clickController.onPhysicalClick = { [weak self] in self?.resetGestureSessions() }
+        clickController.onPhysicalClick = { [weak self] in
+            MainActor.assumeIsolated { self?.resetGestureSessions(); self?.onThreeFingerClick?() }
+        }
         processor.deliver = { [weak self] event, generation in
             DispatchQueue.main.async {
                 guard EMGGeneration() == generation, let self, self.isRunning else { return }
@@ -192,12 +194,10 @@ final class FrameProcessor {
         updateClickMonitoring()
     }
     /// Three fingers are on the trackpad now. The demo uses it to tell a 3-finger click from a plain one.
-    /// Whether the click being handled now was made with three fingers. A physical 3-finger click
-    /// clears the contact state as it lands (so it can't also fire a tap or pinch), and a button's
-    /// action runs later, on mouse up, so also count a 3-finger press from the last moment.
-    func threeFingersDown() -> Bool {
-        threeFingerContacts.hasThreeFingerContacts() || Date().timeIntervalSince(clickController.lastThreeFingerPress) < 1
-    }
+    func threeFingersDown() -> Bool { threeFingerContacts.hasThreeFingerContacts() }
+    /// A physical 3-finger press in the last second. The demo uses it to ignore the plain click
+    /// that the same press may also deliver to its link.
+    func threeFingerPressedRecently() -> Bool { Date().timeIntervalSince(clickController.lastThreeFingerPress) < 1 }
     func stop() { clickController.stop(); EMGStop(); threeFingerContacts.reset(); isRunning = false; deviceCount = 0 }
     func suspend() { suspended = true; reconnect?.cancel(); stop() }
     func resume() { suspended = false; start() }
@@ -237,7 +237,7 @@ final class ThreeFingerClickController {
     var remapEnabled = true
     var shouldHandle: () -> Bool = { !NSApp.isActive && AXIsProcessTrusted() }
     var onPhysicalClick: (() -> Void)?
-    /// When the last physical 3-finger press landed, read by the demo's link after the contacts reset.
+    /// When the last physical 3-finger press landed.
     private(set) var lastThreeFingerPress = Date.distantPast
     var cursorLocation: () -> CGPoint? = { CGEvent(source: nil)?.location }
     var postEvent: (CGEvent) -> Void = { $0.post(tap: .cghidEventTap) }
@@ -261,8 +261,7 @@ final class ThreeFingerClickController {
         guard let tap = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap, options: .defaultTap, eventsOfInterest: CGEventMask(types), callback: { _, type, event, context in
             guard let context else { return Unmanaged.passUnretained(event) }
             return Unmanaged<ThreeFingerClickController>.fromOpaque(context).takeUnretainedValue().handle(type: type, event: event)
-        }, userInfo: Unmanaged.passUnretained(self).toOpaque()) else { clickLog.debug("click tap: create failed"); return }
-        clickLog.debug("click tap: started")
+        }, userInfo: Unmanaged.passUnretained(self).toOpaque()) else { return }
         eventTap = tap
         let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0)
         runLoopSource = source
@@ -299,9 +298,7 @@ final class ThreeFingerClickController {
         }
         switch type {
         case .leftMouseDown:
-            let hasThree = threeFingerContacts.hasThreeFingerContacts()
-            clickLog.debug("mouseDown: threeFingers=\(hasThree) moved=\(self.threeFingerContacts.threeFingersHaveMoved())")
-            guard hasThree else { return Unmanaged.passUnretained(event) }
+            guard threeFingerContacts.hasThreeFingerContacts() else { return Unmanaged.passUnretained(event) }
             // With macOS three-finger drag on, sliding three fingers makes the system press the
             // left button itself to select text or move things. That is not a click: leave it alone.
             // Read this before onPhysicalClick, which clears the contact state.

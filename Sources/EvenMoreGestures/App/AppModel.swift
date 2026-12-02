@@ -130,6 +130,7 @@ struct InstalledApp: Identifiable {
         input.onGesture = { [weak self] event in self?.handle(event) }
         input.onThreeFingerTap = { [weak self] in self?.handleThreeFingerTap() }
         input.shouldHandleClick = { [weak self] in self?.canHandleExternalInput() ?? false }
+        input.onThreeFingerClick = { [weak self] in self?.handleDemoThreeFingerClick() }
         input.setRotationStep(rotationStep)
         input.setContinuousRotation(continuousTabbing)
         input.setPinchFingers(pinchFingerCount)
@@ -336,7 +337,6 @@ struct InstalledApp: Identifiable {
     }
     private func handleThreeFingerTap() {
         if practice && NSApp.isActive {
-            clickLog.debug("demo 3-finger tap: hovered=\(self.practiceLinkHovered)")
             guard threeFingerTapActive else { lastEvent = "3-finger tap is off in Gestures"; return }
             if practiceLinkHovered { practiceOpenLink(newTab: true) } else { lastEvent = "Point at the link, then tap with 3 fingers" }
             return
@@ -409,8 +409,15 @@ struct InstalledApp: Identifiable {
         if haptics { NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now) }
     }
     /// A click on the demo's link: with 3 fingers down it's a middle click, which opens a new tab.
+    /// A physical 3-finger click in the demo: like a middle-click, it opens the link under the pointer in a new tab.
+    private func handleDemoThreeFingerClick() {
+        guard practice && NSApp.isActive else { return }
+        guard threeFingerClick else { lastEvent = "3-finger click is off in Gestures"; return }
+        if practiceLinkHovered { practiceOpenLink(newTab: true) } else { lastEvent = "Point at the link, then click with 3 fingers" }
+    }
     func practiceLinkClicked() {
-        clickLog.debug("demo link clicked: threeFingerClick=\(self.threeFingerClick) threeFingersDown=\(self.input.threeFingersDown()) running=\(self.input.isRunning)")
+        // The plain click a 3-finger press may also deliver; the press already opened the link.
+        guard !input.threeFingerPressedRecently() else { return }
         practiceOpenLink(newTab: threeFingerClick && input.threeFingersDown())
     }
     func practiceOpenLink(newTab: Bool) {
