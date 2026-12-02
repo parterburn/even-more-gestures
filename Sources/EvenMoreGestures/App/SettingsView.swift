@@ -158,58 +158,74 @@ struct SettingsView: View {
     private var gesturesView: some View {
         VStack(spacing:18) {
             VStack(spacing:0) {
-                gestureRow("2-finger rotate", subtitle:"Switches between tabs in enabled apps", icon:"arrow.trianglehead.2.clockwise.rotate.90", binding:$model.rotateEnabled, preview:.rotate)
-                if model.rotateEnabled {
-                    subSettings(preview:.rotate) {
-                        HStack {
-                            subLabel("Rotation per tab", "Smaller turns switch tabs sooner.")
-                            Spacer()
-                            Slider(value:$model.rotationStep,in:20...45,step:1).frame(width:170).accessibilityLabel("Degrees per tab")
-                            Text("\(Int(model.rotationStep))°").monospacedDigit().foregroundStyle(.secondary).frame(width:32)
-                        }
-                        subToggle("Continuous tabbing", model.continuousTabbing ? "Keep turning to move through tabs, or turn far and hold to keep going." : "Each rotation switches one tab.", value:$model.continuousTabbing)
-                    }
-                }
-                groupDivider
-                gestureRow("\(model.pinchFingerCount)-finger pinch and spread", subtitle:"Pinch in to close a tab, spread out to open one", icon:"arrow.down.right.and.arrow.up.left", binding:$model.pinchEnabled, preview:.pinch)
-                if model.pinchEnabled {
-                    subSettings(preview:.pinch) {
-                        HStack {
-                            subLabel("Fingers", model.pinchFingerCount == 2 ? "2-finger pinch may also zoom in the app you’re using." : nil)
-                            Spacer()
-                            Picker("Fingers",selection:$model.pinchFingerCount) {
-                                Text("2 fingers").tag(2)
-                                Text("3 fingers").tag(3)
-                            }.labelsHidden().pickerStyle(.segmented).frame(width:190)
-                        }
-                        subToggle("Spread to reopen a closed tab", "Right after a pinch, spreading brings that tab back instead of opening a new one.", value:$model.undoEnabled)
-                            .onHover { if $0 { model.preview = .spread } }
-                        if model.undoEnabled {
-                            subToggle("Show the undo hint", "A brief note after a pinch closes a tab.", value:$model.showHUD)
+                gestureGroup([.rotate]) {
+                    gestureRow("2-finger rotate", subtitle:"Switches between tabs in enabled apps", icon:"arrow.trianglehead.2.clockwise.rotate.90", binding:$model.rotateEnabled, preview:.rotate)
+                    if model.rotateEnabled {
+                        subSettings(preview:.rotate) {
+                            HStack {
+                                subLabel("Rotation per tab", "Smaller turns switch tabs sooner.")
+                                Spacer()
+                                Slider(value:$model.rotationStep,in:20...45,step:1).frame(width:170).accessibilityLabel("Degrees per tab")
+                                Text("\(Int(model.rotationStep))°").monospacedDigit().foregroundStyle(.secondary).frame(width:32)
+                            }
+                            subToggle("Continuous tabbing", model.continuousTabbing ? "Keep turning to move through tabs, or turn far and hold to keep going." : "Each rotation switches one tab.", value:$model.continuousTabbing)
                         }
                     }
                 }
                 groupDivider
-                gestureRow("4-finger swipe left", subtitle:"Shows or hides the left sidebar in selected apps", icon:"sidebar.left", binding:$model.leftEnabled, preview:.left)
+                gestureGroup([.pinch, .spread]) {
+                    gestureRow("\(model.pinchFingerCount)-finger pinch and spread", subtitle:"Pinch in to close a tab, spread out to open one", icon:"arrow.down.right.and.arrow.up.left", binding:$model.pinchEnabled, preview:.pinch)
+                    if model.pinchEnabled {
+                        subSettings(preview:.pinch) {
+                            HStack {
+                                subLabel("Fingers", model.pinchFingerCount == 2 ? "2-finger pinch may also zoom in the app you’re using." : nil)
+                                Spacer()
+                                Picker("Fingers",selection:$model.pinchFingerCount) {
+                                    Text("2 fingers").tag(2)
+                                    Text("3 fingers").tag(3)
+                                }.labelsHidden().pickerStyle(.segmented).frame(width:190)
+                            }
+                            subToggle("Spread to reopen a closed tab", "Right after a pinch, spreading brings that tab back instead of opening a new one.", value:$model.undoEnabled)
+                                .onHover { if $0 { model.preview = .spread } }
+                            if model.undoEnabled {
+                                subToggle("Show the undo hint", "A brief note after a pinch closes a tab.", value:$model.showHUD)
+                            }
+                        }
+                    }
+                }
+                groupDivider
+                gestureGroup([.left]) {
+                    gestureRow("4-finger swipe left", subtitle:"Shows or hides the left sidebar in selected apps", icon:"sidebar.left", binding:$model.leftEnabled, preview:.left)
+                }
                 Divider().padding(.leading,50)
-                gestureRow("4-finger swipe right", subtitle:"Shows or hides the right sidebar in selected apps", icon:"sidebar.right", binding:$model.rightEnabled, preview:.right)
-                if model.leftEnabled || model.rightEnabled {
-                    subSettings(preview:model.invert ? .right : .left) {
-                        subToggle("Invert sidebar direction", "Swipe left for the right sidebar, and right for the left.", value:$model.invert)
+                gestureGroup([.right]) {
+                    gestureRow("4-finger swipe right", subtitle:"Shows or hides the right sidebar in selected apps", icon:"sidebar.right", binding:$model.rightEnabled, preview:.right)
+                    if model.leftEnabled || model.rightEnabled {
+                        subSettings(preview:.right) {
+                            subToggle("Invert sidebar direction", "Swipe left for the right sidebar, and right for the left.", value:$model.invert)
+                        }
                     }
                 }
                 groupDivider
-                gestureRow("3-finger click opens links in new tabs", subtitle:"Sends a middle click, which also closes a browser tab you click on", icon:"cursorarrow.click.2", binding:$model.threeFingerClick, preview:.click)
-                if model.threeFingerClick {
-                    subSettings(preview:.tap) {
-                        subToggle("Tap works too", model.threeFingerTap ? "A light 3-finger tap does the same, no press needed. If macOS also looks up words, turn off Look up & data detectors in Trackpad settings." : "A light 3-finger tap does the same, no press needed.", value:$model.threeFingerTap)
+                gestureGroup([.click, .tap]) {
+                    gestureRow("3-finger click opens links in new tabs", subtitle:"Sends a middle click, which also closes a browser tab you click on", icon:"cursorarrow.click.2", binding:$model.threeFingerClick, preview:.click)
+                    if model.threeFingerClick {
+                        subSettings(preview:.tap) {
+                            subToggle("Tap works too", model.threeFingerTap ? "A light 3-finger tap does the same, no press needed. If macOS also looks up words, turn off Look up & data detectors in Trackpad settings." : "A light 3-finger tap does the same, no press needed.", value:$model.threeFingerTap)
+                        }
                     }
                 }
-            }.card()
+            }.card().clipShape(RoundedRectangle(cornerRadius:10))
             settingToggle("Haptic feedback", value:$model.haptics)
                 .font(.system(size:12)).toggleStyle(.switch).controlSize(.small).padding(.horizontal,16).padding(.vertical,12).card()
             Text("Already set up for the apps you use. Fine-tune individual apps in the Apps tab.").font(.system(size:11)).foregroundStyle(.secondary)
         }
+    }
+    /// One gesture and its settings. Tinted while the animation below shows it, like System Settings › Trackpad.
+    private func gestureGroup<Content: View>(_ previews: Set<PreviewGesture>, @ViewBuilder _ content: () -> Content) -> some View {
+        VStack(spacing:0) { content() }
+            .background(previews.contains(model.preview) ? Color.primary.opacity(0.05) : .clear)
+            .animation(.easeOut(duration:0.12), value:previews.contains(model.preview))
     }
     private var groupDivider: some View { Divider().padding(.leading,16) }
     /// A gesture's own settings, indented under its toggle. Only shown while the gesture is on.
