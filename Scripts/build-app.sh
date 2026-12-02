@@ -2,6 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 CONFIG="${CONFIGURATION:-release}"
+APP_VERSION_SET="${APP_VERSION:-}"
 APP_VERSION="${APP_VERSION:-0.2.0}"
 BUILD_NUMBER="${BUILD_NUMBER:-3}"
 # Build a universal binary so the app runs on both Apple silicon and Intel Macs.
@@ -44,6 +45,15 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 PLIST
 plutil -replace CFBundleShortVersionString -string "$APP_VERSION" "$APP/Contents/Info.plist"
 plutil -replace CFBundleVersion -string "$BUILD_NUMBER" "$APP/Contents/Info.plist"
+# Local test builds must never update themselves to the public release (Sparkle would
+# replace the test copy in place). A build counts as a release when it requires a
+# Developer ID, is given an explicit APP_VERSION, or sets ENABLE_UPDATES=1 to test updating.
+if [ "${REQUIRE_DEVELOPER_ID:-0}" != "1" ] && [ -z "${APP_VERSION_SET:-}" ] && [ "${ENABLE_UPDATES:-0}" != "1" ]; then
+  plutil -replace SUEnableAutomaticChecks -bool NO "$APP/Contents/Info.plist"
+  plutil -replace CFBundleShortVersionString -string "0.0.0-dev" "$APP/Contents/Info.plist"
+  plutil -replace CFBundleVersion -string "999999" "$APP/Contents/Info.plist"
+  echo "Local build: automatic update checks off, version 0.0.0-dev (999999) so Sparkle never offers the release"
+fi
 # Prefer an explicit identity, then automatically use an installed Developer ID.
 # Set REQUIRE_DEVELOPER_ID=1 for release jobs so they cannot silently fall back
 # to an ad-hoc signature.
