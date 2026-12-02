@@ -425,8 +425,14 @@ struct SettingsView: View {
                     Menu {
                         Button("Default") { model.store.setOverride(.useDefault,action:action,bundleIdentifier:app.id) }
                         Button("Off") { model.store.setOverride(.off,action:action,bundleIdentifier:app.id) }
-                        Button("Custom shortcut…") { editing = ShortcutSelection(app:app,action:action) }
-                    } label: { Text(modeLabel(mode)).frame(width:80,alignment:.trailing) }.menuStyle(.borderlessButton).fixedSize()
+                        Button(mode == .useDefault || mode == .off ? "Custom shortcut…" : "Edit shortcut…") { editing = ShortcutSelection(app:app,action:action) }
+                    } label: {
+                        // Drawn like System Settings' pop-up menus: value text plus a gray ⌃⌄, no box.
+                        HStack(spacing:5) {
+                            Text(modeLabel(mode))
+                            Image(systemName:"chevron.up.chevron.down").font(.system(size:10,weight:.semibold)).foregroundStyle(.secondary)
+                        }
+                    }.menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
                 }.opacity(actionEnabled ? 1 : 0.45).disabled(!actionEnabled)
             }
         }.padding(16)
