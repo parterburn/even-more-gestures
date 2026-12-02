@@ -34,6 +34,7 @@ struct InstalledApp: Identifiable {
     let input = TouchInputController()
     let executor = ActionExecutor()
     let dockSwipeGuard = DockSwipeGuard()
+    let modifiers = ModifierTracker()
     @Published var settingsVisible = false
     @Published var permission = AXIsProcessTrusted()
     @Published var conflicts: [String] = []
@@ -132,6 +133,8 @@ struct InstalledApp: Identifiable {
         input.onThreeFingerTap = { [weak self] in self?.handleThreeFingerTap() }
         input.shouldHandleClick = { [weak self] in self?.canHandleExternalInput() ?? false }
         input.onThreeFingerClick = { [weak self] in self?.handleDemoThreeFingerClick() }
+        executor.eventMarker = ModifierTracker.syntheticEventMarker
+        executor.physicalModifiers = { [modifiers] in modifiers.heldFlags() }
         dockSwipeGuard.shouldSuppress = { [weak self] in
             MainActor.assumeIsolated { self?.shouldKeepSwipeFromDock() ?? false }
         }
@@ -197,7 +200,7 @@ struct InstalledApp: Identifiable {
     }
     func refreshPermission() {
         let current = AXIsProcessTrusted()
-        if current { dockSwipeGuard.start() } else { dockSwipeGuard.stop() }
+        if current { dockSwipeGuard.start(); modifiers.start() } else { dockSwipeGuard.stop(); modifiers.stop() }
         guard current != permission else {
             if current { stopPermissionPolling() }
             if current && !paused && !input.isRunning { input.start() }
@@ -384,13 +387,12 @@ struct InstalledApp: Identifiable {
         }
     }
     /// Holding ⌘, ⌥, ⌃ or ⇧ means the touch is part of something else (a modified click, a
-    /// selection), so gestures stand down. Reads whether the modifier keys themselves are down.
-    /// The HID flags state can't be used: a shortcut we post carries its modifiers as flags,
-    /// which stuck in that state after a sidebar toggle and blocked the next few swipes.
+    /// selection), so gestures stand down. Reads real key presses (see ModifierTracker): the
+    /// system's modifier state also reflects shortcuts we post, which blocked the next swipes.
     private func modifierKeyHeld() -> Bool {
-        // Left and right ⌘, ⇧, ⌥ and ⌃. We never post these keys, only flags on other keys.
-        let modifierKeys: [CGKeyCode] = [55, 54, 56, 60, 58, 61, 59, 62]
-        return modifierKeys.contains { CGEventSource.keyState(.hidSystemState, key: $0) }
+        if modifiers.isRunning { return modifiers.anyHeld() }
+        // Without Accessibility there's no tap; the demo falls back to the system state.
+        return !CGEventSource.flagsState(.hidSystemState).intersection([.maskCommand, .maskAlternate, .maskControl, .maskShift]).isEmpty
     }
     private func canHandleExternalInput() -> Bool {
         guard !modifierKeyHeld(), !pause.isPaused(), permission, AXIsProcessTrusted(), !NSApp.isActive,
