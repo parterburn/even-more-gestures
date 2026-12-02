@@ -161,7 +161,6 @@ struct SettingsView: View {
         VStack(spacing:18) {
             gestureList
             hapticsCard
-            Text("Already set up for the apps you use. Fine-tune individual apps in the Apps tab.").font(.system(size:11)).foregroundStyle(.secondary)
         }
     }
     private var gestureList: some View {
