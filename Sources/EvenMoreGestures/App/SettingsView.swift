@@ -124,7 +124,7 @@ struct SettingsView: View {
         VStack(alignment:.leading,spacing:14) {
             VStack(alignment:.leading,spacing:4) {
                 Text("Try them here").font(.system(size:15,weight:.medium))
-                Text("Rotate, pinch, spread, or swipe with 4 fingers. Click or tap the link with 3 fingers. Only this demo changes.").font(.system(size:12)).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+                Text("Rotate, pinch or spread. Click or tap the link with 3 fingers. Swipe with 4 fingers. Only this demo changes.").font(.system(size:12)).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
             }
             PracticeView(model:model)
         }
@@ -219,9 +219,9 @@ struct SettingsView: View {
             Divider()
             gestureRow(.pinch, binding:$model.pinchEnabled)
             Divider()
-            gestureRow(.swipe, binding:$model.swipeEnabled)
-            Divider()
             gestureRow(.click, binding:$model.threeFingerClick)
+            Divider()
+            gestureRow(.swipe, binding:$model.swipeEnabled)
         }.card().clipShape(RoundedRectangle(cornerRadius:10))
     }
     private var hapticsCard: some View {

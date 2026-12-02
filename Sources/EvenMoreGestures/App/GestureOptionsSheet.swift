@@ -2,7 +2,7 @@ import SwiftUI
 
 /// A gesture on the Gestures tab. Its switch sits on the row; everything else opens in Options….
 enum GestureOptions: String, Identifiable, CaseIterable {
-    case rotate, pinch, swipe, click
+    case rotate, pinch, click, swipe
     var id: String { rawValue }
 
     @MainActor func title(_ model: AppModel) -> String {
