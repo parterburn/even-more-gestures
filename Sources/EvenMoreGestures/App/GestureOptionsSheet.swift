@@ -63,7 +63,7 @@ enum GestureOptions: String, Identifiable, CaseIterable {
             if !model.undoEnabled { result.append("Spread always opens a new tab") }
             else if !model.showHUD { result.append("No reopen hint") }
         case .swipe:
-            if model.invert { result.append("Swipe left for right sidebar") }
+            if model.invert { result.append("Swipe left to toggle right sidebar") }
         case .click:
             if !model.threeFingerTap { result.append("Click only") }
         }
@@ -142,8 +142,8 @@ struct GestureOptionsSheet: View {
             }.onHover { if $0 { preview = .spread } }
         case .swipe:
             menuRow("Direction", nil, selection:$model.invert) {
-                Text("Swipe left for left sidebar (default)").tag(false)
-                Text("Swipe left for right sidebar").tag(true)
+                Text("Swipe left to toggle left sidebar (default)").tag(false)
+                Text("Swipe left to toggle right sidebar").tag(true)
             }
         case .click:
             menuRow("Works with", nil, selection:$model.threeFingerTap) {
