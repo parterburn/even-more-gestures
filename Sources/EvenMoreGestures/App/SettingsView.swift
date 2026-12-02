@@ -124,7 +124,7 @@ struct SettingsView: View {
         VStack(alignment:.leading,spacing:14) {
             VStack(alignment:.leading,spacing:4) {
                 Text("Try them here").font(.system(size:15,weight:.medium))
-                Text("Rotate, pinch or spread. Click or tap the link with 3 fingers. Swipe with 4 fingers. Only this demo changes.").font(.system(size:13)).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+                Text("Rotate, pinch or spread. Click or tap the link with 3 fingers. Swipe left/right with 4 fingers.").font(.system(size:13)).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
             }
             PracticeView(model:model)
         }
