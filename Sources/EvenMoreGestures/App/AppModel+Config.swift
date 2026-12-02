@@ -22,7 +22,7 @@ extension AppModel {
          .swipeLeft: .bool(leftEnabled), .swipeRight: .bool(rightEnabled),
          .threeFingerClick: .bool(threeFingerClick), .threeFingerTap: .bool(threeFingerTap),
          .pinchFingers: .int(pinchFingerCount), .rotationDegreesPerTab: .int(Int(rotationStep.rounded())),
-         .threeFingerAction: .string(threeFingerClickAction.rawValue), .invertSidebars: .bool(invert),
+         .invertSidebars: .bool(invert),
          .continuousTabbing: .bool(continuousTabbing)]
     }
     private func applySettings(_ settings: GestureSettings) {
@@ -39,8 +39,6 @@ extension AppModel {
             case (.continuousTabbing, .bool(let v)): if continuousTabbing != v { continuousTabbing = v }
             case (.pinchFingers, .int(let v)) where [2, 3].contains(v): if pinchFingerCount != v { pinchFingerCount = v }
             case (.rotationDegreesPerTab, .int(let v)) where (20...45).contains(v): if Int(rotationStep.rounded()) != v { rotationStep = Double(v) }
-            case (.threeFingerAction, .string(let v)):
-                if let action = ThreeFingerClickAction(rawValue: v), threeFingerClickAction != action { threeFingerClickAction = action }
             default: break
             }
         }
