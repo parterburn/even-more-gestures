@@ -36,7 +36,9 @@ extension GestureAction {
         case .nextTab: return "Rotate right"
         case .previousTab: return "Rotate left"
         case .closeTab: return "Pinch in"
-        case .newTab, .reopenClosedTab: return "Spread out"
+        case .newTab: return "Spread out"
+        // Spread right after a pinch closes a tab; named apart so the two Spread rows differ.
+        case .reopenClosedTab: return "Spread out after closing a tab"
         case .toggleLeftSidebar: return inverted ? "Swipe right" : "Swipe left"
         case .toggleRightSidebar: return inverted ? "Swipe left" : "Swipe right"
         }

@@ -6,6 +6,8 @@ struct SettingsView: View {
     @ObservedObject var model: AppModel
     @State private var tab = "Gestures"
     @State private var search = ""
+    /// The Apps search field takes focus when the grid appears and on ⌘F.
+    @FocusState private var searchFocused: Bool
     /// nil shows all apps; otherwise "Customized" or a category name.
     @State private var appFilter: String?
     /// The app whose gestures are open; nil shows the grid.
@@ -14,6 +16,8 @@ struct SettingsView: View {
     @State private var scrollTarget: String?
     @State private var editing: ShortcutSelection?
     @State private var isVisible = false
+    /// Watches system page swipes (3-finger "Swipe between pages") while Settings is open.
+    @State private var swipeMonitor: Any?
     @State private var showingAccessibilityHelp = false
     private let tabs = ["Gestures", "Apps", "Try It", "General"]
     var body: some View {
@@ -67,8 +71,21 @@ struct SettingsView: View {
             }
         }.frame(minWidth:720,minHeight:690).background(Color(nsColor:.windowBackgroundColor))
         .onChange(of:tab) { _, newTab in model.practice = newTab == "Try It" }
-        .onAppear { isVisible = true; model.refresh() }
-        .onDisappear { isVisible = false; model.practice = false; model.importUndo = nil; model.configNotice = nil }
+        .onAppear {
+            isVisible = true; model.refresh()
+            // A page swipe goes back from an app's gestures to the grid, like Back in a browser.
+            if swipeMonitor == nil {
+                swipeMonitor = NSEvent.addLocalMonitorForEvents(matching:.swipe) { event in
+                    guard event.deltaX != 0, tab == "Apps", selectedApp != nil else { return event }
+                    goBackToGrid(); return nil
+                }
+            }
+        }
+        .onDisappear {
+            isVisible = false; model.practice = false; model.importUndo = nil; model.configNotice = nil
+            if let swipeMonitor { NSEvent.removeMonitor(swipeMonitor) }; swipeMonitor = nil
+        }
+        .onChange(of:model.settingsBackRequest) { _, _ in if tab == "Apps", selectedApp != nil { goBackToGrid() } }
         .task(id:model.settingsVisible) {
             guard model.settingsVisible else { return }
             while !Task.isCancelled && !model.permission {
@@ -317,6 +334,7 @@ struct SettingsView: View {
             else { appsGrid }
         }
     }
+    private func goBackToGrid() { withAnimation(.easeInOut(duration:0.15)) { selectedApp = nil } }
     private static let customizedFilter = "Customized"
     private var appCategories: [String] { Array(Set(model.apps.map(\.category))).sorted { a, b in
         // "Other" goes last.
@@ -326,6 +344,13 @@ struct SettingsView: View {
         VStack(alignment:.leading,spacing:14) {
             HStack(spacing:10) {
                 TextField("Search your apps",text:$search).textFieldStyle(.roundedBorder)
+                    .focused($searchFocused)
+                    // Focus after the grid is on screen, so it lands when switching tabs or coming back from an app.
+                    .onAppear { DispatchQueue.main.async { searchFocused = true } }
+                    .background {
+                        Button("") { searchFocused = true }
+                            .keyboardShortcut("f", modifiers:.command).frame(width:0,height:0).opacity(0).accessibilityHidden(true)
+                    }
                 Button {
                     guard let id = model.addApp() else { return }
                     search = ""; appFilter = nil; openApp(id)
@@ -421,6 +446,9 @@ struct SettingsView: View {
             // Esc also goes back to the grid.
             Button("") { withAnimation(.easeInOut(duration:0.15)) { selectedApp = nil } }
                 .keyboardShortcut(.escape, modifiers:[]).frame(width:0,height:0).opacity(0).accessibilityHidden(true)
+            // ⌘F goes back to the grid, where the search field takes focus.
+            Button("") { withAnimation(.easeInOut(duration:0.15)) { selectedApp = nil } }
+                .keyboardShortcut("f", modifiers:.command).frame(width:0,height:0).opacity(0).accessibilityHidden(true)
             Image(nsImage:app.icon).resizable().frame(width:32,height:32)
             Text(app.name).font(.system(size:14,weight:.semibold))
             Text(app.isCustom ? "Added" : "Preset").font(.system(size:9,weight:.medium)).foregroundStyle(.secondary).padding(.horizontal,7).padding(.vertical,3).background(.quaternary,in:Capsule())
@@ -432,9 +460,18 @@ struct SettingsView: View {
             Toggle("Enable \(app.name)",isOn:Binding(get:{model.store.isEnabled(bundleIdentifier:app.id)},set:{model.store.setEnabled($0,bundleIdentifier:app.id)})).labelsHidden().toggleStyle(.switch).controlSize(.small)
         }.padding(13)
     }
+    /// Reopen only does something in apps that can reopen a closed tab, so its row is hidden
+    /// elsewhere (Books, Notion Calendar), unless the person already customized it there.
+    private func visibleActions(_ app: InstalledApp) -> [GestureAction] {
+        GestureAction.allCases.filter { action in
+            guard action == .reopenClosedTab else { return true }
+            return model.store.plan(action: .reopenClosedTab, bundleIdentifier: app.id) != nil
+                || model.store.overrideMode(action: .reopenClosedTab, bundleIdentifier: app.id) != .useDefault
+        }
+    }
     private func appGestures(_ app: InstalledApp) -> some View {
         VStack(spacing:12) {
-            ForEach(GestureAction.allCases) { action in
+            ForEach(visibleActions(app)) { action in
                 let globallyEnabled = model.isGestureEnabled(action)
                 let appEnabled = model.store.isEnabled(bundleIdentifier: app.id)
                 let actionEnabled = appEnabled && globallyEnabled
@@ -628,6 +665,10 @@ struct ShortcutEditor: View {
                     .font(.caption).foregroundStyle(.blue)
             } else {
                 Text("Click a key to remove it.").font(.caption).foregroundStyle(.secondary)
+            }
+            if let keys = KeyShortcut.parse(shortcut), keys.modifiers.intersection([.maskCommand,.maskControl,.maskAlternate]).isEmpty {
+                Label("Without ⌘, ⌃ or ⌥, this key also types into text fields in \(selection.app.name).",systemImage:"exclamationmark.triangle")
+                    .font(.caption).foregroundStyle(.orange)
             }
             ShortcutRecorder(shortcut:$shortcut,recording:$recording).frame(width:1,height:1).accessibilityHidden(true)
             VStack(alignment:.leading,spacing:6) {

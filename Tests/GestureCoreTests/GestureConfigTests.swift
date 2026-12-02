@@ -73,8 +73,10 @@ final class GestureConfigTests: XCTestCase {
         XCTAssertFalse(problems(#"{"version":1,"gestures":{"rotationDegreesPerTab":30.5}}"#).isEmpty)
         XCTAssertFalse(problems(#"{"version":1,"apps":{"Figma":{}}}"#).isEmpty)
         XCTAssertFalse(problems(#"{"version":1,"apps":{"com.figma.Desktop":{"actions":{"zoomIn":"cmd+="}}}}"#).isEmpty)
-        XCTAssertFalse(problems(#"{"version":1,"apps":{"com.figma.Desktop":{"actions":{"closeTab":"t"}}}}"#).isEmpty)
-        XCTAssertFalse(problems(#"{"version":1,"apps":{"com.figma.Desktop":{"actions":{"closeTab":"shift+t"}}}}"#).isEmpty)
+        // Single keys are allowed, for apps with single-key shortcuts.
+        XCTAssertTrue(problems(#"{"version":1,"apps":{"com.figma.Desktop":{"actions":{"closeTab":"t"}}}}"#).isEmpty)
+        XCTAssertTrue(problems(#"{"version":1,"apps":{"com.figma.Desktop":{"actions":{"closeTab":"shift+t"}}}}"#).isEmpty)
+        XCTAssertFalse(problems(#"{"version":1,"apps":{"com.figma.Desktop":{"actions":{"closeTab":"hyper+t"}}}}"#).isEmpty)
         XCTAssertFalse(problems(#"{"version":1,"apps":{"com.figma.Desktop":{"actions":{"closeTab":"cmd+f13"}}}}"#).isEmpty)
         XCTAssertFalse(problems(#"{"version":1,"apps":{"com.figma.Desktop":{"actions":{"closeTab":true}}}}"#).isEmpty)
         XCTAssertFalse(problems(#"{"version":1,"apps":{"com.figma.Desktop":{"enabled":true,"removed":true}}}"#).isEmpty)

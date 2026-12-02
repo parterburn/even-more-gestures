@@ -6,12 +6,15 @@ final class PresetTests: XCTestCase {
     @MainActor func testSafeDefaultsAndExplicitOverrides() throws {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString).appendingPathComponent("overrides.json")
         let store = PresetStore(file:file)
-        XCTAssertEqual(store.presets.count,53)
+        XCTAssertEqual(store.presets.count,56)
         XCTAssertNil(store.error)
-        for id in ["com.apple.Terminal","com.googlecode.iterm2","com.mitchellh.ghostty","dev.warp.Warp-Stable"] { XCTAssertNil(store.plan(action:.closeTab,bundleIdentifier:id)) }
+        for id in ["com.apple.Terminal","com.googlecode.iterm2"] { XCTAssertNil(store.plan(action:.closeTab,bundleIdentifier:id)) }
         for id in ["com.apple.Preview","com.apple.Photos","com.apple.Maps"] { XCTAssertNil(store.plan(action:.nextTab,bundleIdentifier:id)) }
         XCTAssertNil(store.plan(action:.closeTab,bundleIdentifier:"unknown.app"))
         XCTAssertNil(store.plan(action:.reopenClosedTab,bundleIdentifier:"com.apple.finder"))
+        // Never File › Close Window: with 2+ tabs its live shortcut is ⇧⌘W, which closes every tab.
+        XCTAssertEqual(store.plan(action:.closeTab,bundleIdentifier:"com.apple.finder")?.menuPaths,[["File","Close Tab"]])
+        XCTAssertEqual(store.plan(action:.closeTab,bundleIdentifier:"com.apple.finder")?.shortcut,"cmd+w")
         XCTAssertNotNil(store.plan(action:.nextTab,bundleIdentifier:"unknown.app"))
         store.setOverride(.custom("cmd+w"),action:.closeTab,bundleIdentifier:"com.apple.Terminal")
         XCTAssertEqual(store.plan(action:.closeTab,bundleIdentifier:"com.apple.Terminal")?.shortcut,"cmd+w")
@@ -69,6 +72,24 @@ final class PresetTests: XCTestCase {
         XCTAssertEqual(store.plan(action:.toggleLeftSidebar,bundleIdentifier:"com.apple.Maps")?.shortcut,"cmd+ctrl+s")
         XCTAssertEqual(store.plan(action:.toggleLeftSidebar,bundleIdentifier:"com.google.Chrome")?.shortcut,"cmd+shift+l")
         XCTAssertEqual(store.plan(action:.toggleRightSidebar,bundleIdentifier:"com.google.Chrome")?.shortcut,"ctrl+g")
+        XCTAssertEqual(store.plan(action:.toggleLeftSidebar,bundleIdentifier:"net.whatsapp.WhatsApp")?.shortcut,"alt+cmd+s")
+        XCTAssertEqual(store.plan(action:.toggleLeftSidebar,bundleIdentifier:"com.google.GeminiMacOS")?.menuPaths,[["View","Toggle Sidebar"]])
+        XCTAssertNil(store.plan(action:.nextTab,bundleIdentifier:"com.google.GeminiMacOS"))
+        XCTAssertEqual(store.plan(action:.newTab,bundleIdentifier:"com.google.GeminiMacOS")?.shortcut,"cmd+shift+o")
+        XCTAssertEqual(store.plan(action:.toggleLeftSidebar,bundleIdentifier:"dev.warp.Warp-Stable")?.shortcut,"cmd+\\")
+        XCTAssertEqual(store.plan(action:.closeTab,bundleIdentifier:"dev.warp.Warp-Stable")?.shortcut,"cmd+w")
+        XCTAssertEqual(store.plan(action:.closeTab,bundleIdentifier:"com.mitchellh.ghostty")?.shortcut,"cmd+w")
+        XCTAssertEqual(store.plan(action:.newTab,bundleIdentifier:"dev.warp.Warp-Stable")?.shortcut,"cmd+t")
+        XCTAssertEqual(store.plan(action:.nextTab,bundleIdentifier:"net.whatsapp.WhatsApp")?.shortcut,"cmd+shift+]")
+        XCTAssertEqual(store.plan(action:.closeTab,bundleIdentifier:"net.whatsapp.WhatsApp")?.shortcut,"escape")
+        XCTAssertEqual(store.plan(action:.newTab,bundleIdentifier:"net.whatsapp.WhatsApp")?.shortcut,"cmd+n")
+        XCTAssertEqual(store.plan(action:.nextTab,bundleIdentifier:"com.apple.MobileSMS")?.menuPaths,[["Window","Go to Next Conversation"]])
+        XCTAssertEqual(store.plan(action:.previousTab,bundleIdentifier:"com.apple.MobileSMS")?.shortcut,"ctrl+shift+tab")
+        XCTAssertEqual(store.plan(action:.toggleRightSidebar,bundleIdentifier:"com.apple.MobileSMS")?.shortcut,"alt+cmd+i")
+        for id in ["com.google.Chrome","com.brave.Browser","com.microsoft.edgemac","company.thebrowser.Browser"] {
+            XCTAssertEqual(store.plan(action:.nextTab,bundleIdentifier:id)?.menuPaths.first,["Tab","Select Next Tab"],id)
+            XCTAssertEqual(store.plan(action:.previousTab,bundleIdentifier:id)?.menuPaths.first,["Tab","Select Previous Tab"],id)
+        }
         for id in ["com.openai.chat","com.openai.codex"] {
             XCTAssertEqual(store.plan(action:.toggleLeftSidebar,bundleIdentifier:id)?.shortcut,"cmd+b")
             XCTAssertEqual(store.plan(action:.toggleRightSidebar,bundleIdentifier:id)?.shortcut,"cmd+alt+b")
@@ -163,9 +184,11 @@ final class PresetTests: XCTestCase {
         XCTAssertFalse(store.isRemoved(bundleIdentifier: "com.example.App"))
         XCTAssertEqual(store.plan(action: .closeTab, bundleIdentifier: "com.example.App")?.shortcut, "cmd+shift+k")
     }
-    func testShortcutParserRejectsBareTypingAndInvalidModifiers() {
-        XCTAssertNil(KeyShortcut.parse("t")); XCTAssertNil(KeyShortcut.parse("shift+t")); XCTAssertNil(KeyShortcut.parse("bad+t")); XCTAssertNil(KeyShortcut.parse("cmd+"))
+    func testShortcutParserAcceptsSingleKeysAndRejectsInvalidModifiers() {
+        XCTAssertNil(KeyShortcut.parse("bad+t")); XCTAssertNil(KeyShortcut.parse("cmd+")); XCTAssertNil(KeyShortcut.parse("cmd+tt"))
         XCTAssertNotNil(KeyShortcut.parse("cmd+shift+]")); XCTAssertNotNil(KeyShortcut.parse("ctrl+tab"))
+        // Single keys work too, for apps with single-key shortcuts.
+        XCTAssertNotNil(KeyShortcut.parse("escape")); XCTAssertNotNil(KeyShortcut.parse("c")); XCTAssertNotNil(KeyShortcut.parse("\\")); XCTAssertNotNil(KeyShortcut.parse("shift+t"))
     }
     func testAXCommandIsImplicitUnlessNoCommandBitSet() {
         XCTAssertEqual(KeyShortcut.flagsFromAX(0),.maskCommand)

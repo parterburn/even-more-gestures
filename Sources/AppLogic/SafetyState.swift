@@ -2,10 +2,13 @@ import Foundation
 
 /// Undo belongs to the process that actually closed the tab, never just an app name.
 public struct UndoWindow {
+    /// How long a spread after a pinch-close reopens the tab instead of opening a new one.
+    /// 3 s felt too long: a deliberate new-tab spread right after closing reopened instead.
+    public static let duration: TimeInterval = 1.25
     private var pending: (pid: Int32, deadline: Date)?
     public init() {}
     public mutating func didClose(pid: Int32, supportsReopen: Bool, now: Date = Date()) {
-        pending = supportsReopen ? (pid, now.addingTimeInterval(3)) : nil
+        pending = supportsReopen ? (pid, now.addingTimeInterval(Self.duration)) : nil
     }
     public func shouldReopen(pid: Int32, now: Date = Date()) -> Bool {
         guard let pending else { return false }

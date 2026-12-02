@@ -41,6 +41,8 @@ struct InstalledApp: Identifiable {
     @Published var pauseRemaining: TimeInterval?
     @Published var lastApp: NSRunningApplication?
     @Published var lastEvent = "No gesture yet"
+    /// Bumped by a horizontal 4-finger swipe while Settings is in front, so an open app's gestures go back to the grid.
+    @Published var settingsBackRequest = 0
     @Published var showOnboarding: Bool
     /// The demo is open. Touch input runs for it even without Accessibility, since reading the
     /// trackpad doesn't need it; only acting on other apps does, and `handle` still checks that.
@@ -286,6 +288,8 @@ struct InstalledApp: Identifiable {
     func finishOnboarding() { showOnboarding = false; practice = false; UserDefaults.standard.set(true, forKey: "onboarded") }
     func handle(_ event: GestureEvent) {
         if practice && NSApp.isActive { practiceEvent(event); return }
+        // In Settings, a sideways swipe acts like going back a page.
+        if NSApp.isActive && (event == .swipeLeft || event == .swipeRight) { settingsBackRequest += 1; return }
         guard !modifierKeyHeld(), !pause.isPaused(), permission, !NSApp.isActive,
               let app = NSWorkspace.shared.frontmostApplication, let bundle = app.bundleIdentifier,
               app.processIdentifier != ProcessInfo.processInfo.processIdentifier, store.isEnabled(bundleIdentifier: bundle) else { return }
@@ -307,7 +311,12 @@ struct InstalledApp: Identifiable {
         let generation = routeGeneration
         let inputGeneration = EMGGeneration()
         let firedAt = Date()
-        executor.execute(plan: plan, action: action, pid: pid, isValid: { EMGGeneration() == inputGeneration }) { [weak self] success in
+        // Shortcuts are posted as if typed so global hotkeys (Chrome's ⌃G for Gemini, macOS App
+        // Shortcuts) fire. Preset tab rotation stays on the app's process: it fires in quick
+        // succession and HID posts of ⌃Tab would leave ⌃ in the modifier state between steps.
+        let custom: Bool = { if case .custom = store.overrideMode(action: action, bundleIdentifier: bundle) { return true } else { return false } }()
+        let rotation = action == .nextTab || action == .previousTab
+        executor.execute(plan: plan, action: action, pid: pid, systemWide: custom || !rotation, isValid: { EMGGeneration() == inputGeneration }) { [weak self] success in
             guard let self, success else { return }
             if action == .toggleLeftSidebar || action == .toggleRightSidebar {
                 if self.lastSpaceChange >= firedAt && self.lastSpaceChange.timeIntervalSince(firedAt) <= 0.6 {
@@ -341,7 +350,9 @@ struct InstalledApp: Identifiable {
     /// Holding ⌘, ⌥, ⌃ or ⇧ means the touch is part of something else (a modified click, a
     /// selection), so gestures stand down. Reads the physical keyboard, not posted events.
     private func modifierKeyHeld() -> Bool {
-        !CGEventSource.flagsState(.hidSystemState).intersection([.maskCommand, .maskAlternate, .maskControl, .maskShift]).isEmpty
+        // Our own system-wide shortcut posts leave their modifiers in the HID state for a moment.
+        guard !executor.postedSystemWideRecently() else { return false }
+        return !CGEventSource.flagsState(.hidSystemState).intersection([.maskCommand, .maskAlternate, .maskControl, .maskShift]).isEmpty
     }
     private func canHandleExternalInput() -> Bool {
         guard !modifierKeyHeld(), !pause.isPaused(), permission, AXIsProcessTrusted(), !NSApp.isActive,
@@ -390,6 +401,11 @@ struct InstalledApp: Identifiable {
             if (event == .swipeLeft) != invert { practiceLeftSidebar.toggle(); lastEvent = practiceLeftSidebar ? "Left sidebar shown" : "Left sidebar hidden" }
             else { practiceRightSidebar.toggle(); lastEvent = practiceRightSidebar ? "Right sidebar shown" : "Right sidebar hidden" }
         }
+        practiceHaptic()
+    }
+    /// The same light tap real gestures give, so the demo feels like the real thing.
+    private func practiceHaptic() {
+        if haptics { NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now) }
     }
     /// A click on the demo's link: with 3 fingers down it's a middle click, which opens a new tab.
     func practiceLinkClicked() {
@@ -402,7 +418,7 @@ struct InstalledApp: Identifiable {
         practiceLinkOpenedAt = Date()
         if newTab {
             guard let tab = nextPracticeTab("Link") else { return }
-            practiceTabs.append(tab); lastEvent = "Link opened in a new tab"
+            practiceTabs.append(tab); lastEvent = "Link opened in a new tab"; practiceHaptic()
         } else if !practiceTabs.isEmpty {
             practiceTabNumber += 1
             practiceTabs[min(practiceIndex,practiceTabs.count-1)] = "Link \(practiceTabNumber)"; lastEvent = "Link opened in this tab"

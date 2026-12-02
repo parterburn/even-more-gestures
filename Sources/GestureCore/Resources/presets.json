@@ -148,6 +148,10 @@
       "nextTab": {
         "menuPaths": [
           [
+            "Tab",
+            "Select Next Tab"
+          ],
+          [
             "Window",
             "Show Next Tab"
           ],
@@ -160,6 +164,10 @@
       },
       "previousTab": {
         "menuPaths": [
+          [
+            "Tab",
+            "Select Previous Tab"
+          ],
           [
             "Window",
             "Show Previous Tab"
@@ -222,6 +230,10 @@
       "nextTab": {
         "menuPaths": [
           [
+            "Tab",
+            "Select Next Tab"
+          ],
+          [
             "Window",
             "Show Next Tab"
           ],
@@ -234,6 +246,10 @@
       },
       "previousTab": {
         "menuPaths": [
+          [
+            "Tab",
+            "Select Previous Tab"
+          ],
           [
             "Window",
             "Show Previous Tab"
@@ -296,6 +312,10 @@
       "nextTab": {
         "menuPaths": [
           [
+            "Tab",
+            "Select Next Tab"
+          ],
+          [
             "Window",
             "Show Next Tab"
           ],
@@ -308,6 +328,10 @@
       },
       "previousTab": {
         "menuPaths": [
+          [
+            "Tab",
+            "Select Previous Tab"
+          ],
           [
             "Window",
             "Show Previous Tab"
@@ -370,6 +394,10 @@
       "nextTab": {
         "menuPaths": [
           [
+            "Tab",
+            "Select Next Tab"
+          ],
+          [
             "Window",
             "Show Next Tab"
           ],
@@ -382,6 +410,10 @@
       },
       "previousTab": {
         "menuPaths": [
+          [
+            "Tab",
+            "Select Previous Tab"
+          ],
           [
             "Window",
             "Show Previous Tab"
@@ -436,6 +468,10 @@
       "nextTab": {
         "menuPaths": [
           [
+            "Tab",
+            "Select Next Tab"
+          ],
+          [
             "Window",
             "Show Next Tab"
           ],
@@ -448,6 +484,10 @@
       },
       "previousTab": {
         "menuPaths": [
+          [
+            "Tab",
+            "Select Previous Tab"
+          ],
           [
             "Window",
             "Show Previous Tab"
@@ -502,6 +542,10 @@
       "nextTab": {
         "menuPaths": [
           [
+            "Tab",
+            "Select Next Tab"
+          ],
+          [
             "Window",
             "Show Next Tab"
           ],
@@ -514,6 +558,10 @@
       },
       "previousTab": {
         "menuPaths": [
+          [
+            "Tab",
+            "Select Previous Tab"
+          ],
           [
             "Window",
             "Show Previous Tab"
@@ -568,6 +616,10 @@
       "nextTab": {
         "menuPaths": [
           [
+            "Tab",
+            "Select Next Tab"
+          ],
+          [
             "Window",
             "Show Next Tab"
           ],
@@ -580,6 +632,10 @@
       },
       "previousTab": {
         "menuPaths": [
+          [
+            "Tab",
+            "Select Previous Tab"
+          ],
           [
             "Window",
             "Show Previous Tab"
@@ -832,6 +888,10 @@
       "nextTab": {
         "menuPaths": [
           [
+            "Tab",
+            "Select Next Tab"
+          ],
+          [
             "Window",
             "Show Next Tab"
           ],
@@ -844,6 +904,10 @@
       },
       "previousTab": {
         "menuPaths": [
+          [
+            "Tab",
+            "Select Previous Tab"
+          ],
           [
             "Window",
             "Show Previous Tab"
@@ -889,6 +953,10 @@
       "nextTab": {
         "menuPaths": [
           [
+            "Tab",
+            "Select Next Tab"
+          ],
+          [
             "Window",
             "Show Next Tab"
           ],
@@ -901,6 +969,10 @@
       },
       "previousTab": {
         "menuPaths": [
+          [
+            "Tab",
+            "Select Previous Tab"
+          ],
           [
             "Window",
             "Show Previous Tab"
@@ -961,7 +1033,7 @@
         "menuPaths": [
           [
             "File",
-            "Close Window"
+            "Close Tab"
           ]
         ],
         "shortcut": "cmd+w"
@@ -1849,10 +1921,10 @@
         "menuPaths": [
           [
             "File",
-            "Close Tab"
+            "Close"
           ]
         ],
-        "shortcut": null
+        "shortcut": "cmd+w"
       },
       "newTab": {
         "menuPaths": [
@@ -1865,8 +1937,8 @@
       }
     },
     "rotateEnabled": true,
-    "closeEnabled": false,
-    "verification": "Starter preset \u2022 physical verification pending"
+    "closeEnabled": true,
+    "verification": "Paul's mapping, 2026-12-02; menus read from Ghostty: pinch = File > Close (cmd+w), not Close Tab (alt+cmd+w)"
   },
   {
     "bundleIdentifier": "dev.warp.Warp-Stable",
@@ -1875,43 +1947,55 @@
       "nextTab": {
         "menuPaths": [
           [
+            "Tab",
+            "Switch to Next Tab"
+          ],
+          [
             "Window",
             "Show Next Tab"
           ]
         ],
-        "shortcut": null
+        "shortcut": "ctrl+tab"
       },
       "previousTab": {
         "menuPaths": [
+          [
+            "Tab",
+            "Switch to Previous Tab"
+          ],
           [
             "Window",
             "Show Previous Tab"
           ]
         ],
-        "shortcut": null
+        "shortcut": "ctrl+shift+tab"
       },
       "closeTab": {
         "menuPaths": [
           [
             "File",
-            "Close Tab"
+            "Close Current Session"
           ]
         ],
-        "shortcut": null
+        "shortcut": "cmd+w"
       },
       "newTab": {
         "menuPaths": [
           [
             "File",
-            "New Tab"
+            "New Terminal Tab"
           ]
         ],
-        "shortcut": null
+        "shortcut": "cmd+t"
+      },
+      "toggleLeftSidebar": {
+        "menuPaths": [],
+        "shortcut": "cmd+\\"
       }
     },
     "rotateEnabled": true,
-    "closeEnabled": false,
-    "verification": "Starter preset \u2022 physical verification pending"
+    "closeEnabled": true,
+    "verification": "Paul's mapping, 2026-12-02; menus read from Warp: new tab = File > New Terminal Tab (cmd+t), pinch = cmd+w (File > Close Current Session), rotate = Tab > Switch to Next/Previous Tab (ctrl+tab)"
   },
   {
     "bundleIdentifier": "com.apple.Preview",
@@ -2454,6 +2538,24 @@
     "bundleIdentifier": "com.apple.MobileSMS",
     "name": "Messages",
     "actions": {
+      "nextTab": {
+        "menuPaths": [
+          [
+            "Window",
+            "Go to Next Conversation"
+          ]
+        ],
+        "shortcut": "ctrl+tab"
+      },
+      "previousTab": {
+        "menuPaths": [
+          [
+            "Window",
+            "Go to Previous Conversation"
+          ]
+        ],
+        "shortcut": "ctrl+shift+tab"
+      },
       "toggleLeftSidebar": {
         "menuPaths": [
           [
@@ -2466,11 +2568,24 @@
           ]
         ],
         "shortcut": null
+      },
+      "toggleRightSidebar": {
+        "menuPaths": [
+          [
+            "Conversation",
+            "Show Details"
+          ],
+          [
+            "Conversation",
+            "Hide Details"
+          ]
+        ],
+        "shortcut": "alt+cmd+i"
       }
     },
-    "rotateEnabled": false,
+    "rotateEnabled": true,
     "closeEnabled": false,
-    "verification": "Starter preset \u2022 physical verification pending"
+    "verification": "Paul's mapping, 2026-12-02: rotate switches conversations (Window > Go to Next/Previous Conversation, ctrl+tab / ctrl+shift+tab); right swipe toggles Conversation > Show Details (alt+cmd+i)"
   },
   {
     "bundleIdentifier": "com.apple.iBooksX",
@@ -2549,5 +2664,106 @@
     "rotateEnabled": true,
     "closeEnabled": false,
     "verification": "Starter preset \u2022 physical verification pending"
+  },
+  {
+    "bundleIdentifier": "com.cron.electron",
+    "name": "Notion Calendar",
+    "actions": {
+      "closeTab": {
+        "menuPaths": [],
+        "shortcut": "escape"
+      },
+      "newTab": {
+        "menuPaths": [],
+        "shortcut": "c"
+      },
+      "toggleLeftSidebar": {
+        "menuPaths": [],
+        "shortcut": "cmd+\\"
+      },
+      "toggleRightSidebar": {
+        "menuPaths": [],
+        "shortcut": "\\"
+      }
+    },
+    "rotateEnabled": false,
+    "closeEnabled": true,
+    "verification": "Paul's mapping, 2026-12-02: pinch closes a popover (Esc), spread creates an event (C)"
+  },
+  {
+    "bundleIdentifier": "net.whatsapp.WhatsApp",
+    "name": "WhatsApp",
+    "actions": {
+      "nextTab": {
+        "menuPaths": [
+          [
+            "View",
+            "Next Chat"
+          ]
+        ],
+        "shortcut": "cmd+shift+]"
+      },
+      "previousTab": {
+        "menuPaths": [
+          [
+            "View",
+            "Previous Chat"
+          ]
+        ],
+        "shortcut": "cmd+shift+["
+      },
+      "closeTab": {
+        "menuPaths": [],
+        "shortcut": "escape"
+      },
+      "newTab": {
+        "menuPaths": [
+          [
+            "File",
+            "New Chat"
+          ]
+        ],
+        "shortcut": "cmd+n"
+      },
+      "toggleLeftSidebar": {
+        "menuPaths": [
+          [
+            "View",
+            "Minimize Sidebar"
+          ]
+        ],
+        "shortcut": "alt+cmd+s"
+      }
+    },
+    "rotateEnabled": true,
+    "closeEnabled": true,
+    "verification": "Paul's mapping, 2026-12-02; menus read from WhatsApp 26.46.74"
+  },
+  {
+    "bundleIdentifier": "com.google.GeminiMacOS",
+    "name": "Gemini",
+    "actions": {
+      "newTab": {
+        "menuPaths": [
+          [
+            "File",
+            "New Chat"
+          ]
+        ],
+        "shortcut": "cmd+shift+o"
+      },
+      "toggleLeftSidebar": {
+        "menuPaths": [
+          [
+            "View",
+            "Toggle Sidebar"
+          ]
+        ],
+        "shortcut": "cmd+ctrl+s"
+      }
+    },
+    "rotateEnabled": false,
+    "closeEnabled": false,
+    "verification": "Paul's mapping, 2026-12-02; menus read from Gemini 1.150.3 (Edit > Next Model owns \u21e7\u2318], so rotation stays off)"
   }
 ]

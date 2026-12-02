@@ -1,6 +1,7 @@
 import AppKit
 import SwiftUI
 import GestureCore
+import AppLogic
 import Carbon
 import Sparkle
 
@@ -162,6 +163,7 @@ struct Main {
         if let screen = NSScreen.main { panel.setFrameOrigin(NSPoint(x:screen.visibleFrame.midX-155,y:screen.visibleFrame.minY+65)) }
         panel.orderFrontRegardless(); hud = panel
         let item = DispatchWorkItem { [weak self] in self?.hud?.close(); self?.hud = nil }
-        hudDismiss = item; DispatchQueue.main.asyncAfter(deadline:.now()+3,execute:item)
+        // The HUD only announces the undo window, so it leaves when the window closes.
+        hudDismiss = item; DispatchQueue.main.asyncAfter(deadline:.now()+UndoWindow.duration,execute:item)
     }
 }

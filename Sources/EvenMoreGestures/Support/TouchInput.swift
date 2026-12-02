@@ -293,10 +293,12 @@ final class ThreeFingerClickController {
             // left button itself to select text or move things. That is not a click: leave it alone.
             // Read this before onPhysicalClick, which clears the contact state.
             let isSystemDrag = threeFingerContacts.threeFingersHaveMoved() && isSystemThreeFingerDragEnabled()
-            // Reset the touch generation before routing, including when click remapping is off,
-            // so a drag or click can never also fire a tap or pinch.
-            onPhysicalClick?()
+            // A system drag press must not reset gesture sessions: it lands mid-pinch whenever three
+            // fingers move, so resetting there made a 3-finger pinch or spread impossible.
             if isSystemDrag { return Unmanaged.passUnretained(event) }
+            // Reset the touch generation before routing a real click, including when click remapping
+            // is off, so a click can never also fire a tap or pinch.
+            onPhysicalClick?()
             guard remapEnabled, shouldHandle(),
                   post(action: action, type: action == .middleClick ? .otherMouseDown : .leftMouseDown,
                        location: event.location, flags: event.flags, clickCount: event.getIntegerValueField(.mouseEventClickState)) else {
