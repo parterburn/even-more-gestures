@@ -6,7 +6,7 @@ import Foundation
 
 public enum GestureSettingKey: String, CaseIterable, Comparable {
     case rotate, pinch, spreadToReopen, swipeLeft, swipeRight, threeFingerClick, threeFingerTap
-    case pinchFingers, rotationDegreesPerTab, threeFingerAction, invertSidebars
+    case pinchFingers, rotationDegreesPerTab, threeFingerAction, invertSidebars, continuousTabbing
 
     public enum Kind: Equatable { case bool, int(ClosedRange<Int>), choice([String]) }
     public var kind: Kind {
@@ -30,6 +30,7 @@ public enum GestureSettingKey: String, CaseIterable, Comparable {
         case .rotationDegreesPerTab: return "Rotation per tab"
         case .threeFingerAction: return "Three-finger action"
         case .invertSidebars: return "Invert sidebar direction"
+        case .continuousTabbing: return "Continuous tabbing"
         }
     }
     public static func < (a: Self, b: Self) -> Bool { allCases.firstIndex(of: a)! < allCases.firstIndex(of: b)! }
@@ -363,7 +364,8 @@ public enum GestureConfig {
         reopenClosedTab fires when you spread out right after closing a tab; otherwise spreading out fires newTab. With "invertSidebars": true, swiping left fires toggleRightSidebar and swiping right fires toggleLeftSidebar.
 
         ## Global "gestures" settings
-        - rotate, pinch, spreadToReopen, swipeLeft, swipeRight, threeFingerClick, threeFingerTap, invertSidebars: true or false
+        - rotate, pinch, spreadToReopen, swipeLeft, swipeRight, threeFingerClick, threeFingerTap, invertSidebars, continuousTabbing: true or false
+        - continuousTabbing: true lets one rotation switch several tabs (and holding after a big turn keeps going); false switches one tab per rotation
         - pinchFingers: 2 or 3
         - rotationDegreesPerTab: whole number from 20 to 45
         - threeFingerAction: "middleClick" or "optionClick" (what a three-finger click or tap sends)
