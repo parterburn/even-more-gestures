@@ -337,8 +337,9 @@ struct SettingsView: View {
                                 let globallyEnabled = model.isGestureEnabled(action)
                                 let appEnabled = model.store.isEnabled(bundleIdentifier: app.id)
                                 let actionEnabled = appEnabled && globallyEnabled
+                                let isLive = actionEnabled && model.store.plan(action:action,bundleIdentifier:app.id) != nil
                                 HStack(spacing:12) {
-                                    ActionGestureCue(action:action,pinchFingerCount:model.pinchFingerCount,isActive:model.settingsVisible,inverted:model.invert)
+                                    ActionGestureCue(action:action,pinchFingerCount:model.pinchFingerCount,isActive:model.settingsVisible,inverted:model.invert,isOff:!isLive)
                                     VStack(alignment:.leading,spacing:3) {
                                         Text(action.gestureName(inverted:model.invert)).font(.system(size:12,weight:.medium))
                                         if !appEnabled {

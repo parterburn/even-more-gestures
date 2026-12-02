@@ -55,12 +55,20 @@ struct ActionGestureCue: View {
     var pinchFingerCount = 3
     var isActive = true
     var inverted = false
+    /// An Off gesture: drawn still and in grayscale.
+    var isOff = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion || !isActive)) { context in
-            let phase = reduceMotion ? 0.6 : context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 2.6) / 2.6
-            cueCanvas(progress: 0.15 + 0.85 * sin(phase * .pi))
+        Group {
+            if isOff {
+                cueCanvas(progress: 0.75).saturation(0)
+            } else {
+                TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion || !isActive)) { context in
+                    let phase = reduceMotion ? 0.6 : context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 2.6) / 2.6
+                    cueCanvas(progress: 0.15 + 0.85 * sin(phase * .pi))
+                }
+            }
         }
         .frame(width: 46, height: 46)
         .accessibilityElement(children: .ignore)
