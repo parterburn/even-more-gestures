@@ -52,12 +52,16 @@ public struct GestureConfiguration: Codable, Equatable, Sendable {
 
 /// A reusable recognizer. Call it from one serial owner, using monotonic seconds.
 ///
-/// A session begins on the first contact and ends only after every contact lifts.
-/// It permits fingers to land during an initial 100 ms grace period, requiring
-/// the final contact set to remain stable for 50 ms. Motion during that period is
-/// measured from the last additional finger's landing. Once armed, changing IDs
-/// or contact count cancels the session. The caller should omit lifted contacts
-/// and cancel/reset when its input source stops or changes devices.
+/// A session begins on the first contact and ends after every contact lifts, or,
+/// once it has fired, after every contact that took part in it has lifted (so a
+/// quick follow-up gesture can start while the last finger of the previous one is
+/// still leaving the pad). It permits fingers to land during an initial 100 ms
+/// grace period, requiring the final contact set to remain stable for 50 ms. Four
+/// contacts arm at once, because no further finger can join a valid session.
+/// Motion during that period is measured from the last additional finger's
+/// landing. Once armed, changing IDs or contact count cancels the session, except
+/// that a committed four-finger swipe may lose one finger. The caller should omit
+/// lifted contacts and cancel/reset when its input source stops or changes devices.
 ///
 /// State uses four inline contact slots; processing allocates only emitted events.
 public final class GestureEngine {
@@ -79,11 +83,20 @@ public final class GestureEngine {
     private var rotationRemainder = 0.0
     private var centroidTravel = 0.0
     private var spreadTravel = 0.0
+    private var swipeCommitted = false
+    /// Contacts from a fired gesture that have not lifted yet.
+    private var lingering = ContactFrame()
 
     private static let landingGrace = 0.100
     private static let stableGrace = 0.050
     private static let rotationLock = 12.0 * Double.pi / 180
     private static let epsilon = 1e-12
+    /// Normalized trackpad units are wider than they are tall, so 1.2 here is
+    /// roughly 30° from horizontal on the physical surface (1.5 was roughly 25°).
+    private static let swipeAxisRatio = 1.2
+    private static let swipeDistance = 0.14
+    /// Travel after which a four-finger swipe survives one finger lifting early.
+    private static let swipeCommitDistance = 0.06
 
     public init(configuration: GestureConfiguration = .init()) {
         self.configuration = configuration
@@ -98,6 +111,8 @@ public final class GestureEngine {
         rotationRemainder = 0
         centroidTravel = 0
         spreadTravel = 0
+        swipeCommitted = false
+        lingering = ContactFrame()
     }
 
     public func process(contacts: [TouchContact], timestamp: Double) -> [GestureEvent] {
@@ -109,7 +124,14 @@ public final class GestureEngine {
             reset()
             return []
         }
-        guard state != .cancelled, state != .consumed else { return [] }
+        guard state != .cancelled else { return [] }
+        if state == .consumed {
+            guard let current = ContactFrame(contacts) else { return [] }
+            lingering = lingering.keepingIDs(of: current)
+            guard lingering.count == 0 else { return [] }
+            // Every finger from the fired gesture has lifted; what remains starts a new one.
+            reset()
+        }
         guard timestamp.isFinite, lastTimestamp.map({ timestamp >= $0 }) ?? true,
               let current = ContactFrame(contacts) else {
             state = .cancelled
@@ -139,14 +161,17 @@ public final class GestureEngine {
                 lastFrame = current
                 stableTimestamp = timestamp
             }
-            guard timestamp - firstTimestamp >= Self.landingGrace - Self.epsilon,
-                  timestamp - stableTimestamp >= Self.stableGrace - Self.epsilon else { return [] }
+            guard baseline.count == 4 ||
+                  (timestamp - firstTimestamp >= Self.landingGrace - Self.epsilon &&
+                   timestamp - stableTimestamp >= Self.stableGrace - Self.epsilon) else { return [] }
             guard baseline.count >= 2, baseline.radius >= 0.015 else {
                 state = .cancelled
                 return []
             }
             state = .tracking
         }
+
+        if baseline.count == 4 { return trackFourFingerSwipe(current) }
 
         guard current.hasSameIDs(as: baseline), current.radius >= 0.005 else {
             state = .cancelled
@@ -178,7 +203,7 @@ public final class GestureEngine {
                 let angularTravel = abs(totalRotation) * baseline.radius
                 if radialTravel > 2 * angularTravel,
                    ratio <= 0.75 + Self.epsilon || ratio >= 1.30 - Self.epsilon {
-                    state = .consumed
+                    consume(current)
                     return [ratio < 1 ? .pinchIn : .pinchOut]
                 }
             }
@@ -207,33 +232,50 @@ public final class GestureEngine {
             let ratio = current.radius / baseline.radius
             if ratio <= 0.75 + Self.epsilon {
                 events.append(.pinchIn)
-                state = .consumed
+                consume(current)
             } else if ratio >= 1.30 - Self.epsilon {
                 events.append(.pinchOut)
-                state = .consumed
-            }
-        case 4:
-            let ratio = current.radius / baseline.radius
-            guard ratio >= 0.85 - Self.epsilon, ratio <= 1.15 + Self.epsilon else {
-                state = .cancelled
-                return []
-            }
-            let start = baseline.center
-            let dx = center.x - start.x
-            let dy = center.y - start.y
-            if abs(dy) >= 0.08, abs(dy) > abs(dx) {
-                state = .cancelled
-                return []
-            }
-            if abs(dx) >= 0.14 - Self.epsilon, abs(dx) + Self.epsilon >= 1.5 * abs(dy) {
-                events.append(dx < 0 ? .swipeLeft : .swipeRight)
-                state = .consumed
+                consume(current)
             }
         default:
             state = .cancelled
         }
         lastFrame = current
         return events
+    }
+
+    private func consume(_ current: ContactFrame) {
+        state = .consumed
+        lingering = current
+    }
+
+    private func trackFourFingerSwipe(_ current: ContactFrame) -> [GestureEvent] {
+        // The ring or little finger often leaves the pad early in a quick flick. Once the
+        // swipe is clearly underway, keep following the fingers that are still down.
+        guard current.count == 4 || (swipeCommitted && current.count == 3),
+              let offset = current.meanOffset(from: baseline) else {
+            state = .cancelled
+            return []
+        }
+        if current.count == 4 {
+            let ratio = current.radius / baseline.radius
+            guard ratio >= 0.85 - Self.epsilon, ratio <= 1.15 + Self.epsilon else {
+                state = .cancelled
+                return []
+            }
+        }
+        let dx = abs(offset.x)
+        let dy = abs(offset.y)
+        if dy >= 0.08, dy > dx {
+            state = .cancelled
+            return []
+        }
+        let horizontal = dx + Self.epsilon >= Self.swipeAxisRatio * dy
+        if horizontal, dx >= Self.swipeCommitDistance - Self.epsilon { swipeCommitted = true }
+        lastFrame = current
+        guard horizontal, dx >= Self.swipeDistance - Self.epsilon else { return [] }
+        consume(current)
+        return [offset.x < 0 ? .swipeLeft : .swipeRight]
     }
 }
 
@@ -298,6 +340,43 @@ struct ContactFrame {
             squared += pow(point.x - center.x, 2) + pow(point.y - center.y, 2)
         }
         return sqrt(squared / Double(count))
+    }
+
+    mutating func append(_ contact: TouchContact) {
+        switch count {
+        case 0: first = contact
+        case 1: second = contact
+        case 2: third = contact
+        case 3: fourth = contact
+        default: return
+        }
+        count += 1
+    }
+
+    /// The contacts of this frame whose IDs are also present in `other`.
+    func keepingIDs(of other: ContactFrame) -> ContactFrame {
+        var kept = ContactFrame()
+        for i in 0..<count {
+            for j in 0..<other.count where other[j].id == self[i].id { kept.append(self[i]) }
+        }
+        return kept
+    }
+
+    /// Mean per-finger displacement from `origin`, or nil if a contact is not in `origin`.
+    func meanOffset(from origin: ContactFrame) -> Point? {
+        guard count > 0 else { return nil }
+        var x = 0.0
+        var y = 0.0
+        for i in 0..<count {
+            var found = false
+            for j in 0..<origin.count where origin[j].id == self[i].id {
+                x += self[i].x - origin[j].x
+                y += self[i].y - origin[j].y
+                found = true
+            }
+            if !found { return nil }
+        }
+        return Point(x: x / Double(count), y: y / Double(count))
     }
 
     func containsIDs(of other: ContactFrame) -> Bool {
