@@ -64,7 +64,7 @@ struct ActionGestureCue: View {
     var body: some View {
         Group {
             if isOff {
-                cueCanvas(progress: 0.75).saturation(0)
+                offGlyph
             } else {
                 TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion || !isActive)) { context in
                     let phase = reduceMotion ? 0.6 : context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 2.6) / 2.6
@@ -75,6 +75,25 @@ struct ActionGestureCue: View {
         .frame(width: 46, height: 46)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(action.gestureInstruction(pinchFingerCount: pinchFingerCount, inverted: inverted))
+    }
+
+    /// An Off gesture: a plain, still symbol in gray, not a frozen frame of the animation.
+    private var offGlyph: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 11).fill(Color.secondary.opacity(0.06))
+            RoundedRectangle(cornerRadius: 11).stroke(Color.secondary.opacity(0.2), lineWidth: 1)
+            Image(systemName: offSymbol).font(.system(size: 17, weight: .regular)).foregroundStyle(.secondary)
+        }.padding(1)
+    }
+    private var offSymbol: String {
+        switch action {
+        case .nextTab: return "arrow.clockwise"
+        case .previousTab: return "arrow.counterclockwise"
+        case .closeTab: return "arrow.down.right.and.arrow.up.left"
+        case .newTab, .reopenClosedTab: return "arrow.up.left.and.arrow.down.right"
+        case .toggleLeftSidebar: return "sidebar.left"
+        case .toggleRightSidebar: return "sidebar.right"
+        }
     }
 
     private func cueCanvas(progress: Double) -> some View {
@@ -136,8 +155,10 @@ struct GesturePreview: View {
     let gesture: PreviewGesture
     var pinchFingerCount = 3
     var isActive = true
-    /// The smaller version pinned to the bottom of the Gestures tab.
+    /// The smaller version shown in a gesture's Options sheet.
     var compact = false
+    /// Invert direction: a swipe left opens the right sidebar, and the other way round.
+    var inverted = false
     // Sizes as typed properties, so the large TimelineView/Canvas body below stays easy to type-check.
     private var stageHeight: CGFloat { compact ? 104 : 133 }
     private var captionSize: CGFloat { compact ? 11 : 12 }
@@ -149,6 +170,14 @@ struct GesturePreview: View {
         case .pinch: return "Pinch with \(pinchFingerCount) fingers"
         case .spread: return "Spread with \(pinchFingerCount) fingers"
         default: return gesture.instruction
+        }
+    }
+    private var windowCaption: String {
+        guard inverted else { return gesture.title }
+        switch gesture {
+        case .left: return PreviewGesture.right.title
+        case .right: return PreviewGesture.left.title
+        default: return gesture.title
         }
     }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -219,18 +248,22 @@ struct GesturePreview: View {
                     Text(instruction).font(.system(size:captionSize)).foregroundStyle(.secondary)
                 }.frame(maxWidth:.infinity)
                 VStack(spacing:columnSpacing) {
-                    MiniWindow(gesture: gesture, progress: progress, compact: compact).frame(height:stageHeight)
-                    Text(gesture.title).font(.system(size:captionSize)).foregroundStyle(.secondary)
+                    MiniWindow(gesture: gesture, progress: progress, compact: compact, inverted: inverted).frame(height:stageHeight)
+                    Text(windowCaption).font(.system(size:captionSize)).foregroundStyle(.secondary)
                 }.frame(maxWidth:.infinity)
             }
         }.padding(outerPadding).background(.quaternary.opacity(0.35),in:RoundedRectangle(cornerRadius:cornerRadius))
-        .accessibilityElement(children:.ignore).accessibilityLabel(instruction + ". " + gesture.title)
+        .accessibilityElement(children:.ignore).accessibilityLabel(instruction + ". " + windowCaption)
     }
 }
 private struct MiniWindow: View {
     let gesture: PreviewGesture
     let progress: Double
     var compact = false
+    var inverted = false
+    /// Which sidebar this swipe opens, after Invert direction.
+    private var showsLeftSidebar: Bool { gesture == .left ? !inverted : gesture == .right && inverted }
+    private var showsRightSidebar: Bool { gesture == .right ? !inverted : gesture == .left && inverted }
     private var titleBarHeight: CGFloat { compact ? 20 : 25 }
     private var tabPadding: CGFloat { compact ? 4 : 5 }
     private var tabBarHeight: CGFloat { compact ? 24 : 27 }
@@ -253,14 +286,14 @@ private struct MiniWindow: View {
                 if gesture == .spread { Image(systemName:"plus").font(.system(size:10)).opacity(progress) }
             }.padding(tabPadding).frame(height:tabBarHeight)
             HStack(spacing:0) {
-                if gesture == .left { sidebar.frame(width:progress*58) }
+                if showsLeftSidebar { sidebar.frame(width:progress*58) }
                 VStack(alignment:.leading,spacing:lineSpacing) {
                     RoundedRectangle(cornerRadius:3).fill(Color.accentColor.opacity(0.2)).frame(width:70,height:8)
                     RoundedRectangle(cornerRadius:3).fill(.quaternary).frame(height:5)
                     RoundedRectangle(cornerRadius:3).fill(.quaternary).frame(width:95,height:5)
                     Spacer(minLength:0)
                 }.padding(contentPadding).frame(maxWidth:.infinity,alignment:.leading)
-                if gesture == .right { sidebar.frame(width:progress*58) }
+                if showsRightSidebar { sidebar.frame(width:progress*58) }
             }.clipped()
         }.background(Color(nsColor:.controlBackgroundColor),in:RoundedRectangle(cornerRadius:9))
             .clipShape(RoundedRectangle(cornerRadius:9)).overlay(RoundedRectangle(cornerRadius:9).stroke(.secondary.opacity(0.23),lineWidth:1))

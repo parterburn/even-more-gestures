@@ -1,0 +1,120 @@
+import AppKit
+import SwiftUI
+import AppLogic
+
+/// The "Spread to reopen" hint after a pinch closes a tab: a small glass capsule near the top of
+/// the window that lost the tab, where tabs usually sit. It never takes focus or clicks, and a bar
+/// drains over the reopen window so it's clear how long a spread still reopens.
+@MainActor final class ReopenHintPresenter {
+    private var panel: NSPanel?
+    private var dismiss: DispatchWorkItem?
+    private static let size = NSSize(width: 210, height: 44)
+    /// Below a typical title bar, toolbar and tab strip.
+    private static let offsetFromWindowTop: CGFloat = 84
+
+    func show(pid: Int32) {
+        dismiss?.cancel(); panel?.close()
+        let panel = NSPanel(contentRect: NSRect(origin: .zero, size: Self.size), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        panel.level = .floating; panel.isOpaque = false; panel.backgroundColor = .clear; panel.hasShadow = false
+        panel.ignoresMouseEvents = true; panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
+        panel.contentView = NSHostingView(rootView: ReopenHintView(duration: UndoWindow.duration))
+        panel.setFrameOrigin(origin(pid: pid))
+        panel.alphaValue = 0
+        panel.orderFrontRegardless(); self.panel = panel
+        NSAnimationContext.runAnimationGroup { $0.duration = 0.12; panel.animator().alphaValue = 1 }
+        // The hint only announces the reopen window, so it fades out as the window closes.
+        let item = DispatchWorkItem { [weak self, weak panel] in
+            guard let panel else { return }
+            NSAnimationContext.runAnimationGroup({ $0.duration = 0.15; panel.animator().alphaValue = 0 }) {
+                MainActor.assumeIsolated { panel.close(); if self?.panel === panel { self?.panel = nil } }
+            }
+        }
+        dismiss = item
+        DispatchQueue.main.asyncAfter(deadline: .now() + max(0, UndoWindow.duration - 0.15), execute: item)
+    }
+
+    /// Centered near the top of the app's focused window, or the top of the screen when the window can't be read.
+    private func origin(pid: Int32) -> NSPoint {
+        let size = Self.size
+        if let frame = Self.focusedWindowFrame(pid: pid) {
+            let screen = NSScreen.screens.first { $0.frame.intersects(frame) } ?? NSScreen.main
+            var point = NSPoint(x: frame.midX - size.width / 2, y: frame.maxY - Self.offsetFromWindowTop - size.height / 2)
+            if let visible = screen?.visibleFrame {
+                point.x = min(max(point.x, visible.minX + 8), visible.maxX - size.width - 8)
+                point.y = min(max(point.y, visible.minY + 8), visible.maxY - size.height - 8)
+            }
+            return point
+        }
+        let visible = NSScreen.main?.visibleFrame ?? .zero
+        return NSPoint(x: visible.midX - size.width / 2, y: visible.maxY - Self.offsetFromWindowTop - size.height / 2)
+    }
+
+    /// The focused window's frame in AppKit coordinates (origin bottom-left of the primary screen).
+    private static func focusedWindowFrame(pid: Int32) -> NSRect? {
+        let app = AXUIElementCreateApplication(pid)
+        var windowRef: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(app, kAXFocusedWindowAttribute as CFString, &windowRef) == .success,
+              let windowRef, CFGetTypeID(windowRef) == AXUIElementGetTypeID() else { return nil }
+        let window = windowRef as! AXUIElement
+        var positionRef: CFTypeRef?, sizeRef: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(window, kAXPositionAttribute as CFString, &positionRef) == .success,
+              AXUIElementCopyAttributeValue(window, kAXSizeAttribute as CFString, &sizeRef) == .success,
+              let positionRef, let sizeRef else { return nil }
+        var position = CGPoint.zero, size = CGSize.zero
+        guard AXValueGetValue(positionRef as! AXValue, .cgPoint, &position),
+              AXValueGetValue(sizeRef as! AXValue, .cgSize, &size), size.width > 0, size.height > 0 else { return nil }
+        // Accessibility measures from the top-left of the primary screen.
+        guard let primaryHeight = NSScreen.screens.first?.frame.height else { return nil }
+        return NSRect(x: position.x, y: primaryHeight - position.y - size.height, width: size.width, height: size.height)
+    }
+}
+
+private struct ReopenHintView: View {
+    let duration: TimeInterval
+    @State private var remaining: CGFloat = 1
+    @State private var shown = false
+
+    var body: some View {
+        HStack(spacing: 9) {
+            Image(systemName: "arrow.up.left.and.arrow.down.right")
+                .font(.system(size: 13, weight: .semibold)).foregroundStyle(.tint)
+            VStack(alignment: .leading, spacing: 5) {
+                Text("Spread to reopen").font(.system(size: 13, weight: .medium))
+                // Drains over the reopen window.
+                Capsule().fill(.primary.opacity(0.12)).frame(height: 3)
+                    .overlay(alignment: .leading) {
+                        GeometryReader { proxy in Capsule().fill(.tint).frame(width: proxy.size.width * remaining) }
+                    }
+            }.fixedSize(horizontal: true, vertical: false)
+        }
+        .padding(.horizontal, 16).padding(.vertical, 9)
+        .modifier(GlassCapsule())
+        .scaleEffect(shown ? 1 : 0.92)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onAppear {
+            withAnimation(.spring(duration: 0.22)) { shown = true }
+            withAnimation(.linear(duration: duration)) { remaining = 0 }
+        }
+        .accessibilityElement(children: .ignore).accessibilityLabel("Tab closed. Spread to reopen it.")
+    }
+}
+
+/// Liquid Glass where the system has it, a vibrant material elsewhere.
+private struct GlassCapsule: ViewModifier {
+    func body(content: Content) -> some View {
+        #if compiler(>=6.2)
+        if #available(macOS 26, *) {
+            content.glassEffect(.regular, in: Capsule())
+        } else {
+            fallback(content)
+        }
+        #else
+        fallback(content)
+        #endif
+    }
+    private func fallback(_ content: Content) -> some View {
+        content.background(.regularMaterial, in: Capsule())
+            .overlay(Capsule().stroke(.white.opacity(0.18), lineWidth: 0.5))
+            .shadow(color: .black.opacity(0.18), radius: 8, y: 3)
+    }
+}

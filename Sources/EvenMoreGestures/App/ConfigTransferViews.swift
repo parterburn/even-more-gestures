@@ -15,7 +15,7 @@ struct AIEditPanel: View {
             }
             ConfigNoticeRow(model:model)
             Text("This app sends nothing anywhere. The prompt includes your gesture settings and the apps in your list, with their bundle IDs and when you last opened them.")
-                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+                .font(.system(size:12)).foregroundStyle(.primary.opacity(0.68)).fixedSize(horizontal:false,vertical:true)
         }
     }
 }
@@ -25,8 +25,11 @@ struct BackupCard: View {
     @ObservedObject var model: AppModel
     var body: some View {
         VStack(alignment:.leading,spacing:12) {
-            HStack(spacing:10) {
-                Text("Save your settings to a file, or load them on another Mac.").foregroundStyle(.secondary)
+            HStack(alignment:.firstTextBaseline,spacing:10) {
+                VStack(alignment:.leading,spacing:3) {
+                    Text("Backup")
+                    Text("Save your settings to a file, or load them on another Mac.").font(.system(size:12)).foregroundStyle(.primary.opacity(0.68))
+                }
                 Spacer()
                 Button("Export…") { model.exportSettings() }
                 Button("Import File…") { model.importFromFile() }
@@ -84,7 +87,7 @@ struct ImportReviewView: View {
                                         Image(systemName:"arrow.right").font(.system(size:9)).foregroundStyle(.secondary)
                                         Text(change.to).fontWeight(.medium)
                                         Spacer(minLength:0)
-                                    }.font(.system(size:12))
+                                    }.font(.system(size:13))
                                 }
                             }
                         }
@@ -114,7 +117,7 @@ struct ImportReviewView: View {
             ForEach(Array(items.enumerated()), id:\.offset) { _, item in
                 HStack(alignment:.firstTextBaseline,spacing:8) {
                     Image(systemName:icon).foregroundStyle(color).font(.system(size:11))
-                    Text(item).font(.system(size:12)).textSelection(.enabled).fixedSize(horizontal:false,vertical:true)
+                    Text(item).font(.system(size:13)).textSelection(.enabled).fixedSize(horizontal:false,vertical:true)
                 }
             }
         }.padding(12).frame(maxWidth:.infinity,alignment:.leading).background(color.opacity(0.07),in:RoundedRectangle(cornerRadius:8))

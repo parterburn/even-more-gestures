@@ -114,6 +114,9 @@ final class FrameProcessor {
     @Published private(set) var isRunning = false
     var onGesture: ((GestureEvent) -> Void)?
     var onThreeFingerTap: (() -> Void)?
+    /// A physical 3-finger press landed. The in-app demo handles it here, because a 3-finger
+    /// press never reaches its link as a click.
+    var onThreeFingerClick: (() -> Void)?
     var shouldHandleClick: () -> Bool = { !NSApp.isActive && AXIsProcessTrusted() } {
         didSet { clickController.shouldHandle = shouldHandleClick }
     }
@@ -134,7 +137,9 @@ final class FrameProcessor {
     private var suspended = false
     init() {
         clickController.shouldHandle = { [weak self] in self?.shouldHandleClick() ?? false }
-        clickController.onPhysicalClick = { [weak self] in self?.resetGestureSessions() }
+        clickController.onPhysicalClick = { [weak self] in
+            MainActor.assumeIsolated { self?.resetGestureSessions(); self?.onThreeFingerClick?() }
+        }
         processor.deliver = { [weak self] event, generation in
             DispatchQueue.main.async {
                 guard EMGGeneration() == generation, let self, self.isRunning else { return }
@@ -190,6 +195,9 @@ final class FrameProcessor {
     }
     /// Three fingers are on the trackpad now. The demo uses it to tell a 3-finger click from a plain one.
     func threeFingersDown() -> Bool { threeFingerContacts.hasThreeFingerContacts() }
+    /// A physical 3-finger press in the last second. The demo uses it to ignore the plain click
+    /// that the same press may also deliver to its link.
+    func threeFingerPressedRecently() -> Bool { Date().timeIntervalSince(clickController.lastThreeFingerPress) < 1 }
     func stop() { clickController.stop(); EMGStop(); threeFingerContacts.reset(); isRunning = false; deviceCount = 0 }
     func suspend() { suspended = true; reconnect?.cancel(); stop() }
     func resume() { suspended = false; start() }
@@ -229,6 +237,8 @@ final class ThreeFingerClickController {
     var remapEnabled = true
     var shouldHandle: () -> Bool = { !NSApp.isActive && AXIsProcessTrusted() }
     var onPhysicalClick: (() -> Void)?
+    /// When the last physical 3-finger press landed.
+    private(set) var lastThreeFingerPress = Date.distantPast
     var cursorLocation: () -> CGPoint? = { CGEvent(source: nil)?.location }
     var postEvent: (CGEvent) -> Void = { $0.post(tap: .cghidEventTap) }
     var isSystemThreeFingerDragEnabled: () -> Bool = ThreeFingerClickController.systemThreeFingerDragEnabled
@@ -298,6 +308,7 @@ final class ThreeFingerClickController {
             if isSystemDrag { return Unmanaged.passUnretained(event) }
             // Reset the touch generation before routing a real click, including when click remapping
             // is off, so a click can never also fire a tap or pinch.
+            lastThreeFingerPress = Date()
             onPhysicalClick?()
             guard remapEnabled, shouldHandle(),
                   post(action: action, type: action == .middleClick ? .otherMouseDown : .leftMouseDown,

@@ -64,7 +64,6 @@ struct InstalledApp: Identifiable {
         return "\(name) \(practiceTabNumber)"
     }
     @Published var issue: String?
-    @Published var preview: PreviewGesture = .rotate
     @Published var rotateEnabled: Bool { didSet { save(rotateEnabled, "rotate"); input.resetGestureSessions() } }
     @Published var pinchEnabled: Bool { didSet { save(pinchEnabled, "pinch"); input.resetGestureSessions() } }
     @Published var leftEnabled: Bool { didSet { save(leftEnabled, "left"); input.resetGestureSessions() } }
@@ -94,7 +93,8 @@ struct InstalledApp: Identifiable {
     @Published var configNotice: String?
     var onMenuVisibility: ((Bool) -> Void)?
     var onStatusChange: (() -> Void)?
-    var onHUD: ((String) -> Void)?
+    /// Shows the "Spread to reopen" hint over the app (by pid) that just closed a tab.
+    var onReopenHint: ((Int32) -> Void)?
     var onCheckForUpdates: (() -> Void)?
     private var undo = UndoWindow()
     private var pause = PauseState()
@@ -130,6 +130,7 @@ struct InstalledApp: Identifiable {
         input.onGesture = { [weak self] event in self?.handle(event) }
         input.onThreeFingerTap = { [weak self] in self?.handleThreeFingerTap() }
         input.shouldHandleClick = { [weak self] in self?.canHandleExternalInput() ?? false }
+        input.onThreeFingerClick = { [weak self] in self?.handleDemoThreeFingerClick() }
         input.setRotationStep(rotationStep)
         input.setContinuousRotation(continuousTabbing)
         input.setPinchFingers(pinchFingerCount)
@@ -329,7 +330,7 @@ struct InstalledApp: Identifiable {
             if action == .closeTab {
                 let reopen = self.undoEnabled && self.store.plan(action: .reopenClosedTab, bundleIdentifier: bundle) != nil
                 self.undo.didClose(pid: pid, supportsReopen: reopen)
-                if reopen && self.showHUD { self.onHUD?("Tab closed · spread to undo") }
+                if reopen && self.showHUD { self.onReopenHint?(pid) }
             } else if action == .newTab || action == .reopenClosedTab { self.undo.clear() }
 
         }
@@ -407,8 +408,16 @@ struct InstalledApp: Identifiable {
     private func practiceHaptic() {
         if haptics { NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now) }
     }
+    /// A physical 3-finger click in the demo: like a middle-click, it opens the link under the pointer in a new tab.
+    private func handleDemoThreeFingerClick() {
+        guard practice && NSApp.isActive else { return }
+        guard threeFingerClick else { lastEvent = "3-finger click is off in Gestures"; return }
+        if practiceLinkHovered { practiceOpenLink(newTab: true) } else { lastEvent = "Point at the link, then click with 3 fingers" }
+    }
     /// A click on the demo's link: with 3 fingers down it's a middle click, which opens a new tab.
     func practiceLinkClicked() {
+        // The plain click a 3-finger press may also deliver; the press already opened the link.
+        guard !input.threeFingerPressedRecently() else { return }
         practiceOpenLink(newTab: threeFingerClick && input.threeFingersDown())
     }
     func practiceOpenLink(newTab: Bool) {
