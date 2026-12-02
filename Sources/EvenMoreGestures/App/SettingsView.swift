@@ -155,8 +155,7 @@ struct SettingsView: View {
             model.input.start()
         }
     }
-    // Each gesture group is its own property: one large ViewBuilder with every row and
-    // condition inline made the Swift type checker take minutes on this file.
+    // Each gesture group is its own property, which keeps every view body small.
     private var gesturesView: some View {
         VStack(spacing:18) {
             gestureList

@@ -128,8 +128,7 @@ struct GesturePreview: View {
     var isActive = true
     /// The smaller version pinned to the bottom of the Gestures tab.
     var compact = false
-    // Sizes as typed properties: untyped `compact ? 12 : 20` literals inside the large
-    // TimelineView/Canvas closure below send the type checker into a very slow search.
+    // Sizes as typed properties, so the large TimelineView/Canvas body below stays easy to type-check.
     private var stageHeight: CGFloat { compact ? 104 : 133 }
     private var captionSize: CGFloat { compact ? 11 : 12 }
     private var columnSpacing: CGFloat { compact ? 8 : 13 }
