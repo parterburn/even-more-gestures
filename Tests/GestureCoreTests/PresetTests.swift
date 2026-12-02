@@ -12,6 +12,9 @@ final class PresetTests: XCTestCase {
         for id in ["com.apple.Preview","com.apple.Photos","com.apple.Maps"] { XCTAssertNil(store.plan(action:.nextTab,bundleIdentifier:id)) }
         XCTAssertNil(store.plan(action:.closeTab,bundleIdentifier:"unknown.app"))
         XCTAssertNil(store.plan(action:.reopenClosedTab,bundleIdentifier:"com.apple.finder"))
+        // Never File › Close Window: with 2+ tabs its live shortcut is ⇧⌘W, which closes every tab.
+        XCTAssertEqual(store.plan(action:.closeTab,bundleIdentifier:"com.apple.finder")?.menuPaths,[["File","Close Tab"]])
+        XCTAssertEqual(store.plan(action:.closeTab,bundleIdentifier:"com.apple.finder")?.shortcut,"cmd+w")
         XCTAssertNotNil(store.plan(action:.nextTab,bundleIdentifier:"unknown.app"))
         store.setOverride(.custom("cmd+w"),action:.closeTab,bundleIdentifier:"com.apple.Terminal")
         XCTAssertEqual(store.plan(action:.closeTab,bundleIdentifier:"com.apple.Terminal")?.shortcut,"cmd+w")

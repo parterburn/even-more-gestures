@@ -177,8 +177,9 @@ final class ClickInputTests: XCTestCase {
         XCTAssertNotNil(controller.handle(type: .leftMouseDragged, event: drag))
         XCTAssertNotNil(controller.handle(type: .leftMouseUp, event: up))
         XCTAssertTrue(posted.isEmpty)
-        // The drag still ends any pinch or tap in progress.
-        XCTAssertEqual(resets, 1)
+        // The system's drag press arrives whenever three fingers move, including mid-pinch,
+        // so it must not reset the gesture session: that made 3-finger pinch impossible.
+        XCTAssertEqual(resets, 0)
     }
 
     func testStationaryThreeFingerClickStillRemapsWithThreeFingerDragOn() {

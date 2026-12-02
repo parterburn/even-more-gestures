@@ -99,7 +99,10 @@ public final class ActionExecutor {
                 }
                 if !succeeded { self.cache.removeValue(forKey: cacheKey) }
             } else if let shortcut = plan.shortcut.flatMap(KeyShortcut.parse), let (code, extra) = KeyboardLayout.resolve(shortcut.key) {
-                succeeded = self.post(code, flags: shortcut.modifiers.union(extra), pid: pid, isValid: canExecute)
+                // A plain shortcut may be a global hotkey (macOS App Shortcuts, Chrome's ⌃G for Gemini,
+                // another app's hotkey) that never sees events posted to one process. Post it as if
+                // typed; canExecute has just confirmed this app is still frontmost.
+                succeeded = self.post(code, flags: shortcut.modifiers.union(extra), pid: pid, systemWide: !allowBackground, isValid: canExecute)
             }
             DispatchQueue.main.async { completion(succeeded) }
         }
@@ -121,12 +124,12 @@ public final class ActionExecutor {
         return current
     }
     private func normalized(_ text: String) -> String { text.replacingOccurrences(of: "…", with: "...").trimmingCharacters(in: .whitespaces) }
-    private func post(_ code: CGKeyCode, flags: CGEventFlags, pid: pid_t, isValid: () -> Bool) -> Bool {
+    private func post(_ code: CGKeyCode, flags: CGEventFlags, pid: pid_t, systemWide: Bool = false, isValid: () -> Bool) -> Bool {
         guard let source = CGEventSource(stateID: .privateState), let down = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: true), let up = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: false) else { return false }
         down.flags = flags; up.flags = flags
         // Keyboard-layout lookup and AX attribute reads can outlive a focus or settings change.
         guard isValid() else { return false }
-        down.postToPid(pid); up.postToPid(pid)
+        if systemWide { down.post(tap: .cghidEventTap); up.post(tap: .cghidEventTap) } else { down.postToPid(pid); up.postToPid(pid) }
         return true
     }
 }
