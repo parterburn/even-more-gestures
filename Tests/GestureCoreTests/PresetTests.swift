@@ -8,7 +8,7 @@ final class PresetTests: XCTestCase {
         let store = PresetStore(file:file)
         XCTAssertEqual(store.presets.count,56)
         XCTAssertNil(store.error)
-        for id in ["com.apple.Terminal","com.googlecode.iterm2","com.mitchellh.ghostty"] { XCTAssertNil(store.plan(action:.closeTab,bundleIdentifier:id)) }
+        for id in ["com.apple.Terminal","com.googlecode.iterm2"] { XCTAssertNil(store.plan(action:.closeTab,bundleIdentifier:id)) }
         for id in ["com.apple.Preview","com.apple.Photos","com.apple.Maps"] { XCTAssertNil(store.plan(action:.nextTab,bundleIdentifier:id)) }
         XCTAssertNil(store.plan(action:.closeTab,bundleIdentifier:"unknown.app"))
         XCTAssertNil(store.plan(action:.reopenClosedTab,bundleIdentifier:"com.apple.finder"))
@@ -78,6 +78,7 @@ final class PresetTests: XCTestCase {
         XCTAssertEqual(store.plan(action:.newTab,bundleIdentifier:"com.google.GeminiMacOS")?.shortcut,"cmd+shift+o")
         XCTAssertEqual(store.plan(action:.toggleLeftSidebar,bundleIdentifier:"dev.warp.Warp-Stable")?.shortcut,"cmd+\\")
         XCTAssertEqual(store.plan(action:.closeTab,bundleIdentifier:"dev.warp.Warp-Stable")?.shortcut,"cmd+w")
+        XCTAssertEqual(store.plan(action:.closeTab,bundleIdentifier:"com.mitchellh.ghostty")?.shortcut,"cmd+w")
         XCTAssertEqual(store.plan(action:.newTab,bundleIdentifier:"dev.warp.Warp-Stable")?.shortcut,"cmd+t")
         XCTAssertEqual(store.plan(action:.nextTab,bundleIdentifier:"net.whatsapp.WhatsApp")?.shortcut,"cmd+shift+]")
         XCTAssertEqual(store.plan(action:.closeTab,bundleIdentifier:"net.whatsapp.WhatsApp")?.shortcut,"escape")

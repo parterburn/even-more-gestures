@@ -1921,10 +1921,10 @@
         "menuPaths": [
           [
             "File",
-            "Close Tab"
+            "Close"
           ]
         ],
-        "shortcut": null
+        "shortcut": "cmd+w"
       },
       "newTab": {
         "menuPaths": [
@@ -1937,8 +1937,8 @@
       }
     },
     "rotateEnabled": true,
-    "closeEnabled": false,
-    "verification": "Starter preset \u2022 physical verification pending"
+    "closeEnabled": true,
+    "verification": "Paul's mapping, 2026-12-02; menus read from Ghostty: pinch = File > Close (cmd+w), not Close Tab (alt+cmd+w)"
   },
   {
     "bundleIdentifier": "dev.warp.Warp-Stable",
