@@ -17,7 +17,9 @@ def main() -> None:
     presets = json.loads(source.read_text())
     for preset in presets:
         preset.pop("verification", None)
-    feed = {"schemaVersion": 1, "revision": revision, "minimumBuild": 3, "presets": presets}
+    # Build 39 (1.0) is the first that accepts single-key preset shortcuts like Notion Calendar's
+    # Esc and C. Older builds reject a whole feed containing one, so they skip it by build instead.
+    feed = {"schemaVersion": 1, "revision": revision, "minimumBuild": 39, "presets": presets}
     output = Path(sys.argv[2])
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(feed, indent=2, sort_keys=True, ensure_ascii=False) + "\n")

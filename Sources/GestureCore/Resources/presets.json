@@ -2549,5 +2549,30 @@
     "rotateEnabled": true,
     "closeEnabled": false,
     "verification": "Starter preset \u2022 physical verification pending"
+  },
+  {
+    "bundleIdentifier": "com.cron.electron",
+    "name": "Notion Calendar",
+    "actions": {
+      "closeTab": {
+        "menuPaths": [],
+        "shortcut": "escape"
+      },
+      "newTab": {
+        "menuPaths": [],
+        "shortcut": "c"
+      },
+      "toggleLeftSidebar": {
+        "menuPaths": [],
+        "shortcut": "cmd+\\"
+      },
+      "toggleRightSidebar": {
+        "menuPaths": [],
+        "shortcut": "\\"
+      }
+    },
+    "rotateEnabled": false,
+    "closeEnabled": true,
+    "verification": "Paul's mapping, 2026-12-02: pinch closes a popover (Esc), spread creates an event (C)"
   }
 ]
