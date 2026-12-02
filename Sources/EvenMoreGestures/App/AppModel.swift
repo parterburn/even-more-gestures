@@ -33,6 +33,8 @@ struct InstalledApp: Identifiable {
     let store = PresetStore()
     let input = TouchInputController()
     let executor = ActionExecutor()
+    let dockSwipeGuard = DockSwipeGuard()
+    let modifiers = ModifierTracker()
     @Published var settingsVisible = false
     @Published var permission = AXIsProcessTrusted()
     @Published var conflicts: [String] = []
@@ -131,6 +133,11 @@ struct InstalledApp: Identifiable {
         input.onThreeFingerTap = { [weak self] in self?.handleThreeFingerTap() }
         input.shouldHandleClick = { [weak self] in self?.canHandleExternalInput() ?? false }
         input.onThreeFingerClick = { [weak self] in self?.handleDemoThreeFingerClick() }
+        executor.eventMarker = ModifierTracker.syntheticEventMarker
+        executor.physicalModifiers = { [modifiers] in modifiers.heldFlags() }
+        dockSwipeGuard.shouldSuppress = { [weak self] in
+            MainActor.assumeIsolated { self?.shouldKeepSwipeFromDock() ?? false }
+        }
         input.setRotationStep(rotationStep)
         input.setContinuousRotation(continuousTabbing)
         input.setPinchFingers(pinchFingerCount)
@@ -167,8 +174,33 @@ struct InstalledApp: Identifiable {
         }.store(in: &subscriptions)
     }
     private func save(_ value: Bool, _ key: String) { UserDefaults.standard.set(value, forKey: key) }
+    /// A 4-finger sideways swipe is starting. True when it will toggle a sidebar here, so macOS
+    /// shouldn't also switch Spaces with it. Where it does nothing, Spaces still switch.
+    private func shouldKeepSwipeFromDock() -> Bool {
+        let (keep, reason) = dockSwipeDecision()
+        if FrameProcessor.tracing {
+            let app = NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "none"
+            FrameProcessor.swipeLog.info("Dock swipe \(keep ? "kept" : "passed", privacy: .public): \(reason, privacy: .public), app \(app, privacy: .public), fingers \(self.input.fingerCountDescription(), privacy: .public)")
+        }
+        return keep
+    }
+    private func dockSwipeDecision() -> (Bool, String) {
+        guard input.fourFingersDown() else { return (false, "not a 4-finger touch") }
+        guard swipeEnabled else { return (false, "swipe off") }
+        guard permission, !pause.isPaused() else { return (false, "paused or no permission") }
+        guard !modifierKeyHeld() else { return (false, "modifier held") }
+        // In Settings a sideways swipe goes back a page, and in the demo it shows the sidebars.
+        if NSApp.isActive { return (true, "EMG in front") }
+        guard let app = NSWorkspace.shared.frontmostApplication, let bundle = app.bundleIdentifier,
+              store.isEnabled(bundleIdentifier: bundle) else { return (false, "app off or unknown") }
+        let hasSidebar = [GestureAction.toggleLeftSidebar, .toggleRightSidebar].contains {
+            isGestureEnabled($0) && store.plan(action: $0, bundleIdentifier: bundle) != nil
+        }
+        return hasSidebar ? (true, "sidebar gesture") : (false, "no sidebar gesture in this app")
+    }
     func refreshPermission() {
         let current = AXIsProcessTrusted()
+        if current { dockSwipeGuard.start(); modifiers.start() } else { dockSwipeGuard.stop(); modifiers.stop() }
         guard current != permission else {
             if current { stopPermissionPolling() }
             if current && !paused && !input.isRunning { input.start() }
@@ -291,9 +323,14 @@ struct InstalledApp: Identifiable {
         if practice && NSApp.isActive { practiceEvent(event); return }
         // In Settings, a sideways swipe acts like going back a page.
         if NSApp.isActive && (event == .swipeLeft || event == .swipeRight) { settingsBackRequest += 1; return }
+        let isSwipe = event == .swipeLeft || event == .swipeRight
         guard !modifierKeyHeld(), !pause.isPaused(), permission, !NSApp.isActive,
               let app = NSWorkspace.shared.frontmostApplication, let bundle = app.bundleIdentifier,
-              app.processIdentifier != ProcessInfo.processInfo.processIdentifier, store.isEnabled(bundleIdentifier: bundle) else { return }
+              app.processIdentifier != ProcessInfo.processInfo.processIdentifier, store.isEnabled(bundleIdentifier: bundle) else {
+            if isSwipe, FrameProcessor.tracing { FrameProcessor.swipeLog.info("Swipe not routed (modifier, pause, permission or app off)") }
+            return
+        }
+        if isSwipe, FrameProcessor.tracing { FrameProcessor.swipeLog.info("Swipe \(event.rawValue, privacy: .public) → \(bundle, privacy: .public)") }
         let pid = app.processIdentifier
         let action: GestureAction
         switch event {
@@ -318,6 +355,7 @@ struct InstalledApp: Identifiable {
         let custom: Bool = { if case .custom = store.overrideMode(action: action, bundleIdentifier: bundle) { return true } else { return false } }()
         let rotation = action == .nextTab || action == .previousTab
         executor.execute(plan: plan, action: action, pid: pid, systemWide: custom || !rotation, isValid: { EMGGeneration() == inputGeneration }) { [weak self] success in
+            if isSwipe, FrameProcessor.tracing { FrameProcessor.swipeLog.info("Swipe action \(action.rawValue, privacy: .public) \(success ? "ran" : "FAILED", privacy: .public)") }
             guard let self, success else { return }
             if action == .toggleLeftSidebar || action == .toggleRightSidebar {
                 if self.lastSpaceChange >= firedAt && self.lastSpaceChange.timeIntervalSince(firedAt) <= 0.6 {
@@ -349,10 +387,11 @@ struct InstalledApp: Identifiable {
         }
     }
     /// Holding ⌘, ⌥, ⌃ or ⇧ means the touch is part of something else (a modified click, a
-    /// selection), so gestures stand down. Reads the physical keyboard, not posted events.
+    /// selection), so gestures stand down. Reads real key presses (see ModifierTracker): the
+    /// system's modifier state also reflects shortcuts we post, which blocked the next swipes.
     private func modifierKeyHeld() -> Bool {
-        // Our own system-wide shortcut posts leave their modifiers in the HID state for a moment.
-        guard !executor.postedSystemWideRecently() else { return false }
+        if modifiers.isRunning { return modifiers.anyHeld() }
+        // Without Accessibility there's no tap; the demo falls back to the system state.
         return !CGEventSource.flagsState(.hidSystemState).intersection([.maskCommand, .maskAlternate, .maskControl, .maskShift]).isEmpty
     }
     private func canHandleExternalInput() -> Bool {
@@ -377,6 +416,7 @@ struct InstalledApp: Identifiable {
     }
     private func revertSidebarIfNeeded() {
         lastSpaceChange = Date()
+        if FrameProcessor.tracing { FrameProcessor.swipeLog.info("Space changed\(self.sidebar == nil ? "" : "; reverting the sidebar toggle", privacy: .public)") }
         guard let pending = sidebar else { return }; sidebar = nil
         guard Date().timeIntervalSince(pending.time) <= 0.6 else { return }
         executor.execute(plan: pending.plan, action: pending.action, pid: pending.pid, allowBackground: true) { _ in }

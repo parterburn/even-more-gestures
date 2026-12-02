@@ -62,6 +62,11 @@ public final class ActionExecutor {
     private var cache: [String: AXUIElement] = [:]
     private let postLock = NSLock()
     private var lastSystemWidePost = Date.distantPast
+    /// Set on events this executor posts, so input watchers can skip them.
+    public var eventMarker: Int64 = 0
+    /// The modifiers the person is physically holding. After a system-wide shortcut, the
+    /// modifier state is set back to these, so the shortcut's ⌘ or ⇧ doesn't stay "down".
+    public var physicalModifiers: () -> CGEventFlags = { [] }
     public init() {}
     /// True shortly after a system-wide key post. Those posts carry modifier flags into the
     /// HID system state, which would otherwise read as the person holding ⌘, ⌃, ⌥ or ⇧.
@@ -141,11 +146,23 @@ public final class ActionExecutor {
     private func post(_ code: CGKeyCode, flags: CGEventFlags, pid: pid_t, systemWide: Bool = false, isValid: () -> Bool) -> Bool {
         guard let source = CGEventSource(stateID: .privateState), let down = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: true), let up = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: false) else { return false }
         down.flags = flags; up.flags = flags
+        down.setIntegerValueField(.eventSourceUserData, value: eventMarker)
+        up.setIntegerValueField(.eventSourceUserData, value: eventMarker)
         // Keyboard-layout lookup and AX attribute reads can outlive a focus or settings change.
         guard isValid() else { return false }
         if systemWide {
             postLock.lock(); lastSystemWidePost = Date(); postLock.unlock()
             down.post(tap: .cghidEventTap); up.post(tap: .cghidEventTap)
+            // A key posted at the HID level with modifier flags leaves those modifiers "down" in
+            // the system's state until some later real input. That read as the person holding ⌘
+            // and skipped the next gestures, and could turn their next click into a ⌘-click.
+            // Put the modifiers back to what is physically held.
+            if !flags.isEmpty, let restore = CGEvent(source: source) {
+                restore.type = .flagsChanged
+                restore.flags = physicalModifiers()
+                restore.setIntegerValueField(.eventSourceUserData, value: eventMarker)
+                restore.post(tap: .cghidEventTap)
+            }
         } else { down.postToPid(pid); up.postToPid(pid) }
         return true
     }

@@ -155,6 +155,8 @@ struct GestureOptionsSheet: View {
                 Text("Swipe left to toggle left sidebar (default)").tag(false)
                 Text("Swipe left to toggle right sidebar").tag(true)
             }
+            Text("In apps with a sidebar gesture, this swipe no longer switches Spaces.\nHold ⌘ while swiping to switch Spaces instead.")
+                .font(.system(size:12)).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
         case .click:
             menuRow("Works with", nil, selection:$model.threeFingerTap) {
                 Text("Click + tap (default)").tag(true)
@@ -194,7 +196,27 @@ struct GestureOptionsSheet: View {
         HStack(alignment:.firstTextBaseline) {
             label(title, caption)
             Spacer(minLength:16)
-            Picker(title, selection:selection, content:options).labelsHidden().pickerStyle(.menu).fixedSize()
+            Picker(title, selection:selection, content:options).labelsHidden().pickerStyle(.menu)
+                .buttonStyle(.borderless) // System Settings look: plain value text and a gray ⌃⌄, no bordered box
+                .fixedSize()
+                .popUpHover()
         }.contentShape(Rectangle())
     }
+}
+
+/// System Settings tints a borderless pop-up with a rounded gray fill while the pointer is over it.
+private struct PopUpHover: ViewModifier {
+    @State private var hovering = false
+    @Environment(\.isEnabled) private var isEnabled
+    func body(content: Content) -> some View {
+        content
+            .padding(.horizontal,8).padding(.vertical,3)
+            .background(RoundedRectangle(cornerRadius:7,style:.continuous).fill(Color.primary.opacity(hovering && isEnabled ? 0.08 : 0)))
+            .padding(.horizontal,-8).padding(.vertical,-3)
+            .onHover { hovering = $0 }
+            .animation(.easeOut(duration:0.12), value:hovering)
+    }
+}
+extension View {
+    func popUpHover() -> some View { modifier(PopUpHover()) }
 }

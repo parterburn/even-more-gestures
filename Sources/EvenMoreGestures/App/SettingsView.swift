@@ -28,6 +28,7 @@ struct SettingsView: View {
                 Image(nsImage:NSApp.applicationIconImage).resizable().interpolation(.high).frame(width:52,height:52)
                 VStack(alignment:.leading,spacing:4) {
                     Text("Even More Gestures").font(.system(size:20,weight:.semibold))
+                    Text("Trackpad gestures for tabs, sidebars, and links in your apps.").font(.system(size:14)).foregroundStyle(.secondary)
                 }
                 Spacer()
                 // The Accessibility banner below already says this.
@@ -422,11 +423,35 @@ struct SettingsView: View {
                     }
                     Spacer()
                     let mode = model.store.overrideMode(action:action,bundleIdentifier:app.id)
+                    // Same System Settings-style pop-up as the Options sheet; bold when it differs from the default.
+                    // A pop-up button draws its own title and ignores font weight, so this is a menu with
+                    // a plain SwiftUI label (which keeps the bold) around an inline picker (which keeps the checkmark).
+                    let choiceTitle: String = { switch mode { case .useDefault: return "Default"; case .off: return "Off"; case .custom: return "Custom" } }()
                     Menu {
-                        Button("Default") { model.store.setOverride(.useDefault,action:action,bundleIdentifier:app.id) }
-                        Button("Off") { model.store.setOverride(.off,action:action,bundleIdentifier:app.id) }
-                        Button("Custom shortcut…") { editing = ShortcutSelection(app:app,action:action) }
-                    } label: { Text(modeLabel(mode)).frame(width:80,alignment:.trailing) }.menuStyle(.borderlessButton).fixedSize()
+                        Picker(action.gestureName(inverted:model.invert), selection:overrideChoice(app:app,action:action,mode:mode)) {
+                            Text("Default").tag(OverrideChoice.useDefault)
+                            Text("Off").tag(OverrideChoice.off)
+                            if case .custom = mode {
+                                Text("Custom").tag(OverrideChoice.custom)
+                            } else {
+                                Text("Custom Shortcut…").tag(OverrideChoice.custom)
+                            }
+                        }.labelsHidden().pickerStyle(.inline)
+                        if case .custom = mode {
+                            Divider()
+                            Button("Edit Shortcut…") { editing = ShortcutSelection(app:app,action:action) }
+                        }
+                    } label: {
+                        HStack(spacing:5) {
+                            Text(choiceTitle).font(.system(size:13,weight:mode == .useDefault ? .regular : .semibold))
+                            Image(systemName:"chevron.up.chevron.down").font(.system(size:9,weight:.semibold)).foregroundStyle(.secondary)
+                        }.contentShape(Rectangle())
+                    }
+                    .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
+                    .fixedSize()
+                    .popUpHover()
+                    // Rebuild when the shortcut sheet closes, so a cancelled "Custom Shortcut…" doesn't stay shown.
+                    .id("\(action.rawValue)-\(editing == nil)")
                 }.opacity(actionEnabled ? 1 : 0.45).disabled(!actionEnabled)
             }
         }.padding(16)
@@ -493,7 +518,21 @@ struct SettingsView: View {
     private func formattedShortcut(_ shortcut: String) -> String {
         shortcut.replacingOccurrences(of:"cmd+",with:"⌘").replacingOccurrences(of:"ctrl+",with:"⌃").replacingOccurrences(of:"alt+",with:"⌥").replacingOccurrences(of:"shift+",with:"⇧").uppercased()
     }
-    private func modeLabel(_ mode: ActionOverride) -> String { switch mode {case .useDefault:return "Default";case .off:return "Off";case .custom:return "Custom"} }
+    private enum OverrideChoice: Hashable { case useDefault, off, custom, edit }
+    /// Default and Off apply at once; Custom (or Edit) opens the shortcut sheet and keeps the current value until it's saved.
+    private func overrideChoice(app: InstalledApp, action: GestureAction, mode: ActionOverride) -> Binding<OverrideChoice> {
+        Binding(get: {
+            switch mode { case .useDefault: return .useDefault; case .off: return .off; case .custom: return .custom }
+        }, set: { choice in
+            switch choice {
+            case .useDefault: model.store.setOverride(.useDefault,action:action,bundleIdentifier:app.id)
+            case .off: model.store.setOverride(.off,action:action,bundleIdentifier:app.id)
+            case .custom, .edit:
+                if case .custom = mode, choice == .custom { return }
+                editing = ShortcutSelection(app:app,action:action)
+            }
+        })
+    }
     private var generalView: some View {
         VStack(alignment:.leading,spacing:18) {
             VStack(spacing:16) {

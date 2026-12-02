@@ -55,6 +55,34 @@ final class ThreeFingerContactState {
     func threeFingersHaveMoved() -> Bool { lock.lock(); defer { lock.unlock() }; return touches.values.contains { $0.moved } }
 }
 
+/// How many fingers are on each trackpad, for code outside the touch thread.
+final class FingerCountState {
+    private struct Touch { var count = 0; var sawFour = false; var lastFour: TimeInterval = 0 }
+    /// A Dock swipe can start a moment after a quick flick's first or last finger has moved on.
+    static let recentFour: TimeInterval = 0.25
+    private let lock = NSLock()
+    private var touches: [UInt: Touch] = [:]
+    var now: () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
+    func update(device: UInt, count: Int) {
+        lock.lock(); defer { lock.unlock() }
+        var touch = touches[device] ?? Touch()
+        touch.count = count
+        if count == 4 { touch.sawFour = true; touch.lastFour = now() }
+        if count == 0 { touch.sawFour = false }
+        touches[device] = touch
+    }
+    func reset() { lock.lock(); touches.removeAll(); lock.unlock() }
+    /// A four-finger touch is under way: four fingers are down, or were during this touch (one
+    /// may have lifted early or a thumb landed), or were a moment ago.
+    func fourFingersDown() -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        let time = now()
+        return touches.values.contains { ($0.count >= 3 && $0.sawFour) || time - $0.lastFour <= Self.recentFour }
+    }
+    /// Current finger counts, for diagnostics.
+    func describe() -> String { lock.lock(); defer { lock.unlock() }; return touches.values.map { "\($0.count)\($0.sawFour ? "*" : "")" }.joined(separator: ",") }
+}
+
 final class FrameProcessor {
     private var engines: [UInt: GestureEngine] = [:]
     private var tapRecognizers: [UInt: ThreeFingerTapRecognizer] = [:]
@@ -64,21 +92,32 @@ final class FrameProcessor {
     private let threeFingerContacts: ThreeFingerContactState
     var deliver: ((GestureEvent, UInt64) -> Void)?
     var deliverTap: ((UInt64) -> Void)?
+    let fingerCount = FingerCountState()
     init(threeFingerContacts: ThreeFingerContactState) { self.threeFingerContacts = threeFingerContacts }
     /// Peak rotation per session, so the hold-to-repeat threshold can be tuned against real hands:
     /// log stream --level info --predicate 'subsystem == "app.evenmoregestures.mac" AND category == "rotation"'
     private static let rotationLog = Logger(subsystem: "app.evenmoregestures.mac", category: "rotation")
+    /// Four-finger swipe diagnostics, on with: defaults write app.evenmoregestures.mac logDockSwipes -bool YES
+    static let swipeLog = Logger(subsystem: "app.evenmoregestures.mac", category: "dockswipe")
+    static let tracing = UserDefaults.standard.bool(forKey: "logDockSwipes")
     func process(device: UInt, contacts: UnsafePointer<EMGContact>?, count: Int32, timestamp: Double, generation: UInt64, rotation: Double, pinchFingers: Int32, continuous: Bool = true) {
         if generation != lastGeneration {
+            if Self.tracing, !down.isEmpty { Self.swipeLog.info("Touch reset while fingers down; ignoring them until they lift") }
             blocked.formUnion(down)
             engines.removeAll(keepingCapacity: true); tapRecognizers.removeAll(keepingCapacity: true); threeFingerContacts.reset(); lastGeneration = generation
         }
+        // Five or more contacts arrive as five; only four counts as a four-finger touch.
+        fingerCount.update(device: device, count: Int(count))
         if count == 0 { down.remove(device); blocked.remove(device) }
         else { down.insert(device) }
         guard !blocked.contains(device) else { return }
         let engine: GestureEngine
         if let existing = engines[device] { engine = existing }
-        else { engine = GestureEngine(configuration: .init(rotationStepDegrees: rotation, pinchFingerCount: Int(pinchFingers), continuousRotation: continuous)); engines[device] = engine }
+        else {
+            engine = GestureEngine(configuration: .init(rotationStepDegrees: rotation, pinchFingerCount: Int(pinchFingers), continuousRotation: continuous))
+            if Self.tracing { engine.trace = { Self.swipeLog.info("Engine: \($0, privacy: .public)") } }
+            engines[device] = engine
+        }
         let events = withUnsafeTemporaryAllocation(of: TouchContact.self, capacity: 5) { buffer -> [GestureEvent] in
             let n = min(5, max(0, Int(count)))
             var validContacts = true
@@ -195,10 +234,13 @@ final class FrameProcessor {
     }
     /// Three fingers are on the trackpad now. The demo uses it to tell a 3-finger click from a plain one.
     func threeFingersDown() -> Bool { threeFingerContacts.hasThreeFingerContacts() }
+    /// Four fingers are on a trackpad now, so a Dock swipe starting now is a 4-finger swipe.
+    func fourFingersDown() -> Bool { isRunning && processor.fingerCount.fourFingersDown() }
+    func fingerCountDescription() -> String { "\(isRunning ? "" : "stopped ")\(processor.fingerCount.describe())" }
     /// A physical 3-finger press in the last second. The demo uses it to ignore the plain click
     /// that the same press may also deliver to its link.
     func threeFingerPressedRecently() -> Bool { Date().timeIntervalSince(clickController.lastThreeFingerPress) < 1 }
-    func stop() { clickController.stop(); EMGStop(); threeFingerContacts.reset(); isRunning = false; deviceCount = 0 }
+    func stop() { clickController.stop(); EMGStop(); threeFingerContacts.reset(); processor.fingerCount.reset(); isRunning = false; deviceCount = 0 }
     func suspend() { suspended = true; reconnect?.cancel(); stop() }
     func resume() { suspended = false; start() }
     func resetGestureSessions() { EMGReset(rotation, pinchFingers, continuous); threeFingerContacts.reset() }
