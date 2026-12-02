@@ -77,7 +77,7 @@ struct PracticeView: View {
                     Text(model.lastEvent).font(.system(size:10)).foregroundStyle(.secondary)
                 }.frame(maxWidth:.infinity)
                 if model.practiceRightSidebar { Divider(); sidebar("Right sidebar") }
-            }.frame(height:150) // Fixed, so showing a sidebar never resizes the demo.
+            }.frame(height:190) // Fixed at the height with sidebars, so showing one never resizes the demo.
             .animation(.easeOut(duration:0.15), value:model.practiceLeftSidebar).animation(.easeOut(duration:0.15), value:model.practiceRightSidebar)
             Divider()
             HStack(spacing:12) {
