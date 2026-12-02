@@ -9,8 +9,11 @@ BUILD_NUMBER="${BUILD_NUMBER:-3}"
 # Set ARCHS (space-separated) to override, for example ARCHS=arm64 for a quick local build.
 ARCH_FLAGS=()
 for arch in ${ARCHS:-arm64 x86_64}; do ARCH_FLAGS+=(--arch "$arch"); done
-swift build -c "$CONFIG" "${ARCH_FLAGS[@]}" --disable-sandbox --cache-path .build/cache --scratch-path .build
-BIN_DIR="$(swift build -c "$CONFIG" "${ARCH_FLAGS[@]}" --disable-sandbox --cache-path .build/cache --scratch-path .build --show-bin-path)"
+# Const values let Scripts/extract-app-intents.sh describe the App Shortcuts to the system,
+# the way Xcode's "Extract App Intents Metadata" step does.
+CONST_FLAGS=(-Xswiftc -emit-const-values -Xswiftc -Xfrontend -Xswiftc -const-gather-protocols-file -Xswiftc -Xfrontend -Xswiftc "$PWD/Scripts/const-gather-protocols.json")
+swift build -c "$CONFIG" "${ARCH_FLAGS[@]}" "${CONST_FLAGS[@]}" --disable-sandbox --cache-path .build/cache --scratch-path .build
+BIN_DIR="$(swift build -c "$CONFIG" "${ARCH_FLAGS[@]}" "${CONST_FLAGS[@]}" --disable-sandbox --cache-path .build/cache --scratch-path .build --show-bin-path)"
 APP="$PWD/build/Even More Gestures.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Frameworks"
@@ -53,6 +56,12 @@ if [ "${REQUIRE_DEVELOPER_ID:-0}" != "1" ] && [ -z "${APP_VERSION_SET:-}" ] && [
   plutil -replace CFBundleShortVersionString -string "0.0.0-dev" "$APP/Contents/Info.plist"
   plutil -replace CFBundleVersion -string "999999" "$APP/Contents/Info.plist"
   echo "Local build: automatic update checks off, version 0.0.0-dev (999999) so Sparkle never offers the release"
+fi
+# App Shortcuts metadata must be in the bundle before signing. Release builds fail without
+# it; local builds only warn, since the processor's flags are not public and can change.
+if ! Scripts/extract-app-intents.sh "$APP" "$BIN_DIR"; then
+  if [ "${REQUIRE_DEVELOPER_ID:-0}" = "1" ]; then exit 1; fi
+  echo "warning: built without App Shortcuts metadata, so Spotlight won't find the app by \"trackpad\"" >&2
 fi
 # Prefer an explicit identity, then automatically use an installed Developer ID.
 # Set REQUIRE_DEVELOPER_ID=1 for release jobs so they cannot silently fall back
