@@ -278,7 +278,7 @@ struct SettingsView: View {
     private func subSettings<Content: View>(preview: PreviewGesture, @ViewBuilder _ content: () -> Content) -> some View {
         VStack(alignment:.leading,spacing:12) { content() }
             .font(.system(size:12)).toggleStyle(.switch).controlSize(.small)
-            .padding(.leading,53).padding(.trailing,16).padding(.bottom,14)
+            .padding(.leading,55).padding(.trailing,16).padding(.bottom,14)
             .contentShape(Rectangle()).onHover { if $0 { model.preview = preview } }
     }
     private func subLabel(_ title: String, _ caption: String?) -> some View {
@@ -296,8 +296,8 @@ struct SettingsView: View {
     }
     private func gestureRow(_ title: String, subtitle: String, icon: String, binding: Binding<Bool>, preview: PreviewGesture) -> some View {
         HStack(spacing:13) {
-            Image(systemName:icon).font(.system(size:17)).foregroundStyle(.blue).frame(width:24)
-            VStack(alignment:.leading,spacing:4) { Text(title).font(.system(size:13,weight:.medium)); Text(subtitle).font(.system(size:12)).foregroundStyle(.primary.opacity(0.65)) }
+            Image(systemName:icon).font(.system(size:20)).foregroundStyle(.blue).frame(width:26)
+            VStack(alignment:.leading,spacing:4) { Text(title).font(.system(size:15,weight:.semibold)); Text(subtitle).font(.system(size:12)).foregroundStyle(.secondary) }
             Spacer()
             Toggle(title,isOn:binding).labelsHidden().toggleStyle(.switch).controlSize(.small)
         }.padding(.horizontal,16).padding(.vertical,13).contentShape(Rectangle()).onHover { if $0 { model.preview = preview } }
