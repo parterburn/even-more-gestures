@@ -2530,6 +2530,24 @@
     "bundleIdentifier": "com.apple.MobileSMS",
     "name": "Messages",
     "actions": {
+      "nextTab": {
+        "menuPaths": [
+          [
+            "Window",
+            "Go to Next Conversation"
+          ]
+        ],
+        "shortcut": "ctrl+tab"
+      },
+      "previousTab": {
+        "menuPaths": [
+          [
+            "Window",
+            "Go to Previous Conversation"
+          ]
+        ],
+        "shortcut": "ctrl+shift+tab"
+      },
       "toggleLeftSidebar": {
         "menuPaths": [
           [
@@ -2544,9 +2562,9 @@
         "shortcut": null
       }
     },
-    "rotateEnabled": false,
+    "rotateEnabled": true,
     "closeEnabled": false,
-    "verification": "Starter preset \u2022 physical verification pending"
+    "verification": "Paul's mapping, 2026-12-02: rotate switches conversations (Window > Go to Next/Previous Conversation, ctrl+tab / ctrl+shift+tab)"
   },
   {
     "bundleIdentifier": "com.apple.iBooksX",
