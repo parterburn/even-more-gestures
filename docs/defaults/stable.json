@@ -2711,8 +2711,208 @@
       "closeEnabled": false,
       "name": "Gemini",
       "rotateEnabled": false
+    },
+    {
+      "actions": {
+        "nextTab": {
+          "menuPaths": [],
+          "shortcut": "ctrl+tab"
+        },
+        "previousTab": {
+          "menuPaths": [],
+          "shortcut": "ctrl+shift+tab"
+        },
+        "toggleLeftSidebar": {
+          "menuPaths": [],
+          "shortcut": "tab"
+        },
+        "toggleRightSidebar": {
+          "menuPaths": [],
+          "shortcut": "shift+tab"
+        }
+      },
+      "bundleIdentifier": "com.adobe.Photoshop",
+      "closeEnabled": false,
+      "name": "Adobe Photoshop",
+      "rotateEnabled": true
+    },
+    {
+      "actions": {
+        "nextTab": {
+          "menuPaths": [],
+          "shortcut": "cmd+`"
+        },
+        "previousTab": {
+          "menuPaths": [],
+          "shortcut": "cmd+shift+`"
+        },
+        "toggleLeftSidebar": {
+          "menuPaths": [],
+          "shortcut": "tab"
+        },
+        "toggleRightSidebar": {
+          "menuPaths": [],
+          "shortcut": "shift+tab"
+        }
+      },
+      "bundleIdentifier": "com.adobe.illustrator",
+      "closeEnabled": false,
+      "name": "Adobe Illustrator",
+      "rotateEnabled": true
+    },
+    {
+      "actions": {
+        "nextTab": {
+          "menuPaths": [],
+          "shortcut": "cmd+`"
+        },
+        "previousTab": {
+          "menuPaths": [],
+          "shortcut": "cmd+shift+`"
+        }
+      },
+      "bundleIdentifier": "com.adobe.InDesign",
+      "closeEnabled": false,
+      "name": "Adobe InDesign",
+      "rotateEnabled": true
+    },
+    {
+      "actions": {
+        "nextTab": {
+          "menuPaths": [],
+          "shortcut": "cmd+]"
+        },
+        "previousTab": {
+          "menuPaths": [],
+          "shortcut": "cmd+["
+        },
+        "toggleLeftSidebar": {
+          "menuPaths": [],
+          "shortcut": "tab"
+        },
+        "toggleRightSidebar": {
+          "menuPaths": [],
+          "shortcut": "shift+tab"
+        }
+      },
+      "bundleIdentifier": "com.adobe.LightroomClassicCC7",
+      "closeEnabled": false,
+      "name": "Adobe Lightroom Classic",
+      "rotateEnabled": true
+    },
+    {
+      "actions": {
+        "nextTab": {
+          "menuPaths": [],
+          "shortcut": "ctrl+tab"
+        },
+        "previousTab": {
+          "menuPaths": [],
+          "shortcut": "ctrl+shift+tab"
+        },
+        "toggleLeftSidebar": {
+          "menuPaths": [],
+          "shortcut": "cmd+\\"
+        }
+      },
+      "bundleIdentifier": "com.figma.Desktop",
+      "closeEnabled": false,
+      "name": "Figma",
+      "rotateEnabled": true
+    },
+    {
+      "actions": {
+        "nextTab": {
+          "menuPaths": [
+            [
+              "Window",
+              "Show Next Tab"
+            ]
+          ],
+          "shortcut": "ctrl+tab"
+        },
+        "previousTab": {
+          "menuPaths": [
+            [
+              "Window",
+              "Show Previous Tab"
+            ]
+          ],
+          "shortcut": "ctrl+shift+tab"
+        },
+        "toggleLeftSidebar": {
+          "menuPaths": [],
+          "shortcut": "cmd+alt+1"
+        },
+        "toggleRightSidebar": {
+          "menuPaths": [],
+          "shortcut": "cmd+alt+2"
+        }
+      },
+      "bundleIdentifier": "com.bohemiancoding.sketch3",
+      "closeEnabled": false,
+      "name": "Sketch",
+      "rotateEnabled": true
+    },
+    {
+      "actions": {
+        "toggleLeftSidebar": {
+          "menuPaths": [],
+          "shortcut": "ctrl+cmd+1"
+        },
+        "toggleRightSidebar": {
+          "menuPaths": [],
+          "shortcut": "cmd+4"
+        }
+      },
+      "bundleIdentifier": "com.apple.FinalCut",
+      "closeEnabled": false,
+      "name": "Final Cut Pro",
+      "rotateEnabled": false
+    },
+    {
+      "actions": {
+        "toggleLeftSidebar": {
+          "menuPaths": [
+            [
+              "View",
+              "Show Inspector"
+            ],
+            [
+              "View",
+              "Hide Inspector"
+            ]
+          ],
+          "shortcut": "i"
+        },
+        "toggleRightSidebar": {
+          "menuPaths": [
+            [
+              "View",
+              "Show Browser"
+            ],
+            [
+              "View",
+              "Hide Browser"
+            ],
+            [
+              "View",
+              "Show Browsers"
+            ],
+            [
+              "View",
+              "Hide Browsers"
+            ]
+          ],
+          "shortcut": "b"
+        }
+      },
+      "bundleIdentifier": "com.apple.logic10",
+      "closeEnabled": false,
+      "name": "Logic Pro",
+      "rotateEnabled": false
     }
   ],
-  "revision": 7,
+  "revision": 8,
   "schemaVersion": 1
 }
