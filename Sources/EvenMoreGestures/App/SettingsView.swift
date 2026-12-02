@@ -273,6 +273,8 @@ struct SettingsView: View {
             HStack(spacing:10) {
                 TextField("Search your apps",text:$search).textFieldStyle(.roundedBorder)
                     .focused($searchFocused)
+                    // Focus lands here on every visit so typing searches; the ring would flash each time.
+                    .focusEffectDisabled()
                     // Focus after the grid is on screen, so it lands when switching tabs or coming back from an app.
                     .onAppear { DispatchQueue.main.async { searchFocused = true } }
                     .background {
