@@ -501,9 +501,9 @@ struct SettingsView: View {
                 Button("Input Monitoring settings…") { model.openInputMonitoring() }.buttonStyle(.link)
             }.font(.system(size:12)).padding(16).card()
             sectionLabel("COMPATIBILITY")
+            Text("Some gestures may not work in full-screen apps or while switching Spaces.").font(.caption).foregroundStyle(.secondary)
             if model.conflicts.isEmpty { banner("No other gesture utilities detected.",icon:"checkmark.shield",color:.green) }
             ForEach(model.conflicts,id:\.self) { banner($0,icon:"exclamationmark.triangle",color:.orange) }
-            Text("Some gestures may not work in full-screen apps or while switching Spaces.").font(.caption).foregroundStyle(.secondary)
             sectionLabel("EDIT WITH AI")
             ConfigTransferCard(model:model).font(.system(size:12)).padding(16).frame(maxWidth:.infinity,alignment:.leading).card()
             sectionLabel("UPDATES & ABOUT")
