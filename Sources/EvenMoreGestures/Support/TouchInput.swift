@@ -55,6 +55,19 @@ final class ThreeFingerContactState {
     func threeFingersHaveMoved() -> Bool { lock.lock(); defer { lock.unlock() }; return touches.values.contains { $0.moved } }
 }
 
+/// How many fingers are on each trackpad right now, for code outside the touch thread.
+final class FingerCountState {
+    private let lock = NSLock()
+    private var counts: [UInt: Int] = [:]
+    func update(device: UInt, count: Int) {
+        lock.lock(); defer { lock.unlock() }
+        if count == 0 { counts.removeValue(forKey: device) } else { counts[device] = count }
+    }
+    func reset() { lock.lock(); counts.removeAll(); lock.unlock() }
+    /// Exactly four fingers on some trackpad.
+    func fourFingersDown() -> Bool { lock.lock(); defer { lock.unlock() }; return counts.values.contains(4) }
+}
+
 final class FrameProcessor {
     private var engines: [UInt: GestureEngine] = [:]
     private var tapRecognizers: [UInt: ThreeFingerTapRecognizer] = [:]
@@ -64,6 +77,7 @@ final class FrameProcessor {
     private let threeFingerContacts: ThreeFingerContactState
     var deliver: ((GestureEvent, UInt64) -> Void)?
     var deliverTap: ((UInt64) -> Void)?
+    let fingerCount = FingerCountState()
     init(threeFingerContacts: ThreeFingerContactState) { self.threeFingerContacts = threeFingerContacts }
     /// Peak rotation per session, so the hold-to-repeat threshold can be tuned against real hands:
     /// log stream --level info --predicate 'subsystem == "app.evenmoregestures.mac" AND category == "rotation"'
@@ -73,6 +87,8 @@ final class FrameProcessor {
             blocked.formUnion(down)
             engines.removeAll(keepingCapacity: true); tapRecognizers.removeAll(keepingCapacity: true); threeFingerContacts.reset(); lastGeneration = generation
         }
+        // Five or more contacts arrive as five; only four counts as a four-finger touch.
+        fingerCount.update(device: device, count: Int(count))
         if count == 0 { down.remove(device); blocked.remove(device) }
         else { down.insert(device) }
         guard !blocked.contains(device) else { return }
@@ -195,10 +211,12 @@ final class FrameProcessor {
     }
     /// Three fingers are on the trackpad now. The demo uses it to tell a 3-finger click from a plain one.
     func threeFingersDown() -> Bool { threeFingerContacts.hasThreeFingerContacts() }
+    /// Four fingers are on a trackpad now, so a Dock swipe starting now is a 4-finger swipe.
+    func fourFingersDown() -> Bool { isRunning && processor.fingerCount.fourFingersDown() }
     /// A physical 3-finger press in the last second. The demo uses it to ignore the plain click
     /// that the same press may also deliver to its link.
     func threeFingerPressedRecently() -> Bool { Date().timeIntervalSince(clickController.lastThreeFingerPress) < 1 }
-    func stop() { clickController.stop(); EMGStop(); threeFingerContacts.reset(); isRunning = false; deviceCount = 0 }
+    func stop() { clickController.stop(); EMGStop(); threeFingerContacts.reset(); processor.fingerCount.reset(); isRunning = false; deviceCount = 0 }
     func suspend() { suspended = true; reconnect?.cancel(); stop() }
     func resume() { suspended = false; start() }
     func resetGestureSessions() { EMGReset(rotation, pinchFingers, continuous); threeFingerContacts.reset() }

@@ -33,6 +33,7 @@ struct InstalledApp: Identifiable {
     let store = PresetStore()
     let input = TouchInputController()
     let executor = ActionExecutor()
+    let dockSwipeGuard = DockSwipeGuard()
     @Published var settingsVisible = false
     @Published var permission = AXIsProcessTrusted()
     @Published var conflicts: [String] = []
@@ -131,6 +132,9 @@ struct InstalledApp: Identifiable {
         input.onThreeFingerTap = { [weak self] in self?.handleThreeFingerTap() }
         input.shouldHandleClick = { [weak self] in self?.canHandleExternalInput() ?? false }
         input.onThreeFingerClick = { [weak self] in self?.handleDemoThreeFingerClick() }
+        dockSwipeGuard.shouldSuppress = { [weak self] in
+            MainActor.assumeIsolated { self?.shouldKeepSwipeFromDock() ?? false }
+        }
         input.setRotationStep(rotationStep)
         input.setContinuousRotation(continuousTabbing)
         input.setPinchFingers(pinchFingerCount)
@@ -167,8 +171,21 @@ struct InstalledApp: Identifiable {
         }.store(in: &subscriptions)
     }
     private func save(_ value: Bool, _ key: String) { UserDefaults.standard.set(value, forKey: key) }
+    /// A 4-finger sideways swipe is starting. True when it will toggle a sidebar here, so macOS
+    /// shouldn't also switch Spaces with it. Where it does nothing, Spaces still switch.
+    private func shouldKeepSwipeFromDock() -> Bool {
+        guard input.fourFingersDown(), swipeEnabled, permission, !pause.isPaused(), !modifierKeyHeld() else { return false }
+        // In Settings a sideways swipe goes back a page, and in the demo it shows the sidebars.
+        if NSApp.isActive { return true }
+        guard let app = NSWorkspace.shared.frontmostApplication, let bundle = app.bundleIdentifier,
+              store.isEnabled(bundleIdentifier: bundle) else { return false }
+        return [GestureAction.toggleLeftSidebar, .toggleRightSidebar].contains {
+            isGestureEnabled($0) && store.plan(action: $0, bundleIdentifier: bundle) != nil
+        }
+    }
     func refreshPermission() {
         let current = AXIsProcessTrusted()
+        if current { dockSwipeGuard.start() } else { dockSwipeGuard.stop() }
         guard current != permission else {
             if current { stopPermissionPolling() }
             if current && !paused && !input.isRunning { input.start() }
