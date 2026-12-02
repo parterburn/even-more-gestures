@@ -2560,11 +2560,24 @@
           ]
         ],
         "shortcut": null
+      },
+      "toggleRightSidebar": {
+        "menuPaths": [
+          [
+            "Conversation",
+            "Show Details"
+          ],
+          [
+            "Conversation",
+            "Hide Details"
+          ]
+        ],
+        "shortcut": "alt+cmd+i"
       }
     },
     "rotateEnabled": true,
     "closeEnabled": false,
-    "verification": "Paul's mapping, 2026-12-02: rotate switches conversations (Window > Go to Next/Previous Conversation, ctrl+tab / ctrl+shift+tab)"
+    "verification": "Paul's mapping, 2026-12-02: rotate switches conversations (Window > Go to Next/Previous Conversation, ctrl+tab / ctrl+shift+tab); right swipe toggles Conversation > Show Details (alt+cmd+i)"
   },
   {
     "bundleIdentifier": "com.apple.iBooksX",
