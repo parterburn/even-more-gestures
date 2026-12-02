@@ -408,6 +408,9 @@ struct SettingsView: View {
             Button { withAnimation(.easeInOut(duration:0.15)) { selectedApp = nil } } label: {
                 Image(systemName:"chevron.left").font(.system(size:13,weight:.semibold)).frame(width:22,height:22).contentShape(Rectangle())
             }.buttonStyle(.borderless).help("All apps").keyboardShortcut("[", modifiers:.command)
+            // Esc also goes back to the grid.
+            Button("") { withAnimation(.easeInOut(duration:0.15)) { selectedApp = nil } }
+                .keyboardShortcut(.escape, modifiers:[]).frame(width:0,height:0).opacity(0).accessibilityHidden(true)
             Image(nsImage:app.icon).resizable().frame(width:32,height:32)
             Text(app.name).font(.system(size:14,weight:.semibold))
             Text(app.isCustom ? "Added" : "Preset").font(.system(size:9,weight:.medium)).foregroundStyle(.secondary).padding(.horizontal,7).padding(.vertical,3).background(.quaternary,in:Capsule())
