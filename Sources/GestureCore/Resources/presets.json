@@ -2205,6 +2205,36 @@
     "verification": "Starter preset \u2022 physical verification pending"
   },
   {
+    "bundleIdentifier": "com.apple.AddressBook",
+    "name": "Contacts",
+    "actions": {
+      "toggleLeftSidebar": {
+        "menuPaths": [
+          [
+            "View",
+            "Show Sidebar"
+          ],
+          [
+            "View",
+            "Hide Sidebar"
+          ],
+          [
+            "View",
+            "Show Groups"
+          ],
+          [
+            "View",
+            "Hide Groups"
+          ]
+        ],
+        "shortcut": "ctrl+cmd+s"
+      }
+    },
+    "rotateEnabled": false,
+    "closeEnabled": false,
+    "verification": "Starter preset \u2022 physical verification pending"
+  },
+  {
     "bundleIdentifier": "com.apple.mail",
     "name": "Mail",
     "actions": {

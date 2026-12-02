@@ -6,7 +6,7 @@ final class PresetTests: XCTestCase {
     @MainActor func testSafeDefaultsAndExplicitOverrides() throws {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString).appendingPathComponent("overrides.json")
         let store = PresetStore(file:file)
-        XCTAssertEqual(store.presets.count,52)
+        XCTAssertEqual(store.presets.count,53)
         XCTAssertNil(store.error)
         for id in ["com.apple.Terminal","com.googlecode.iterm2","com.mitchellh.ghostty","dev.warp.Warp-Stable"] { XCTAssertNil(store.plan(action:.closeTab,bundleIdentifier:id)) }
         for id in ["com.apple.Preview","com.apple.Photos","com.apple.Maps"] { XCTAssertNil(store.plan(action:.nextTab,bundleIdentifier:id)) }
@@ -76,6 +76,8 @@ final class PresetTests: XCTestCase {
         XCTAssertNotNil(KeyShortcut.parse("alt+shift+cmd+n"))
         XCTAssertEqual(store.plan(action:.toggleLeftSidebar,bundleIdentifier:"com.apple.Preview")?.shortcut,"alt+cmd+1")
         XCTAssertEqual(store.plan(action:.toggleRightSidebar,bundleIdentifier:"com.apple.Preview")?.shortcut,"alt+cmd+2")
+        XCTAssertEqual(store.plan(action:.toggleLeftSidebar,bundleIdentifier:"com.apple.AddressBook")?.shortcut,"ctrl+cmd+s")
+        XCTAssertNil(store.plan(action:.closeTab,bundleIdentifier:"com.apple.AddressBook"))
         XCTAssertEqual(store.plan(action:.toggleRightSidebar,bundleIdentifier:"com.anthropic.claudefordesktop")?.shortcut,"cmd+.")
         XCTAssertTrue(store.plan(action:.toggleLeftSidebar,bundleIdentifier:"com.anthropic.claudefordesktop")?.menuPaths.contains(["View","Toggle Sidebar"]) == true)
         XCTAssertNotNil(KeyShortcut.parse("cmd+."))
