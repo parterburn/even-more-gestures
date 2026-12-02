@@ -90,6 +90,11 @@ public final class GestureEngine {
     private var centroidTravel = 0.0
     private var spreadTravel = 0.0
     private var swipeCommitted = false
+    /// The swipe that already fired while these four fingers stay down. Another swipe can fire
+    /// without lifting: the opposite way at once, or the same way after the fingers pause.
+    private var lastSwipe: GestureEvent?
+    /// When the four fingers last moved, to detect a pause between swipes.
+    private var stillSince = 0.0
     /// Largest |rotation| reached in the current two-finger session.
     private var peakRotation = 0.0
     /// Hold-to-repeat: the rotation where the fingers last came to rest, and when.
@@ -113,6 +118,10 @@ public final class GestureEngine {
     private static let swipeDistance = 0.10
     /// Travel after which a four-finger swipe survives one finger lifting early.
     private static let swipeCommitDistance = 0.06
+    /// Holding four fingers still this long after a swipe lets the same swipe fire again.
+    static let swipeRearmPause = 0.150
+    /// Frame-to-frame finger travel below this counts as holding still.
+    private static let swipeStillTravel = 0.002
     /// Total rotation (degrees from where the fingers landed) before holding still repeats.
     /// A two-finger twist tops out around 90–120° for most hands; tune against the peak
     /// rotation logged by the app (see FrameProcessor) rather than by guesswork.
@@ -138,6 +147,8 @@ public final class GestureEngine {
         centroidTravel = 0
         spreadTravel = 0
         swipeCommitted = false
+        lastSwipe = nil
+        stillSince = 0
         lingering = ContactFrame()
         peakRotation = 0
         holdAnchor = 0
@@ -329,6 +340,19 @@ public final class GestureEngine {
     }
 
     private func trackFourFingerSwipe(_ current: ContactFrame) -> [GestureEvent] {
+        let timestamp = lastTimestamp ?? 0
+        if lastSwipe != nil {
+            // After a swipe, a finger lifting ends re-arming: wait for the rest to lift as before.
+            guard current.count == 4, current.hasSameIDs(as: baseline) else { consume(current); return [] }
+            if let step = current.meanOffset(from: lastFrame), hypot(step.x, step.y) >= Self.swipeStillTravel {
+                stillSince = timestamp
+            } else if timestamp - stillSince >= Self.swipeRearmPause - Self.epsilon {
+                // A pause: any swipe may fire next, measured from here.
+                lastSwipe = nil
+                rebaseline(current)
+                return []
+            }
+        }
         // The ring or little finger often leaves the pad early in a quick flick. Once the
         // swipe is clearly underway, keep following the fingers that are still down.
         guard current.count == 4 || (swipeCommitted && current.count == 3),
@@ -339,22 +363,44 @@ public final class GestureEngine {
         if current.count == 4 {
             let ratio = current.radius / baseline.radius
             guard ratio >= 0.85 - Self.epsilon, ratio <= 1.15 + Self.epsilon else {
-                state = .cancelled
+                if lastSwipe != nil { consume(current) } else { state = .cancelled }
                 return []
             }
         }
         let dx = abs(offset.x)
         let dy = abs(offset.y)
         if dy >= 0.08, dy > dx {
-            state = .cancelled
+            if lastSwipe != nil { consume(current) } else { state = .cancelled }
             return []
         }
         let horizontal = dx + Self.epsilon >= Self.swipeAxisRatio * dy
+        let direction: GestureEvent = offset.x < 0 ? .swipeLeft : .swipeRight
+        if let lastSwipe, direction == lastSwipe {
+            // Still carrying on the swipe that fired: follow the fingers, so turning back is
+            // measured from where they turned, and one long swipe never fires twice.
+            rebaseline(current)
+            return []
+        }
         if horizontal, dx >= Self.swipeCommitDistance - Self.epsilon { swipeCommitted = true }
         lastFrame = current
         guard horizontal, dx >= Self.swipeDistance - Self.epsilon else { return [] }
-        consume(current)
-        return [offset.x < 0 ? .swipeLeft : .swipeRight]
+        if current.count == 4 {
+            // Stay armed with all four fingers down, so the next swipe needs no lift.
+            lastSwipe = direction
+            stillSince = timestamp
+            rebaseline(current)
+        } else {
+            consume(current)
+        }
+        return [direction]
+    }
+
+    private func rebaseline(_ current: ContactFrame) {
+        baseline = current
+        lastFrame = current
+        swipeCommitted = false
+        centroidTravel = 0
+        spreadTravel = 0
     }
 }
 

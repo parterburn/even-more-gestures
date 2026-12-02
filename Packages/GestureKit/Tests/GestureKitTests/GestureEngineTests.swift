@@ -79,11 +79,32 @@ final class GestureEngineTests: XCTestCase {
         XCTAssertEqual(e.process(contacts:cluster(4,x:0.6,firstID:11),timestamp:0.34),[])
         XCTAssertEqual(e.process(contacts:cluster(4,x:0.44,firstID:11),timestamp:0.4),[.swipeLeft])
     }
-    func testFingersStillDownAfterSwipeCannotFireAgain() {
+    func testOneLongSwipeFiresOnce() {
         let e = GestureEngine(); arm(e,cluster(4))
         XCTAssertEqual(e.process(contacts:cluster(4,x:0.35),timestamp:0.2),[.swipeLeft])
-        XCTAssertEqual(e.process(contacts:cluster(4,x:0.7),timestamp:0.3),[])
-        XCTAssertEqual(e.process(contacts:cluster(4,x:0.5),timestamp:0.4),[])
+        XCTAssertEqual(e.process(contacts:cluster(4,x:0.25),timestamp:0.25),[])
+        XCTAssertEqual(e.process(contacts:cluster(4,x:0.12),timestamp:0.3),[])
+    }
+    func testSwipingBackFiresWithoutLifting() {
+        let e = GestureEngine(); arm(e,cluster(4))
+        XCTAssertEqual(e.process(contacts:cluster(4,x:0.35),timestamp:0.2),[.swipeLeft])
+        XCTAssertEqual(e.process(contacts:cluster(4,x:0.30),timestamp:0.25),[])
+        // Measured from where the fingers turned, not from where the first swipe fired.
+        XCTAssertEqual(e.process(contacts:cluster(4,x:0.36),timestamp:0.3),[])
+        XCTAssertEqual(e.process(contacts:cluster(4,x:0.41),timestamp:0.35),[.swipeRight])
+    }
+    func testSameSwipeFiresAgainAfterAPauseWithoutLifting() {
+        let e = GestureEngine(); arm(e,cluster(4))
+        XCTAssertEqual(e.process(contacts:cluster(4,x:0.35),timestamp:0.2),[.swipeLeft])
+        XCTAssertEqual(e.process(contacts:cluster(4,x:0.35),timestamp:0.25),[])
+        XCTAssertEqual(e.process(contacts:cluster(4,x:0.35),timestamp:0.4),[])
+        XCTAssertEqual(e.process(contacts:cluster(4,x:0.24),timestamp:0.45),[.swipeLeft])
+    }
+    func testFingerLiftingAfterSwipeWaitsForTheRestToLift() {
+        let e = GestureEngine(); arm(e,cluster(4))
+        XCTAssertEqual(e.process(contacts:cluster(4,x:0.35),timestamp:0.2),[.swipeLeft])
+        XCTAssertEqual(e.process(contacts:Array(cluster(4,x:0.35).prefix(3)),timestamp:0.25),[])
+        XCTAssertEqual(e.process(contacts:Array(cluster(4,x:0.7).prefix(3)),timestamp:0.3),[])
     }
     func testScrollAndZoomNeverRotate() {
         let e = GestureEngine(); arm(e,pair(0))
