@@ -6,7 +6,7 @@ struct ConfigTransferCard: View {
     @ObservedObject var model: AppModel
     var body: some View {
         VStack(alignment:.leading,spacing:12) {
-            Text("Copy the prompt into Claude or ChatGPT, describe your change (like “turn off pinch in Figma”), then import the reply. You review every change before it’s applied.")
+            Text("Paste the prompt into an AI assistant, like Claude or ChatGPT. It asks what you want to change, then gives you a reply to import. You review every change before it’s applied.")
                 .foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
             HStack(spacing:10) {
                 Button("Copy Prompt for AI") { model.copyAIPrompt() }
@@ -23,7 +23,7 @@ struct ConfigTransferCard: View {
                     if model.importUndo != nil { Button("Undo Import") { model.undoImport() } }
                 }
             }
-            Text("This app sends nothing anywhere. The prompt includes your gesture settings and the bundle IDs of apps you’ve customized.")
+            Text("This app sends nothing anywhere. The prompt includes your gesture settings and the apps in your list, with their bundle IDs and when you last opened them.")
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
         }
     }

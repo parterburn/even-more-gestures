@@ -95,6 +95,65 @@ final class GestureConfigTests: XCTestCase {
         XCTAssertEqual(KeyShortcut.display("alt+cmd+left"), "⌥⌘←")
     }
 
+    @MainActor func testShortcutLabelsExportImportAndOnlyStickToCustomShortcuts() throws {
+        let store = PresetStore(file: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+        var mail = AppOverride(); mail.actions["newTab"] = .custom("cmd+shift+c"); mail.labels["newTab"] = "Pop out compose"
+        let data = GestureConfig.export(settings: settings, overrides: ["com.apple.mail": mail], presets: store.presets)
+        XCTAssertTrue(String(decoding: data, as: UTF8.self).contains("Pop out compose"))
+        let config = try GestureConfig.parse(String(decoding: data, as: UTF8.self))
+        XCTAssertEqual(GestureConfig.apply(config, to: [:])["com.apple.mail"]?.label(for: .newTab), "Pop out compose")
+
+        // A label on an action without a custom shortcut is dropped; "" clears one.
+        let patch = try GestureConfig.parse(#"{"version":1,"apps":{"com.apple.mail":{"labels":{"newTab":"","closeTab":"Nope"}}}}"#)
+        let merged = GestureConfig.apply(patch, to: ["com.apple.mail": mail])["com.apple.mail"]
+        XCTAssertNil(merged?.label(for: .newTab))
+        XCTAssertEqual(merged?.labels, [:])
+        XCTAssertEqual(GestureConfig.changes(patch, settings: settings, overrides: ["com.apple.mail": mail], presets: store.presets).map(\.to), ["⇧⌘C"])
+
+        XCTAssertFalse(problems(#"{"version":1,"apps":{"com.apple.mail":{"labels":{"newTab":"\#(String(repeating: "x", count: 41))"}}}}"#).isEmpty)
+        XCTAssertFalse(problems(#"{"version":1,"apps":{"com.apple.mail":{"labels":{"newTab":"two\nlines"}}}}"#).isEmpty)
+        XCTAssertFalse(problems(#"{"version":1,"apps":{"com.apple.mail":{"labels":{"swipeUp":"x"}}}}"#).isEmpty)
+        XCTAssertEqual(ShortcutLabel.clean("  Pop out\ncompose  "), "Pop outcompose")
+        XCTAssertNil(ShortcutLabel.clean("   "))
+    }
+
+    @MainActor func testOverridesWithoutLabelsStillDecode() throws {
+        let decoded = try JSONDecoder().decode(AppOverride.self, from: Data(#"{"enabled":true,"actions":{}}"#.utf8))
+        XCTAssertEqual(decoded.labels, [:])
+    }
+
+    @MainActor func testCompleteImportResetsAppsItLeavesOut() throws {
+        let store = PresetStore(file: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+        // "Set everything back to defaults": factory gestures and no app entries.
+        var gestures: [String: Any] = [:]
+        for (key, value) in GestureConfig.factoryDefaults { gestures[key.rawValue] = value.json }
+        let json = try JSONSerialization.data(withJSONObject: ["format": GestureConfig.format, "version": 1, "complete": true, "gestures": gestures, "apps": [String: Any]()])
+        let config = try GestureConfig.parse(String(decoding: json, as: UTF8.self))
+        XCTAssertTrue(config.complete)
+        XCTAssertEqual(GestureConfig.apply(config, to: overrides()), [:])
+        let changes = GestureConfig.changes(config, settings: settings, overrides: overrides(), presets: store.presets)
+        XCTAssertTrue(changes.contains { $0.bundleIdentifier == "com.apple.Terminal" && $0.to == "Default" })
+        XCTAssertTrue(changes.contains { $0.bundleIdentifier == "com.example.App" && $0.field == "App" && $0.to == "Removed" })
+        XCTAssertTrue(changes.contains { $0.field == GestureSettingKey.rotationDegreesPerTab.title && $0.to == "35°" })
+
+        // Without "complete", leaving apps out keeps them, as before.
+        let patch = try GestureConfig.parse(#"{"version":1,"apps":{}}"#)
+        XCTAssertEqual(GestureConfig.apply(patch, to: overrides()), overrides())
+    }
+
+    @MainActor func testPromptHasFactoryDefaultsAndAppStatus() {
+        let store = PresetStore(file: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+        let used = ISO8601DateFormatter().date(from: "2026-11-20T12:00:00Z")!
+        let prompt = GestureConfig.aiPrompt(settings: settings, overrides: overrides(), presets: store.presets, apps: [
+            "com.example.App": AppPromptStatus(name: "Example", installed: false, lastUsed: nil),
+            "com.apple.Terminal": AppPromptStatus(name: "Terminal", installed: true, lastUsed: used)
+        ])
+        XCTAssertTrue(prompt.contains("- rotationDegreesPerTab: 35"))
+        XCTAssertTrue(prompt.contains("- Example (com.example.App): added by me, not installed, no last-opened date, off"))
+        XCTAssertTrue(prompt.contains("- Terminal (com.apple.Terminal): preset, installed, last opened 2026-11-2"))
+        XCTAssertTrue(prompt.contains("\"complete\": true"))
+    }
+
     @MainActor func testPromptListsActionsAppsAndCurrentSettings() {
         let store = PresetStore(file: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
         let prompt = GestureConfig.aiPrompt(settings: settings, overrides: overrides(), presets: store.presets)
@@ -102,7 +161,10 @@ final class GestureConfigTests: XCTestCase {
         XCTAssertTrue(prompt.contains("Safari (com.apple.Safari): nextTab=cmd+shift+]"))
         XCTAssertTrue(prompt.contains("Terminal (com.apple.Terminal):") && prompt.contains("closeTab=off"))
         XCTAssertTrue(prompt.contains("\"com.example.App\""))
-        XCTAssertTrue(prompt.hasSuffix("## What I want to change\n"))
+        // Pasted as is, the prompt has the AI summarize and ask first, with no blank request at the end.
+        XCTAssertFalse(prompt.contains("## What I want to change"))
+        XCTAssertTrue(prompt.contains("Ask what I'd like to change"))
+        XCTAssertTrue(prompt.hasSuffix("```"))
     }
 
     @MainActor func testReplaceOverridesPersists() {

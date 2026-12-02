@@ -12,6 +12,7 @@ struct SettingsView: View {
     @State private var search = ""
     @State private var appFilter: AppFilter = .all
     @State private var expanded: String?
+    @State private var scrollTarget: String?
     @State private var editing: ShortcutSelection?
     @State private var isVisible = false
     @State private var showingAccessibilityHelp = false
@@ -35,7 +36,7 @@ struct SettingsView: View {
             Divider()
             if model.showOnboarding { OnboardingView(model:model) }
             else {
-                ScrollView {
+                ScrollViewReader { proxy in ScrollView {
                     VStack(spacing:18) {
                         if let error = model.store.error { banner(error, icon:"exclamationmark.triangle", color:.orange) }
                         switch tab {
@@ -45,6 +46,15 @@ struct SettingsView: View {
                         default: gesturesView
                         }
                     }.padding(26)
+                }
+                // After Add App, show the new app open in the list.
+                .onChange(of:scrollTarget) { _, target in
+                    guard let target else { return }
+                    DispatchQueue.main.async {
+                        withAnimation(.easeInOut(duration:0.25)) { proxy.scrollTo(target, anchor:.top) }
+                        scrollTarget = nil
+                    }
+                }
                 }
                 if tab == "Gestures" {
                     Divider()
@@ -83,7 +93,7 @@ struct SettingsView: View {
         VStack(alignment:.leading,spacing:14) {
             VStack(alignment:.leading,spacing:4) {
                 Text("Try the gestures").font(.system(size:15,weight:.medium))
-                Text("Rotate, pinch or spread on your trackpad. Only these practice tabs change.").font(.system(size:12)).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+                Text("Rotate, pinch, spread, or swipe with 4 fingers. Click or tap the link with 3 fingers. Only this demo changes.").font(.system(size:12)).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
             }
             PracticeView(model:model)
         }
@@ -268,7 +278,7 @@ struct SettingsView: View {
     private func subSettings<Content: View>(preview: PreviewGesture, @ViewBuilder _ content: () -> Content) -> some View {
         VStack(alignment:.leading,spacing:12) { content() }
             .font(.system(size:12)).toggleStyle(.switch).controlSize(.small)
-            .padding(.leading,53).padding(.trailing,16).padding(.bottom,14)
+            .padding(.leading,55).padding(.trailing,16).padding(.bottom,14)
             .contentShape(Rectangle()).onHover { if $0 { model.preview = preview } }
     }
     private func subLabel(_ title: String, _ caption: String?) -> some View {
@@ -286,8 +296,8 @@ struct SettingsView: View {
     }
     private func gestureRow(_ title: String, subtitle: String, icon: String, binding: Binding<Bool>, preview: PreviewGesture) -> some View {
         HStack(spacing:13) {
-            Image(systemName:icon).font(.system(size:17)).foregroundStyle(.blue).frame(width:24)
-            VStack(alignment:.leading,spacing:4) { Text(title).font(.system(size:13,weight:.medium)); Text(subtitle).font(.system(size:12)).foregroundStyle(.primary.opacity(0.65)) }
+            Image(systemName:icon).font(.system(size:20)).foregroundStyle(.blue).frame(width:26)
+            VStack(alignment:.leading,spacing:4) { Text(title).font(.system(size:15,weight:.semibold)); Text(subtitle).font(.system(size:12)).foregroundStyle(.secondary) }
             Spacer()
             Toggle(title,isOn:binding).labelsHidden().toggleStyle(.switch).controlSize(.small)
         }.padding(.horizontal,16).padding(.vertical,13).contentShape(Rectangle()).onHover { if $0 { model.preview = preview } }
@@ -297,7 +307,10 @@ struct SettingsView: View {
             HStack {
                 Text(appSummary).font(.system(size:15,weight:.medium)).foregroundStyle(.secondary)
                 Spacer()
-                Button { model.addApp() } label:{ Label("Add App",systemImage:"plus") }
+                Button {
+                    guard let id = model.addApp() else { return }
+                    search = ""; appFilter = .all; expanded = id; scrollTarget = id
+                } label:{ Label("Add App",systemImage:"plus") }
             }
             HStack(spacing:10) {
                 TextField("Search your apps",text:$search).textFieldStyle(.roundedBorder)
@@ -315,7 +328,7 @@ struct SettingsView: View {
                         }
                     } header: {
                         VStack(spacing:0) {
-                            appHeader(app)
+                            appHeader(app).id(app.id)
                             if isOpen { Divider() }
                         }.background(cardPiece(top:true,bottom:!isOpen))
                     }
@@ -436,7 +449,10 @@ struct SettingsView: View {
         case .off:
             Text("Off").font(.system(size:12)).foregroundStyle(.secondary)
         case .custom(let shortcut):
-            Text(formattedShortcut(shortcut)).font(.system(size:12)).foregroundStyle(.primary.opacity(0.72))
+            HStack(spacing:4) {
+                Text(formattedShortcut(shortcut)).foregroundStyle(.primary.opacity(0.72))
+                if let label = model.store.label(action:action,bundleIdentifier:app.id) { Text("(\(label))").foregroundStyle(.secondary) }
+            }.font(.system(size:12)).lineLimit(1)
         }
     }
     private func defaultActionDescription(_ shortcutOrMenu: String, action: GestureAction) -> some View {
@@ -453,12 +469,17 @@ struct SettingsView: View {
     private func modeLabel(_ mode: ActionOverride) -> String { switch mode {case .useDefault:return "Default";case .off:return "Off";case .custom:return "Custom"} }
     private var generalView: some View {
         VStack(alignment:.leading,spacing:18) {
-            sectionLabel("EVERYDAY")
             VStack(spacing:16) {
                 settingToggle("Launch at login",value:Binding(get:{model.launchAtLogin},set:{model.setLogin($0)}))
                 Divider()
-                settingToggle("Show menu bar icon",value:$model.showMenuIcon)
-                Text("When hidden, open the app from Finder or Spotlight to get back here.").font(.caption).foregroundStyle(.secondary).frame(maxWidth:.infinity,alignment:.leading)
+                HStack(alignment:.firstTextBaseline) {
+                    VStack(alignment:.leading,spacing:3) {
+                        Text("Show menu bar icon")
+                        Text("When hidden, open the app from Finder or Spotlight to get back here.").font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Toggle("Show menu bar icon",isOn:$model.showMenuIcon).labelsHidden()
+                }
                 Divider()
                 HStack { Text("Gestures"); Spacer(); Button(model.paused ? "Resume" : "Pause") { model.togglePause() }; Button("Pause for 1 Hour") { model.pauseForHour() } }
                 Divider()
@@ -480,26 +501,32 @@ struct SettingsView: View {
                 Button("Input Monitoring settings…") { model.openInputMonitoring() }.buttonStyle(.link)
             }.font(.system(size:12)).padding(16).card()
             sectionLabel("COMPATIBILITY")
+            Text("Some gestures may not work in full-screen apps or while switching Spaces.").font(.caption).foregroundStyle(.secondary)
             if model.conflicts.isEmpty { banner("No other gesture utilities detected.",icon:"checkmark.shield",color:.green) }
             ForEach(model.conflicts,id:\.self) { banner($0,icon:"exclamationmark.triangle",color:.orange) }
-            Text("Some gestures may not work in full-screen apps or while switching Spaces.").font(.caption).foregroundStyle(.secondary)
-            sectionLabel("EDIT WITH CLAUDE OR CHATGPT")
+            sectionLabel("EDIT WITH AI")
             ConfigTransferCard(model:model).font(.system(size:12)).padding(16).frame(maxWidth:.infinity,alignment:.leading).card()
             sectionLabel("UPDATES & ABOUT")
             VStack(alignment:.leading,spacing:9) {
                 Text("Even More Gestures \(Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "")").fontWeight(.medium)
                 Link("paularterburn.com/even-more-gestures", destination: URL(string: "https://paularterburn.com/even-more-gestures/")!)
                     .font(.system(size:12))
-                Text("Updates install in the background. App defaults refresh daily. Your custom shortcuts always win.").foregroundStyle(.secondary)
+                HStack(alignment:.firstTextBaseline) {
+                    VStack(alignment:.leading,spacing:3) {
+                        Text("Install updates automatically")
+                        Text(model.autoInstallUpdates
+                             ? "App updates download in the background and install the next time the app quits. Gesture defaults for supported apps refresh daily."
+                             : "You’re asked before each app update. Gesture defaults refresh only when you click Check for Updates.").font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+                    }
+                    Spacer()
+                    Toggle("Install updates automatically",isOn:Binding(get:{model.autoInstallUpdates},set:{model.autoInstallUpdates = $0})).labelsHidden().toggleStyle(.switch).controlSize(.small)
+                }
                 DefaultsRevisionLine(store: model.store)
                 HStack(spacing:10) {
                     Button("Show setup again") { model.showOnboarding = true }
                     Button("Check for Updates…") { model.checkForUpdates() }
                 }
             }.font(.system(size:12)).padding(16).frame(maxWidth:.infinity,alignment:.leading).card()
-            Link("Made by Paul Arterburn", destination: URL(string: "https://paularterburn.com/")!)
-                .font(.system(size:12,weight:.medium))
-                .frame(maxWidth:.infinity,alignment:.leading)
         }
     }
     private func settingToggle(_ title: String, value: Binding<Bool>) -> some View {
@@ -532,6 +559,7 @@ struct ShortcutEditor: View {
     @Environment(\.dismiss) private var dismiss
     @State private var shortcut = ""
     @State private var recording = false
+    @State private var label = ""
     var body: some View {
         VStack(alignment:.leading,spacing:18) {
             Text("\(selection.action.title) in \(selection.app.name)").font(.headline)
@@ -544,17 +572,23 @@ struct ShortcutEditor: View {
                 Text("Click a key to remove it.").font(.caption).foregroundStyle(.secondary)
             }
             ShortcutRecorder(shortcut:$shortcut,recording:$recording).frame(width:1,height:1).accessibilityHidden(true)
+            VStack(alignment:.leading,spacing:6) {
+                Text("Label (optional)").font(.system(size:12,weight:.medium))
+                TextField("e.g. Pop out compose",text:$label).textFieldStyle(.roundedBorder)
+                    .onChange(of:label) { _, new in if new.count > ShortcutLabel.maximumLength { label = String(new.prefix(ShortcutLabel.maximumLength)) } }
+            }
             HStack {
                 Button(recording ? "Listening…" : "Record shortcut") { recording = true }
                     .disabled(recording)
                 Spacer()
                 Button("Cancel") { dismiss() }
-                Button("Save") { model.store.setOverride(.custom(shortcut),action:selection.action,bundleIdentifier:selection.app.id); dismiss() }
+                Button("Save") { model.store.setCustom(shortcut,label:label,action:selection.action,bundleIdentifier:selection.app.id); dismiss() }
                     .buttonStyle(.borderedProminent)
                     .disabled(KeyShortcut.parse(shortcut) == nil)
             }
         }.padding(24).frame(width:470).onAppear {
             if case .custom(let keys) = model.store.overrideMode(action:selection.action,bundleIdentifier:selection.app.id) { shortcut = keys }
+            label = model.store.label(action:selection.action,bundleIdentifier:selection.app.id) ?? ""
         }
     }
 }

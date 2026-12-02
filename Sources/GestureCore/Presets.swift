@@ -37,17 +37,46 @@ public struct AppOverride: Codable, Equatable {
     public var enabled = true
     public var removed = false
     public var actions: [String: ActionOverride] = [:]
+    /// Optional one-line names for custom shortcuts, keyed like `actions`.
+    public var labels: [String: String] = [:]
     public init(name: String? = nil) { self.name = name }
-    private enum CodingKeys: String, CodingKey { case name, enabled, removed, actions }
+    private enum CodingKeys: String, CodingKey { case name, enabled, removed, actions, labels }
     public init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         name = try values.decodeIfPresent(String.self, forKey: .name)
         enabled = try values.decodeIfPresent(Bool.self, forKey: .enabled) ?? true
         removed = try values.decodeIfPresent(Bool.self, forKey: .removed) ?? false
         actions = try values.decodeIfPresent([String: ActionOverride].self, forKey: .actions) ?? [:]
+        labels = try values.decodeIfPresent([String: String].self, forKey: .labels) ?? [:]
+    }
+    /// The label for an action, only while it has a custom shortcut.
+    public func label(for action: GestureAction) -> String? {
+        guard case .custom = actions[action.rawValue] else { return nil }
+        return labels[action.rawValue]
+    }
+    /// Keeps labels only on custom shortcuts, so a label never outlives its shortcut.
+    mutating func pruneLabels() {
+        labels = labels.filter { key, _ in if case .custom = actions[key] { return true } else { return false } }
     }
 }
 public typealias ActionPlan = PresetAction
+
+public enum ShortcutLabel {
+    public static let maximumLength = 40
+    /// Trims, collapses to one line and caps the length. Nil for an empty label.
+    public static func clean(_ text: String?) -> String? {
+        guard let text else { return nil }
+        var scalars = String.UnicodeScalarView()
+        scalars.append(contentsOf: text.unicodeScalars.filter { !CharacterSet.controlCharacters.contains($0) })
+        let line = String(scalars).trimmingCharacters(in: .whitespaces)
+        return line.isEmpty ? nil : String(line.prefix(maximumLength))
+    }
+    /// Whether imported text is already a valid label, without changing it.
+    public static func isValid(_ text: String) -> Bool {
+        !text.trimmingCharacters(in: .whitespaces).isEmpty && text.count <= maximumLength
+            && text.unicodeScalars.allSatisfy { !CharacterSet.controlCharacters.contains($0) }
+    }
+}
 
 @MainActor public final class PresetStore: ObservableObject {
     @Published public private(set) var presets: [AppPreset] = []
@@ -169,7 +198,17 @@ public typealias ActionPlan = PresetAction
     }
     public func setOverride(_ value: ActionOverride, action: GestureAction, bundleIdentifier: String) {
         var item = overrides[bundleIdentifier] ?? .init()
-        item.actions[action.rawValue] = value; overrides[bundleIdentifier] = item; save()
+        item.actions[action.rawValue] = value; item.pruneLabels(); overrides[bundleIdentifier] = item; save()
+    }
+    /// Sets a custom shortcut and its optional label together.
+    public func setCustom(_ keys: String, label: String?, action: GestureAction, bundleIdentifier: String) {
+        var item = overrides[bundleIdentifier] ?? .init()
+        item.actions[action.rawValue] = .custom(keys)
+        if let label = ShortcutLabel.clean(label) { item.labels[action.rawValue] = label } else { item.labels.removeValue(forKey: action.rawValue) }
+        item.pruneLabels(); overrides[bundleIdentifier] = item; save()
+    }
+    public func label(action: GestureAction, bundleIdentifier: String) -> String? {
+        overrides[bundleIdentifier]?.label(for: action)
     }
     /// Replaces every per-app setting at once, for a confirmed import or its undo.
     public func replaceOverrides(_ new: [String: AppOverride]) {

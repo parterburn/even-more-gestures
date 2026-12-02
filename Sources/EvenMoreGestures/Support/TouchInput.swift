@@ -188,6 +188,8 @@ final class FrameProcessor {
         status = String(cString: EMGError())
         updateClickMonitoring()
     }
+    /// Three fingers are on the trackpad now. The demo uses it to tell a 3-finger click from a plain one.
+    func threeFingersDown() -> Bool { threeFingerContacts.hasThreeFingerContacts() }
     func stop() { clickController.stop(); EMGStop(); threeFingerContacts.reset(); isRunning = false; deviceCount = 0 }
     func suspend() { suspended = true; reconnect?.cancel(); stop() }
     func resume() { suspended = false; start() }

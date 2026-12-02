@@ -35,6 +35,7 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 <key>SUFeedURL</key><string>https://raw.githubusercontent.com/parterburn/even-more-gestures/main/docs/appcast.xml</string>
 <key>SUPublicEDKey</key><string>RoSrowPtFb/PhBMWEDZC1VrMl2hIedfWpqBVSL5XwIE=</string>
 <key>SUEnableAutomaticChecks</key><true/>
+<key>SUAutomaticallyUpdate</key><true/>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>LSUIElement</key><true/>
 <key>NSHighResolutionCapable</key><true/>

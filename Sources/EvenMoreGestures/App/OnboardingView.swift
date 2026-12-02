@@ -25,7 +25,7 @@ struct OnboardingView: View {
             case 2:
                 VStack(spacing:10) {
                     Text("Try it").font(.system(size:27,weight:.semibold))
-                    Text("Rotate to switch tabs. Pinch with \(model.pinchFingerCount) fingers to close. Spread to reopen.").foregroundStyle(.secondary)
+                    Text("Rotate to switch tabs. Pinch with \(model.pinchFingerCount) fingers to close. Spread to reopen. Swipe with 4 fingers for sidebars.").foregroundStyle(.secondary)
                 }
                 PracticeView(model:model)
                 Text(model.permission ? "Practice tabs only. Other apps aren’t affected." : "Practice tabs only. Gestures in other apps need Accessibility.").font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
@@ -51,6 +51,8 @@ struct OnboardingView: View {
 }
 struct PracticeView: View {
     @ObservedObject var model: AppModel
+    @State private var linkHovered = false
+    private var currentTab: String? { model.practiceTabs.isEmpty ? nil : model.practiceTabs[min(model.practiceIndex,model.practiceTabs.count-1)] }
     var body: some View {
         VStack(spacing:0) {
             HStack(spacing:5) {
@@ -61,11 +63,22 @@ struct PracticeView: View {
                 if model.practiceTabs.isEmpty { Text("No tabs. Spread to open one.").font(.caption).foregroundStyle(.secondary).padding(8) }
             }.padding(10)
             Divider()
-            VStack(spacing:9) {
-                Image(systemName:"sparkles").font(.system(size:25)).foregroundStyle(.blue)
-                Text(model.practiceTabs.isEmpty ? "No tabs" : model.practiceTabs[min(model.practiceIndex,model.practiceTabs.count-1)]).font(.system(size:17,weight:.medium))
-                Text(model.lastEvent).font(.system(size:10)).foregroundStyle(.secondary)
-            }.frame(maxWidth:.infinity).padding(.vertical,24)
+            HStack(spacing:0) {
+                if model.practiceLeftSidebar { sidebar("Left sidebar"); Divider() }
+                VStack(spacing:9) {
+                    Text(currentTab ?? "No tabs").font(.system(size:17,weight:.medium))
+                    if currentTab != nil {
+                        Button { model.practiceLinkClicked() } label: {
+                            Text("A link").underline(linkHovered).foregroundStyle(Color.accentColor)
+                        }.buttonStyle(.plain).font(.system(size:12))
+                        .onHover { hovering in linkHovered = hovering; model.practiceLinkHovered = hovering }
+                        .help("Click with 3 fingers, or tap with 3 fingers, to open it in a new tab")
+                    }
+                    Text(model.lastEvent).font(.system(size:10)).foregroundStyle(.secondary)
+                }.frame(maxWidth:.infinity)
+                if model.practiceRightSidebar { Divider(); sidebar("Right sidebar") }
+            }.frame(height:190) // Fixed at the height with sidebars, so showing one never resizes the demo.
+            .animation(.easeOut(duration:0.15), value:model.practiceLeftSidebar).animation(.easeOut(duration:0.15), value:model.practiceRightSidebar)
             Divider()
             HStack(spacing:12) {
                 Text("Demo controls").font(.system(size:10)).foregroundStyle(.secondary)
@@ -73,8 +86,21 @@ struct PracticeView: View {
                 Button { model.practiceEvent(.rotateClockwise) } label:{ Image(systemName:"arrow.clockwise") }.help("Next tab")
                 Button("Pinch") { model.practiceEvent(.pinchIn) }
                 Button("Spread") { model.practiceEvent(.pinchOut) }
+                Button { model.practiceEvent(.swipeLeft) } label:{ Image(systemName:"sidebar.left") }.help("Swipe left")
+                Button { model.practiceEvent(.swipeRight) } label:{ Image(systemName:"sidebar.right") }.help("Swipe right")
+                Button("Middle-click link") { model.practiceOpenLink(newTab:true) }.disabled(currentTab == nil)
                 Spacer()
             }.buttonStyle(.borderless).font(.system(size:11)).padding(12)
         }.background(Color(nsColor:.controlBackgroundColor),in:RoundedRectangle(cornerRadius:12)).overlay(RoundedRectangle(cornerRadius:12).stroke(.secondary.opacity(0.15),lineWidth:1))
+        .onDisappear { model.practiceLinkHovered = false }
+    }
+    private func sidebar(_ title: String) -> some View {
+        VStack(alignment:.leading,spacing:8) {
+            Text(title).font(.system(size:11,weight:.medium)).foregroundStyle(.secondary)
+            ForEach(0..<3, id:\.self) { _ in RoundedRectangle(cornerRadius:3).fill(.secondary.opacity(0.12)).frame(height:8) }
+            Spacer(minLength:0)
+        }.padding(12).frame(width:120).frame(maxHeight:.infinity)
+        // An explicit Rectangle: a bare style background takes the container's rounded shape on newer macOS.
+        .background(Rectangle().fill(Color.secondary.opacity(0.05))).transition(.opacity)
     }
 }

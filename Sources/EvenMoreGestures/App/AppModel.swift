@@ -33,6 +33,19 @@ struct InstalledApp: Identifiable {
     @Published var practiceTabs = ["Tab 1", "Tab 2", "Tab 3"]
     @Published var practiceIndex = 0
     @Published var practiceClosed: String?
+    @Published var practiceLeftSidebar = false
+    @Published var practiceRightSidebar = false
+    /// The pointer is over the demo's link, so a 3-finger tap has something to middle-click.
+    var practiceLinkHovered = false
+    private var practiceLinkOpenedAt = Date.distantPast
+    private var practiceTabNumber = 3
+    /// The demo's tab bar fits this many; more would squeeze the names.
+    static let practiceTabLimit = 6
+    private func nextPracticeTab(_ name: String) -> String? {
+        guard practiceTabs.count < Self.practiceTabLimit else { lastEvent = "The demo holds up to \(Self.practiceTabLimit) tabs. Pinch to close one."; return nil }
+        practiceTabNumber += 1
+        return "\(name) \(practiceTabNumber)"
+    }
     @Published var issue: String?
     @Published var preview: PreviewGesture = .rotate
     @Published var rotateEnabled: Bool { didSet { save(rotateEnabled, "rotate"); input.resetGestureSessions() } }
@@ -79,6 +92,7 @@ struct InstalledApp: Identifiable {
     private var lastSpaceChange = Date.distantPast
     init() {
         let defaults = UserDefaults.standard
+        // Keep in step with GestureConfig.factoryDefaults, which the AI prompt uses for "reset to defaults".
         defaults.register(defaults: ["rotate":true,"pinch":true,"left":true,"right":true,"undo":true,"threeFingerClick":true,"threeFingerTap":true,"haptics":true,"hud":true,"menuIcon":true,"rotationStep":35.0,"continuousTabbing":true,"pinchFingers":2])
         rotateEnabled = defaults.bool(forKey: "rotate"); pinchEnabled = defaults.bool(forKey: "pinch")
         // Left and right swipes used to be separate toggles. Keep them in step: on if either was.
@@ -127,9 +141,11 @@ struct InstalledApp: Identifiable {
         observations.append(center.addObserver(forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main) { [weak self] _ in MainActor.assumeIsolated { self?.executor.invalidate() } })
         refresh()
         if !permission { startPermissionPolling() }
-        Task { await store.refreshDefaultsIfNeeded() }
+        // "Install updates automatically" also covers the daily gesture-defaults refresh. When it's
+        // off, defaults refresh only through Check for Updates.
+        Task { [weak self] in if self?.autoInstallUpdates == true { await self?.store.refreshDefaultsIfNeeded() } }
         Timer.publish(every: 86400, on: .main, in: .common).autoconnect().sink { [weak self] _ in
-            Task { @MainActor in await self?.store.refreshDefaultsIfNeeded() }
+            Task { @MainActor in if self?.autoInstallUpdates == true { await self?.store.refreshDefaultsIfNeeded() } }
         }.store(in: &subscriptions)
     }
     private func save(_ value: Bool, _ key: String) { UserDefaults.standard.set(value, forKey: key) }
@@ -165,7 +181,15 @@ struct InstalledApp: Identifiable {
         _ = AXIsProcessTrustedWithOptions(options)
         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
     }
-    func checkForUpdates() { onCheckForUpdates?() }
+    func checkForUpdates() {
+        onCheckForUpdates?()
+        Task { await store.refreshDefaultsIfNeeded(force: true) }
+    }
+    var autoInstallUpdatesAccess: (get: () -> Bool, set: (Bool) -> Void)?
+    var autoInstallUpdates: Bool {
+        get { autoInstallUpdatesAccess?.get() ?? false }
+        set { objectWillChange.send(); autoInstallUpdatesAccess?.set(newValue) }
+    }
     func openInputMonitoring() { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent")!) }
     func setLogin(_ value: Bool) {
         do {
@@ -184,11 +208,13 @@ struct InstalledApp: Identifiable {
         }
         apps = found.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
-    func addApp() {
+    /// Returns the added app's bundle identifier, or nil if nothing was chosen.
+    @discardableResult func addApp() -> String? {
         let panel = NSOpenPanel(); panel.allowedContentTypes = [.application]; panel.directoryURL = URL(fileURLWithPath: "/Applications")
         panel.canChooseDirectories = false; panel.allowsMultipleSelection = false; panel.prompt = "Add App"
-        guard panel.runModal() == .OK, let url = panel.url, let bundle = Bundle(url: url), let id = bundle.bundleIdentifier else { return }
+        guard panel.runModal() == .OK, let url = panel.url, let bundle = Bundle(url: url), let id = bundle.bundleIdentifier else { return nil }
         store.addApp(bundleIdentifier: id, name: url.deletingPathExtension().lastPathComponent); reloadApps()
+        return id
     }
     func removeApp(_ app: InstalledApp) {
         store.removeApp(bundleIdentifier: app.id)
@@ -285,6 +311,11 @@ struct InstalledApp: Identifiable {
         }
     }
     private func handleThreeFingerTap() {
+        if practice && NSApp.isActive {
+            guard threeFingerTapActive else { lastEvent = "3-finger tap is off in Gestures"; return }
+            if practiceLinkHovered { practiceOpenLink(newTab: true) } else { lastEvent = "Point at the link, then tap with 3 fingers" }
+            return
+        }
         guard threeFingerTapActive, canHandleExternalInput(), input.performThreeFingerTap() else { return }
         if let app = NSWorkspace.shared.frontmostApplication {
             let name = app.localizedName ?? "Current app"
@@ -325,18 +356,41 @@ struct InstalledApp: Identifiable {
     }
     func practiceEvent(_ event: GestureEvent) {
         switch event {
-        case .rotateClockwise: practiceIndex = (practiceIndex+1) % max(1,practiceTabs.count)
-        case .rotateCounterclockwise: practiceIndex = (practiceIndex+max(1,practiceTabs.count)-1) % max(1,practiceTabs.count)
+        case .rotateClockwise:
+            practiceIndex = (practiceIndex+1) % max(1,practiceTabs.count); lastEvent = "Next tab"
+        case .rotateCounterclockwise:
+            practiceIndex = (practiceIndex+max(1,practiceTabs.count)-1) % max(1,practiceTabs.count); lastEvent = "Previous tab"
         case .pinchIn:
             guard !practiceTabs.isEmpty else { return }
             practiceClosed = practiceTabs.remove(at: min(practiceIndex,practiceTabs.count-1)); practiceIndex = max(0,min(practiceIndex,practiceTabs.count-1))
             practiceUndo.didClose(pid: 0, supportsReopen: true)
+            lastEvent = "Closed tab"
         case .pinchOut:
-            if practiceUndo.shouldReopen(pid: 0), let closed = practiceClosed { practiceTabs.append(closed) }
-            else { practiceTabs.append("New tab") }
+            if practiceUndo.shouldReopen(pid: 0), let closed = practiceClosed { practiceTabs.append(closed); lastEvent = "Reopened tab" }
+            else if let tab = nextPracticeTab("Tab") { practiceTabs.append(tab); lastEvent = "New tab" }
+            else { return }
             practiceIndex = practiceTabs.count-1; practiceClosed = nil; practiceUndo.clear()
-        default: break
+        case .swipeLeft, .swipeRight:
+            // Same mapping as real apps, including Invert direction.
+            if (event == .swipeLeft) != invert { practiceLeftSidebar.toggle(); lastEvent = practiceLeftSidebar ? "Left sidebar shown" : "Left sidebar hidden" }
+            else { practiceRightSidebar.toggle(); lastEvent = practiceRightSidebar ? "Right sidebar shown" : "Right sidebar hidden" }
         }
-        lastEvent = "Recognized: \(event.rawValue)"
+    }
+    /// A click on the demo's link: with 3 fingers down it's a middle click, which opens a new tab.
+    func practiceLinkClicked() {
+        practiceOpenLink(newTab: threeFingerClick && input.threeFingersDown())
+    }
+    func practiceOpenLink(newTab: Bool) {
+        // Without Accessibility the app can't swallow the physical click, so a 3-finger click can
+        // also read as a tap. Count one link open per gesture.
+        guard Date().timeIntervalSince(practiceLinkOpenedAt) > 0.5 else { return }
+        practiceLinkOpenedAt = Date()
+        if newTab {
+            guard let tab = nextPracticeTab("Link") else { return }
+            practiceTabs.append(tab); lastEvent = "Link opened in a new tab"
+        } else if !practiceTabs.isEmpty {
+            practiceTabNumber += 1
+            practiceTabs[min(practiceIndex,practiceTabs.count-1)] = "Link \(practiceTabNumber)"; lastEvent = "Link opened in this tab"
+        }
     }
 }

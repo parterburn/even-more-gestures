@@ -47,10 +47,22 @@ extension AppModel {
     }
 
     func copyAIPrompt() {
-        let prompt = GestureConfig.aiPrompt(settings: gestureSettings, overrides: store.overrides, presets: store.presets)
+        let prompt = GestureConfig.aiPrompt(settings: gestureSettings, overrides: store.overrides, presets: store.presets, apps: promptAppStatus())
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(prompt, forType: .string)
-        configNotice = "Prompt copied. Paste it into Claude or ChatGPT and add what you want to change. Then copy the reply and choose Import from Clipboard."
+        configNotice = "Prompt copied. Paste it into an AI assistant, then copy the reply and choose Import from Clipboard."
+    }
+    /// Apps in the list, with whether each is installed and when it was last opened (from Spotlight).
+    private func promptAppStatus() -> [String: AppPromptStatus] {
+        var result: [String: AppPromptStatus] = [:]
+        let presetNames = Dictionary(store.presets.map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a })
+        for bundle in Set(apps.map(\.id)).union(store.overrides.keys) {
+            let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundle)
+            let name = presetNames[bundle] ?? store.overrides[bundle]?.name ?? url?.deletingPathExtension().lastPathComponent ?? bundle
+            let lastUsed = url.flatMap { NSMetadataItem(url: $0)?.value(forAttribute: "kMDItemLastUsedDate") as? Date }
+            result[bundle] = AppPromptStatus(name: name, installed: url != nil, lastUsed: lastUsed)
+        }
+        return result
     }
     func exportSettings() {
         let panel = NSSavePanel()
@@ -65,7 +77,7 @@ extension AppModel {
     }
     func importFromClipboard() {
         guard let text = NSPasteboard.general.string(forType: .string), !text.isEmpty else {
-            importReview = ImportReview(config: nil, changes: [], warnings: [], errors: ["The clipboard has no text. Copy the reply from Claude or ChatGPT first."])
+            importReview = ImportReview(config: nil, changes: [], warnings: [], errors: ["The clipboard has no text. Copy the AI assistant’s reply first."])
             return
         }
         review(text)

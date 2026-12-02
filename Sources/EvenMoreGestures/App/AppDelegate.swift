@@ -21,6 +21,7 @@ struct Main {
     private var hud: NSPanel?
     private var hudDismiss: DispatchWorkItem?
     private lazy var updaterController = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
+    @objc private func checkForUpdatesFromMenu() { model.checkForUpdates() }
     func applicationDidFinishLaunching(_ notification: Notification) {
         if let iconURL = Bundle.main.url(forResource:"AppIcon",withExtension:"icns"), let icon = NSImage(contentsOf:iconURL) { NSApp.applicationIconImage = icon }
         model = AppModel()
@@ -29,6 +30,11 @@ struct Main {
         model.onStatusChange = { [weak self] in self?.updateIcon() }
         model.onHUD = { [weak self] text in self?.showHUD(text) }
         model.onCheckForUpdates = { [weak self] in self?.updaterController.checkForUpdates(nil) }
+        // Sparkle keeps this choice in its own defaults (SUAutomaticallyUpdate); Info.plist sets the default.
+        model.autoInstallUpdatesAccess = (
+            get: { [weak self] in self?.updaterController.updater.automaticallyDownloadsUpdates ?? false },
+            set: { [weak self] in self?.updaterController.updater.automaticallyDownloadsUpdates = $0 }
+        )
         setStatusVisible(model.showMenuIcon)
         let mainMenu = NSMenu()
         let appMenuItem = NSMenuItem()
@@ -107,8 +113,9 @@ struct Main {
         let pause = menu.addItem(withTitle:"Pause for 1 Hour",action:#selector(pauseHour),keyEquivalent:""); pause.target = self
         menu.addItem(.separator())
         let settings = menu.addItem(withTitle:"Settings…",action:#selector(openSettings),keyEquivalent:","); settings.target = self
-        let updates = menu.addItem(withTitle:"Check for Updates…",action:#selector(SPUStandardUpdaterController.checkForUpdates(_:)),keyEquivalent:"")
-        updates.target = updaterController
+        // Through the model, so it also refreshes gesture defaults.
+        let updates = menu.addItem(withTitle:"Check for Updates…",action:#selector(checkForUpdatesFromMenu),keyEquivalent:"")
+        updates.target = self
         updates.isEnabled = updaterController.updater.canCheckForUpdates
         menu.addItem(.separator())
         menu.addItem(withTitle:"Quit Even More Gestures",action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")

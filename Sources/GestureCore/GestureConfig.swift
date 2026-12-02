@@ -54,6 +54,8 @@ public struct AppConfigPatch: Equatable {
     public var enabled: Bool?
     public var removed: Bool?
     public var actions: [GestureAction: ActionOverride] = [:]
+    /// A label to set, or "" to clear one. Kept only on actions that end up with a custom shortcut.
+    public var labels: [GestureAction: String] = [:]
 }
 
 public struct GestureConfigImport: Equatable {
@@ -61,6 +63,18 @@ public struct GestureConfigImport: Equatable {
     public var apps: [String: AppConfigPatch] = [:]
     /// Non-blocking notes, such as a shortcut that would quit the app.
     public var warnings: [String] = []
+    /// The file is the whole desired state: apps it leaves out go back to their defaults
+    /// (a preset app to its built-in behavior, an app the person added out of the list).
+    public var complete = false
+}
+
+/// What the AI prompt says about each app in the person's list, so it can act on
+/// requests like "remove apps I don't use" without asking.
+public struct AppPromptStatus: Equatable {
+    public var name: String
+    public var installed: Bool
+    public var lastUsed: Date?
+    public init(name: String, installed: Bool, lastUsed: Date?) { self.name = name; self.installed = installed; self.lastUsed = lastUsed }
 }
 
 public struct GestureConfigChange: Equatable, Identifiable {
@@ -84,6 +98,13 @@ public enum GestureConfig {
     static let maximumApps = 500
     static let maximumProblems = 25
 
+    /// The settings a fresh install starts with. Keep in step with `register(defaults:)` in AppModel.
+    public static let factoryDefaults: GestureSettings = [
+        .rotate: .bool(true), .pinch: .bool(true), .spreadToReopen: .bool(true), .swipeLeft: .bool(true), .swipeRight: .bool(true),
+        .threeFingerClick: .bool(true), .threeFingerTap: .bool(true), .pinchFingers: .int(2), .rotationDegreesPerTab: .int(35),
+        .invertSidebars: .bool(false), .continuousTabbing: .bool(true)
+    ]
+
     // MARK: Export
 
     public static func export(settings: GestureSettings, overrides: [String: AppOverride], presets: [AppPreset]) -> Data {
@@ -102,11 +123,14 @@ public enum GestureConfig {
                 }
             }
             if !actions.isEmpty { entry["actions"] = actions }
+            var labels: [String: String] = [:]
+            for action in GestureAction.allCases { if let label = item.label(for: action) { labels[action.rawValue] = label } }
+            if !labels.isEmpty { entry["labels"] = labels }
             apps[bundle] = entry
         }
         var gestures: [String: Any] = [:]
         for (key, value) in settings { gestures[key.rawValue] = value.json }
-        let root: [String: Any] = ["format": format, "version": version, "gestures": gestures, "apps": apps]
+        let root: [String: Any] = ["format": format, "version": version, "complete": true, "gestures": gestures, "apps": apps]
         return (try? JSONSerialization.data(withJSONObject: root, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])) ?? Data()
     }
 
@@ -125,7 +149,10 @@ public enum GestureConfig {
         var problems: [String] = []
         var result = GestureConfigImport()
         guard let object = root as? [String: Any] else { throw GestureConfigError(problems: ["The top level must be a JSON object."]) }
-        problems += unknownKeys(object, allowed: ["format", "version", "gestures", "apps"], at: "the top level")
+        problems += unknownKeys(object, allowed: ["format", "version", "complete", "gestures", "apps"], at: "the top level")
+        if let value = object["complete"] {
+            if let flag = bool(value) { result.complete = flag } else { problems.append("\"complete\" must be true or false.") }
+        }
         if let value = object["format"], (value as? String) != format { problems.append("\"format\" must be \"\(format)\".") }
         let versionNumber = object["version"] as? NSNumber
         if versionNumber == nil || isBool(versionNumber!) || versionNumber!.doubleValue != Double(version) {
@@ -199,7 +226,7 @@ public enum GestureConfig {
                 continue
             }
             guard let entry = object[bundle] as? [String: Any] else { problems.append("apps.\(bundle) must be an object."); continue }
-            problems += unknownKeys(entry, allowed: ["name", "enabled", "removed", "actions"], at: "apps.\(bundle)")
+            problems += unknownKeys(entry, allowed: ["name", "enabled", "removed", "actions", "labels"], at: "apps.\(bundle)")
             var patch = AppConfigPatch()
             if let name = entry["name"] {
                 if let name = name as? String, !name.isEmpty, name.count <= 200, name.unicodeScalars.allSatisfy({ !CharacterSet.controlCharacters.contains($0) }) { patch.name = name }
@@ -237,6 +264,21 @@ public enum GestureConfig {
                         }
                     }
                 } else { problems.append("apps.\(bundle).actions must be an object.") }
+            }
+            if let labels = entry["labels"] {
+                if let labels = labels as? [String: Any] {
+                    for name in labels.keys.sorted() {
+                        guard let action = GestureAction(rawValue: name) else {
+                            problems.append("Unknown action \"\(name)\" in apps.\(bundle).labels.")
+                            continue
+                        }
+                        guard let text = labels[name] as? String, text.isEmpty || ShortcutLabel.isValid(text) else {
+                            problems.append("apps.\(bundle).labels.\(name) must be one line of text, up to \(ShortcutLabel.maximumLength) characters, or \"\" to clear it.")
+                            continue
+                        }
+                        patch.labels[action] = text.trimmingCharacters(in: .whitespaces)
+                    }
+                } else { problems.append("apps.\(bundle).labels must be an object.") }
             }
             result[bundle] = patch
         }
@@ -289,8 +331,9 @@ public enum GestureConfig {
         }
         let presetNames = Dictionary(presets.map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a })
         let merged = apply(config, to: overrides)
-        let sortedBundles = config.apps.keys.sorted {
-            let a = presetNames[$0] ?? config.apps[$0]?.name ?? $0, b = presetNames[$1] ?? config.apps[$1]?.name ?? $1
+        let bundles = config.complete ? Set(config.apps.keys).union(overrides.keys) : Set(config.apps.keys)
+        let sortedBundles = bundles.sorted {
+            let a = presetNames[$0] ?? config.apps[$0]?.name ?? overrides[$0]?.name ?? $0, b = presetNames[$1] ?? config.apps[$1]?.name ?? overrides[$1]?.name ?? $1
             return a.localizedCaseInsensitiveCompare(b) == .orderedAscending
         }
         for bundle in sortedBundles {
@@ -299,12 +342,16 @@ public enum GestureConfig {
             func add(_ field: String, _ from: String, _ to: String) {
                 if from != to { result.append(.init(section: section, bundleIdentifier: bundle, field: field, from: from, to: to)) }
             }
-            if presetNames[bundle] == nil && (before == nil || before?.removed == true) && !after.removed {
+            if presetNames[bundle] == nil && (before == nil || before?.removed == true) && !after.removed && merged[bundle] != nil {
                 add("App", "Not in your list", "Added")
+            }
+            if presetNames[bundle] == nil, let before, !before.removed, merged[bundle] == nil {
+                add("App", "In your list", "Removed")
+                continue
             }
             add("Gestures in this app", status(before), status(after))
             for action in GestureAction.allCases {
-                add(action.configLabel, (before?.actions[action.rawValue]).map(describe) ?? "Default", after.actions[action.rawValue].map(describe) ?? "Default")
+                add(action.configLabel, describe(before, action), describe(after, action))
             }
         }
         return result
@@ -312,7 +359,7 @@ public enum GestureConfig {
 
     /// Returns the overrides with the import merged in. Fields the import leaves out are kept.
     public static func apply(_ config: GestureConfigImport, to overrides: [String: AppOverride]) -> [String: AppOverride] {
-        var result = overrides
+        var result = config.complete ? overrides.filter { config.apps[$0.key] != nil } : overrides
         for (bundle, patch) in config.apps {
             var item = result[bundle] ?? AppOverride(name: patch.name)
             if item.name == nil { item.name = patch.name }
@@ -321,6 +368,10 @@ public enum GestureConfig {
             for (action, value) in patch.actions {
                 if value == .useDefault { item.actions.removeValue(forKey: action.rawValue) } else { item.actions[action.rawValue] = value }
             }
+            for (action, label) in patch.labels {
+                if label.isEmpty { item.labels.removeValue(forKey: action.rawValue) } else { item.labels[action.rawValue] = label }
+            }
+            item.pruneLabels()
             result[bundle] = item
         }
         return result
@@ -330,15 +381,29 @@ public enum GestureConfig {
         guard let item else { return "On" }
         return item.removed ? "Removed from list" : item.enabled ? "On" : "Off"
     }
-    private static func describe(_ value: ActionOverride) -> String {
-        switch value { case .useDefault: return "Default"; case .off: return "Off"; case .custom(let keys): return KeyShortcut.display(keys) }
+    private static func describe(_ item: AppOverride?, _ action: GestureAction) -> String {
+        switch item?.actions[action.rawValue] ?? .useDefault {
+        case .useDefault: return "Default"
+        case .off: return "Off"
+        case .custom(let keys): return item?.label(for: action).map { "\(KeyShortcut.display(keys)) (\($0))" } ?? KeyShortcut.display(keys)
+        }
     }
     static func displayName(_ name: String?, _ bundle: String) -> String { name.map { "\($0) (\(bundle))" } ?? bundle }
 
     // MARK: Prompt
 
-    public static func aiPrompt(settings: GestureSettings, overrides: [String: AppOverride], presets: [AppPreset]) -> String {
+    public static func aiPrompt(settings: GestureSettings, overrides: [String: AppOverride], presets: [AppPreset], apps: [String: AppPromptStatus] = [:]) -> String {
         let current = String(data: export(settings: settings, overrides: overrides, presets: presets), encoding: .utf8) ?? "{}"
+        let presetIDs = Set(presets.map(\.id))
+        let day = DateFormatter(); day.dateFormat = "yyyy-MM-dd"; day.locale = Locale(identifier: "en_US_POSIX")
+        let appLines = apps.sorted { $0.value.name.localizedCaseInsensitiveCompare($1.value.name) == .orderedAscending }.map { bundle, status -> String in
+            let kind = presetIDs.contains(bundle) ? "preset" : "added by me"
+            let installed = status.installed ? "installed" : "not installed"
+            let used = status.lastUsed.map { "last opened \(day.string(from: $0))" } ?? "no last-opened date"
+            let state = overrides[bundle].map { $0.removed ? "removed from list" : $0.enabled ? "on" : "off" } ?? "on"
+            return "- \(status.name) (\(bundle)): \(kind), \(installed), \(used), \(state)"
+        }.joined(separator: "\n")
+        let defaultLines = factoryDefaults.keys.sorted().map { "- \($0.rawValue): \(factoryDefaults[$0]!.json)" }.joined(separator: "\n")
         let actionLines = GestureAction.allCases.map { "- \($0.rawValue): \($0.configLabel)" }.joined(separator: "\n")
         let presetLines = presets.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }.map { preset in
             let actions = GestureAction.allCases.map { action -> String in
@@ -350,14 +415,22 @@ public enum GestureConfig {
             return "- \(preset.name) (\(preset.bundleIdentifier)): \(actions.joined(separator: ", "))"
         }.joined(separator: "\n")
         return """
-        You are helping me change my settings for Even More Gestures, a macOS app that turns trackpad gestures into actions in each app. I'll describe what I want at the end. Reply with the JSON I should import, in one ```json code block, followed by one line per change saying what it does.
+        You are helping me change my settings for Even More Gestures, a macOS app that turns trackpad gestures into actions in each app. I pasted this without adding a request, so start the conversation:
+
+        1. In a few short bullets, summarize my current settings from "My current settings" below: which gestures are on, the pinch fingers and rotation step, and any apps I've customized (turned off, removed, or given custom shortcuts or labels). Use plain words, not JSON keys.
+        2. Ask what I'd like to change. Offer 3 or 4 example requests that fit my settings, like "turn off pinch in Figma", "make swipe left open Slack's sidebar with cmd+shift+d, labeled Toggle sidebar", "switch pinch to 3 fingers", "remove apps I haven't opened in 3 months" or "set everything back to defaults".
+        3. Don't write any JSON yet. Wait for my answer. Ask a short question if anything is unclear, such as an app's bundle identifier.
+        4. Once I've said what I want, reply with the complete JSON to import, in one ```json code block, then one line per change saying what it does. I'll paste it back into the app, which shows every change before applying it.
 
         ## Rules for the JSON
-        - Top level: {"format": "\(format)", "version": \(version), "gestures": {...}, "apps": {...}}. No other keys are allowed anywhere; the app rejects unknown keys.
-        - Include only what changes. Anything left out stays as it is. To undo a customization, set the action to "default".
+        - Top level: {"format": "\(format)", "version": \(version), "complete": true, "gestures": {...}, "apps": {...}}. No other keys are allowed anywhere; the app rejects unknown keys.
+        - Always reply with the complete config, not just the changes: start from "My current settings", apply what I asked, and include every gesture setting and every app entry I keep. Keep "complete": true. The app shows me every difference before applying it.
+        - Leaving an app out of "apps" resets it: a preset app goes back to its built-in behavior and stays in my list; an app I added leaves my list. To hide a preset app from my list, keep it with "removed": true.
+        - To undo one customization, drop that action (or set it to "default").
         - "apps" is keyed by the app's macOS bundle identifier (for example com.figma.Desktop). Use the exact identifier; if you aren't sure of it, say so and ask me to check with: osascript -e 'id of app "AppName"'
-        - Each app may have "name" (text), "enabled" (true/false: gestures on in that app), "removed" (true hides it from the Apps list) and "actions".
+        - Each app may have "name" (text), "enabled" (true/false: gestures on in that app), "removed" (true hides it from the Apps list), "actions" and "labels".
         - "actions" maps an action key to "default" (the built-in behavior), "off", or a keyboard shortcut the gesture should press.
+        - "labels" maps an action key to a short name for its custom shortcut, shown in the app instead of just the keys, like "Pop out compose". One line, up to \(ShortcutLabel.maximumLength) characters. Labels only apply to actions set to a shortcut; "" clears one.
         - Shortcuts are lowercase and joined with +: modifiers cmd, ctrl, alt, shift (at least one of cmd, ctrl or alt), then one key: a single character, or tab, return, escape, space, delete, left, right, up, down. Examples: "cmd+w", "cmd+shift+]", "ctrl+tab", "alt+cmd+left". Function keys, mouse buttons, scripts and menu paths aren't supported.
         - Gestures are fixed to actions: you can change what each one does in an app, but not add new gestures.
 
@@ -373,6 +446,14 @@ public enum GestureConfig {
         - threeFingerTap only works while threeFingerClick is true; both send a middle click
         - swipeLeft and swipeRight are one "4-finger swipe" toggle in the app: always set them to the same value
 
+        ## Factory defaults for "gestures"
+        "Set everything back to defaults" means these gesture values and "apps": {} (every preset app back to its built-in behavior, apps I added removed).
+        \(defaultLines)
+
+        ## Apps in my list
+        Preset apps that aren't installed are left out. Use this for requests like "remove apps I don't use".
+        \(appLines.isEmpty ? "(none)" : appLines)
+
         ## Built-in defaults for known apps
         Apps not listed here only get rotate to switch tabs, through the Window menu.
         \(presetLines)
@@ -381,9 +462,6 @@ public enum GestureConfig {
         ```json
         \(current)
         ```
-
-        ## What I want to change
-
         """
     }
 }
