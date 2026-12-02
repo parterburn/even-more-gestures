@@ -3,25 +3,35 @@
     <channel>
         <title>Even More Gestures</title>
         <item>
-            <title>0.2.34</title>
-            <pubDate>Tue, 01 Dec 2026 21:31:53 -0700</pubDate>
+            <title>1.0</title>
+            <pubDate>Wed, 02 Dec 2026 08:10:15 -0700</pubDate>
             <link>https://paularterburn.com/even-more-gestures/</link>
-            <sparkle:version>38</sparkle:version>
-            <sparkle:shortVersionString>0.2.34</sparkle:shortVersionString>
+            <sparkle:version>39</sparkle:version>
+            <sparkle:shortVersionString>1.0</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <description sparkle:format="markdown"><![CDATA[# Even More Gestures 0.2.34
+            <description sparkle:format="markdown"><![CDATA[# Even More Gestures 1.0
 
-- New presets for Antigravity IDE, Transmit and Contacts. Windsurf is now Devin Desktop.
-- Spread opens a new file in VS Code, Cursor, Zed, Sublime Text and the other code editors.
-- Mail: spread opens a new viewer tab and pinch closes a tab.
-- Four-finger swipes are more forgiving, and gestures stand down while you hold ⌘, ⌥, ⌃ or ⇧.
-- macOS three-finger drag works again for selecting text and moving windows.
-- Continuous tabbing: twist far and hold still to keep switching tabs. On by default.
-- Settings are regrouped by gesture, with a Try It tab, an Apps icon grid with category filters, and optional labels for custom shortcuts.
-- The AI prompt now starts a conversation about your settings and returns the complete config to import.
-- Updates install automatically by default. You can turn this off in Settings.
+- Finder: pinch closes the current tab instead of the whole window.
+- Shortcuts now reach system-wide hotkeys, such as Chrome's ⌃G for Gemini.
+- Rotating in Chrome, Brave, Edge, Arc and other Chromium browsers uses their own next and previous tab menu items, so it stays smooth.
+- A 3-finger pinch or spread works with macOS three-finger drag turned on.
+- Spread reopens a closed tab for 1.25 seconds after you pinch it closed, down from 3. The "spread to undo" notice disappears when that time is up.
+- The reopen row now reads "Spread out after closing a tab".
+- In each app's gestures, the reopen row is hidden in apps that can't reopen a closed tab.
+- New preset: Notion Calendar. Swipe left and right toggle its sidebars, pinch presses Esc and spread creates an event.
+- New preset: WhatsApp. Rotate switches chats, pinch presses Esc, spread starts a new chat and swipe left toggles the sidebar.
+- New preset: Gemini. Swipe left toggles its sidebar and spread starts a new chat.
+- Warp: swipe left toggles its sidebar, spread opens a new tab, pinch closes it, and rotate switches tabs.
+- Messages: rotate switches conversations and swipe right toggles conversation details.
+- Ghostty: pinch closes with ⌘W.
+- 4-finger swipes fire sooner, after less travel.
+- After a 4-finger swipe, swipe back the other way, or pause and swipe again, without lifting your fingers.
+- In Apps, the search field is ready to type in, and ⌘F jumps back to it.
+- In an app's gestures, swipe back with 3 or 4 fingers to return to the Apps grid.
+- Custom shortcuts can be a single key, like C or \. Settings warns that a key without ⌘, ⌃ or ⌥ also types into text fields.
+- The Try It demo gives the same light haptic tap as real gestures, when Haptic feedback is on.
 ]]></description>
-            <enclosure url="https://github.com/parterburn/even-more-gestures/releases/download/v0.2.34/Even-More-Gestures-0.2.34.zip" length="4614369" type="application/octet-stream" sparkle:edSignature="R9gPBQXEoZ2BZLzqBn3Ku1pdhOnprnrBuKohH5eFhA5lDesgfBmRXy6y0lg5M2rybVx+INFdUrd8M0jP5x+YDw=="/>
+            <enclosure url="https://github.com/parterburn/even-more-gestures/releases/download/v1.0/Even-More-Gestures-1.0.zip" length="4640660" type="application/octet-stream" sparkle:edSignature="+zmZKgVSycd+rXrhgMiFgCJjjH3IifQ/dYQm5kRjsbVWy9xepSvz6baez4tjS1jFuBA60e3Gt5KNoVB+rl8wAA=="/>
         </item>
     </channel>
 </rss>
