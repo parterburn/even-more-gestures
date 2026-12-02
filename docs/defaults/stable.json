@@ -981,6 +981,63 @@
           "menuPaths": [
             [
               "File",
+              "Close Tab"
+            ]
+          ],
+          "shortcut": "cmd+w"
+        },
+        "newTab": {
+          "menuPaths": [
+            [
+              "File",
+              "New Tab"
+            ]
+          ],
+          "shortcut": "cmd+t"
+        },
+        "nextTab": {
+          "menuPaths": [
+            [
+              "Window",
+              "Select Next Tab"
+            ]
+          ],
+          "shortcut": "ctrl+tab"
+        },
+        "previousTab": {
+          "menuPaths": [
+            [
+              "Window",
+              "Select Previous Tab"
+            ]
+          ],
+          "shortcut": "ctrl+shift+tab"
+        },
+        "toggleRightSidebar": {
+          "menuPaths": [
+            [
+              "File",
+              "Get Info"
+            ],
+            [
+              "File",
+              "Hide Info"
+            ]
+          ],
+          "shortcut": "cmd+i"
+        }
+      },
+      "bundleIdentifier": "com.panic.Transmit",
+      "closeEnabled": true,
+      "name": "Transmit",
+      "rotateEnabled": true
+    },
+    {
+      "actions": {
+        "closeTab": {
+          "menuPaths": [
+            [
+              "File",
               "Close Editor"
             ]
           ],
@@ -989,11 +1046,11 @@
         "newTab": {
           "menuPaths": [
             [
-              "Go",
-              "Go to File…"
+              "File",
+              "New Text File"
             ]
           ],
-          "shortcut": "cmd+p"
+          "shortcut": "cmd+n"
         },
         "nextTab": {
           "menuPaths": [
@@ -1065,11 +1122,11 @@
         "newTab": {
           "menuPaths": [
             [
-              "Go",
-              "Go to File…"
+              "File",
+              "New Text File"
             ]
           ],
-          "shortcut": "cmd+p"
+          "shortcut": "cmd+n"
         },
         "nextTab": {
           "menuPaths": [
@@ -1141,11 +1198,11 @@
         "newTab": {
           "menuPaths": [
             [
-              "Go",
-              "Go to File…"
+              "File",
+              "New Text File"
             ]
           ],
-          "shortcut": "cmd+p"
+          "shortcut": "cmd+n"
         },
         "nextTab": {
           "menuPaths": [
@@ -1200,7 +1257,83 @@
       },
       "bundleIdentifier": "com.exafunction.windsurf",
       "closeEnabled": true,
-      "name": "Windsurf",
+      "name": "Devin Desktop",
+      "rotateEnabled": true
+    },
+    {
+      "actions": {
+        "closeTab": {
+          "menuPaths": [
+            [
+              "File",
+              "Close Editor"
+            ]
+          ],
+          "shortcut": "cmd+w"
+        },
+        "newTab": {
+          "menuPaths": [
+            [
+              "File",
+              "New Text File"
+            ]
+          ],
+          "shortcut": "cmd+n"
+        },
+        "nextTab": {
+          "menuPaths": [
+            [
+              "Go",
+              "Switch Editor",
+              "Next Editor"
+            ]
+          ],
+          "shortcut": "cmd+alt+right"
+        },
+        "previousTab": {
+          "menuPaths": [
+            [
+              "Go",
+              "Switch Editor",
+              "Previous Editor"
+            ]
+          ],
+          "shortcut": "cmd+alt+left"
+        },
+        "reopenClosedTab": {
+          "menuPaths": [
+            [
+              "History",
+              "Reopen Last Closed Tab"
+            ],
+            [
+              "File",
+              "Reopen Closed Tab"
+            ]
+          ],
+          "shortcut": "cmd+shift+t"
+        },
+        "toggleLeftSidebar": {
+          "menuPaths": [
+            [
+              "View",
+              "Show Sidebar"
+            ],
+            [
+              "View",
+              "Hide Sidebar"
+            ]
+          ],
+          "shortcut": "cmd+b"
+        },
+        "toggleRightSidebar": {
+          "menuPaths": [],
+          "shortcut": "cmd+alt+b"
+        }
+      },
+      "bundleIdentifier": "com.google.antigravity-ide",
+      "closeEnabled": true,
+      "name": "Antigravity IDE",
       "rotateEnabled": true
     },
     {
@@ -1277,7 +1410,7 @@
         },
         "newTab": {
           "menuPaths": [],
-          "shortcut": "cmd+p"
+          "shortcut": "cmd+n"
         },
         "nextTab": {
           "menuPaths": [
@@ -1327,7 +1460,7 @@
         },
         "newTab": {
           "menuPaths": [],
-          "shortcut": "cmd+p"
+          "shortcut": "cmd+n"
         },
         "nextTab": {
           "menuPaths": [],
@@ -2035,6 +2168,53 @@
     },
     {
       "actions": {
+        "toggleLeftSidebar": {
+          "menuPaths": [
+            [
+              "View",
+              "Show Sidebar"
+            ],
+            [
+              "View",
+              "Hide Sidebar"
+            ],
+            [
+              "View",
+              "Show Groups"
+            ],
+            [
+              "View",
+              "Hide Groups"
+            ]
+          ],
+          "shortcut": "ctrl+cmd+s"
+        }
+      },
+      "bundleIdentifier": "com.apple.AddressBook",
+      "closeEnabled": false,
+      "name": "Contacts",
+      "rotateEnabled": false
+    },
+    {
+      "actions": {
+        "closeTab": {
+          "menuPaths": [
+            [
+              "File",
+              "Close Tab"
+            ]
+          ],
+          "shortcut": null
+        },
+        "newTab": {
+          "menuPaths": [
+            [
+              "File",
+              "New Viewer Tab"
+            ]
+          ],
+          "shortcut": "alt+shift+cmd+n"
+        },
         "nextTab": {
           "menuPaths": [
             [
@@ -2076,7 +2256,7 @@
         }
       },
       "bundleIdentifier": "com.apple.mail",
-      "closeEnabled": false,
+      "closeEnabled": true,
       "name": "Mail",
       "rotateEnabled": true
     },
@@ -2320,6 +2500,6 @@
       "rotateEnabled": true
     }
   ],
-  "revision": 5,
+  "revision": 6,
   "schemaVersion": 1
 }
