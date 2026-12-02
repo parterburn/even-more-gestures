@@ -189,7 +189,12 @@ final class FrameProcessor {
         updateClickMonitoring()
     }
     /// Three fingers are on the trackpad now. The demo uses it to tell a 3-finger click from a plain one.
-    func threeFingersDown() -> Bool { threeFingerContacts.hasThreeFingerContacts() }
+    /// Whether the click being handled now was made with three fingers. A physical 3-finger click
+    /// clears the contact state as it lands (so it can't also fire a tap or pinch), and a button's
+    /// action runs later, on mouse up, so also count a 3-finger press from the last moment.
+    func threeFingersDown() -> Bool {
+        threeFingerContacts.hasThreeFingerContacts() || Date().timeIntervalSince(clickController.lastThreeFingerPress) < 1
+    }
     func stop() { clickController.stop(); EMGStop(); threeFingerContacts.reset(); isRunning = false; deviceCount = 0 }
     func suspend() { suspended = true; reconnect?.cancel(); stop() }
     func resume() { suspended = false; start() }
@@ -229,6 +234,8 @@ final class ThreeFingerClickController {
     var remapEnabled = true
     var shouldHandle: () -> Bool = { !NSApp.isActive && AXIsProcessTrusted() }
     var onPhysicalClick: (() -> Void)?
+    /// When the last physical 3-finger press landed, read by the demo's link after the contacts reset.
+    private(set) var lastThreeFingerPress = Date.distantPast
     var cursorLocation: () -> CGPoint? = { CGEvent(source: nil)?.location }
     var postEvent: (CGEvent) -> Void = { $0.post(tap: .cghidEventTap) }
     var isSystemThreeFingerDragEnabled: () -> Bool = ThreeFingerClickController.systemThreeFingerDragEnabled
@@ -298,6 +305,7 @@ final class ThreeFingerClickController {
             if isSystemDrag { return Unmanaged.passUnretained(event) }
             // Reset the touch generation before routing a real click, including when click remapping
             // is off, so a click can never also fire a tap or pinch.
+            lastThreeFingerPress = Date()
             onPhysicalClick?()
             guard remapEnabled, shouldHandle(),
                   post(action: action, type: action == .middleClick ? .otherMouseDown : .leftMouseDown,
