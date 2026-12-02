@@ -19,8 +19,7 @@ struct Main {
     private var model: AppModel!
     private var statusItem: NSStatusItem?
     private var settingsWindow: NSWindow?
-    private var hud: NSPanel?
-    private var hudDismiss: DispatchWorkItem?
+    private let reopenHint = ReopenHintPresenter()
     private lazy var updaterController = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
     @objc private func checkForUpdatesFromMenu() { model.checkForUpdates() }
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -29,7 +28,7 @@ struct Main {
         _ = updaterController
         model.onMenuVisibility = { [weak self] shown in self?.setStatusVisible(shown) }
         model.onStatusChange = { [weak self] in self?.updateIcon() }
-        model.onHUD = { [weak self] text in self?.showHUD(text) }
+        model.onReopenHint = { [weak self] pid in self?.reopenHint.show(pid: pid) }
         model.onCheckForUpdates = { [weak self] in self?.updaterController.checkForUpdates(nil) }
         // Sparkle keeps this choice in its own defaults (SUAutomaticallyUpdate); Info.plist sets the default.
         model.autoInstallUpdatesAccess = (
@@ -154,16 +153,4 @@ struct Main {
     func windowDidDeminiaturize(_ notification: Notification) { model.settingsVisible = true }
     func applicationDidHide(_ notification: Notification) { model.settingsVisible = false }
     func applicationDidUnhide(_ notification: Notification) { model.settingsVisible = settingsWindow?.isVisible == true }
-    private func showHUD(_ text: String) {
-        hudDismiss?.cancel(); hud?.close()
-        let panel = NSPanel(contentRect:NSRect(x:0,y:0,width:310,height:48),styleMask:[.borderless,.nonactivatingPanel],backing:.buffered,defer:false)
-        panel.level = .floating; panel.isOpaque = false; panel.backgroundColor = .clear; panel.hasShadow = true
-        panel.ignoresMouseEvents = true; panel.collectionBehavior = [.canJoinAllSpaces,.fullScreenAuxiliary]
-        panel.contentView = NSHostingView(rootView: Text(text).font(.system(size:13,weight:.medium)).padding(.horizontal,20).frame(width:310,height:48).background(.regularMaterial,in:Capsule()))
-        if let screen = NSScreen.main { panel.setFrameOrigin(NSPoint(x:screen.visibleFrame.midX-155,y:screen.visibleFrame.minY+65)) }
-        panel.orderFrontRegardless(); hud = panel
-        let item = DispatchWorkItem { [weak self] in self?.hud?.close(); self?.hud = nil }
-        // The HUD only announces the undo window, so it leaves when the window closes.
-        hudDismiss = item; DispatchQueue.main.asyncAfter(deadline:.now()+UndoWindow.duration,execute:item)
-    }
 }

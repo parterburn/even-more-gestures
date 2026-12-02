@@ -93,7 +93,8 @@ struct InstalledApp: Identifiable {
     @Published var configNotice: String?
     var onMenuVisibility: ((Bool) -> Void)?
     var onStatusChange: (() -> Void)?
-    var onHUD: ((String) -> Void)?
+    /// Shows the "Spread to reopen" hint over the app (by pid) that just closed a tab.
+    var onReopenHint: ((Int32) -> Void)?
     var onCheckForUpdates: (() -> Void)?
     private var undo = UndoWindow()
     private var pause = PauseState()
@@ -328,7 +329,7 @@ struct InstalledApp: Identifiable {
             if action == .closeTab {
                 let reopen = self.undoEnabled && self.store.plan(action: .reopenClosedTab, bundleIdentifier: bundle) != nil
                 self.undo.didClose(pid: pid, supportsReopen: reopen)
-                if reopen && self.showHUD { self.onHUD?("Tab closed · spread to undo") }
+                if reopen && self.showHUD { self.onReopenHint?(pid) }
             } else if action == .newTab || action == .reopenClosedTab { self.undo.clear() }
 
         }
