@@ -41,6 +41,8 @@ struct InstalledApp: Identifiable {
     @Published var pauseRemaining: TimeInterval?
     @Published var lastApp: NSRunningApplication?
     @Published var lastEvent = "No gesture yet"
+    /// Bumped by a horizontal 4-finger swipe while Settings is in front, so an open app's gestures go back to the grid.
+    @Published var settingsBackRequest = 0
     @Published var showOnboarding: Bool
     /// The demo is open. Touch input runs for it even without Accessibility, since reading the
     /// trackpad doesn't need it; only acting on other apps does, and `handle` still checks that.
@@ -286,6 +288,8 @@ struct InstalledApp: Identifiable {
     func finishOnboarding() { showOnboarding = false; practice = false; UserDefaults.standard.set(true, forKey: "onboarded") }
     func handle(_ event: GestureEvent) {
         if practice && NSApp.isActive { practiceEvent(event); return }
+        // In Settings, a sideways swipe acts like going back a page.
+        if NSApp.isActive && (event == .swipeLeft || event == .swipeRight) { settingsBackRequest += 1; return }
         guard !modifierKeyHeld(), !pause.isPaused(), permission, !NSApp.isActive,
               let app = NSWorkspace.shared.frontmostApplication, let bundle = app.bundleIdentifier,
               app.processIdentifier != ProcessInfo.processInfo.processIdentifier, store.isEnabled(bundleIdentifier: bundle) else { return }

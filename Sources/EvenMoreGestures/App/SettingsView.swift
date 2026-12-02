@@ -16,6 +16,8 @@ struct SettingsView: View {
     @State private var scrollTarget: String?
     @State private var editing: ShortcutSelection?
     @State private var isVisible = false
+    /// Watches system page swipes (3-finger "Swipe between pages") while Settings is open.
+    @State private var swipeMonitor: Any?
     @State private var showingAccessibilityHelp = false
     private let tabs = ["Gestures", "Apps", "Try It", "General"]
     var body: some View {
@@ -69,8 +71,21 @@ struct SettingsView: View {
             }
         }.frame(minWidth:720,minHeight:690).background(Color(nsColor:.windowBackgroundColor))
         .onChange(of:tab) { _, newTab in model.practice = newTab == "Try It" }
-        .onAppear { isVisible = true; model.refresh() }
-        .onDisappear { isVisible = false; model.practice = false; model.importUndo = nil; model.configNotice = nil }
+        .onAppear {
+            isVisible = true; model.refresh()
+            // A page swipe goes back from an app's gestures to the grid, like Back in a browser.
+            if swipeMonitor == nil {
+                swipeMonitor = NSEvent.addLocalMonitorForEvents(matching:.swipe) { event in
+                    guard event.deltaX != 0, tab == "Apps", selectedApp != nil else { return event }
+                    goBackToGrid(); return nil
+                }
+            }
+        }
+        .onDisappear {
+            isVisible = false; model.practice = false; model.importUndo = nil; model.configNotice = nil
+            if let swipeMonitor { NSEvent.removeMonitor(swipeMonitor) }; swipeMonitor = nil
+        }
+        .onChange(of:model.settingsBackRequest) { _, _ in if tab == "Apps", selectedApp != nil { goBackToGrid() } }
         .task(id:model.settingsVisible) {
             guard model.settingsVisible else { return }
             while !Task.isCancelled && !model.permission {
@@ -319,6 +334,7 @@ struct SettingsView: View {
             else { appsGrid }
         }
     }
+    private func goBackToGrid() { withAnimation(.easeInOut(duration:0.15)) { selectedApp = nil } }
     private static let customizedFilter = "Customized"
     private var appCategories: [String] { Array(Set(model.apps.map(\.category))).sorted { a, b in
         // "Other" goes last.
