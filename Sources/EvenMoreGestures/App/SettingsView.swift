@@ -273,10 +273,9 @@ struct SettingsView: View {
             HStack(spacing:10) {
                 TextField("Search your apps",text:$search).textFieldStyle(.roundedBorder)
                     .focused($searchFocused)
-                    // Focus lands here on every visit so typing searches; the ring would flash each time.
-                    .focusEffectDisabled()
-                    // Focus after the grid is on screen, so it lands when switching tabs or coming back from an app.
-                    .onAppear { DispatchQueue.main.async { searchFocused = true } }
+                    // No focus on arrival: the rounded field's AppKit focus ring flashed on every visit.
+                    // Click it or press ⌘F to search.
+                    .onAppear { DispatchQueue.main.async { searchFocused = false } }
                     .background {
                         Button("") { searchFocused = true }
                             .keyboardShortcut("f", modifiers:.command).frame(width:0,height:0).opacity(0).accessibilityHidden(true)
