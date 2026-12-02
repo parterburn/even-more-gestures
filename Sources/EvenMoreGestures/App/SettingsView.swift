@@ -424,28 +424,30 @@ struct SettingsView: View {
                     Spacer()
                     let mode = model.store.overrideMode(action:action,bundleIdentifier:app.id)
                     // Same System Settings-style pop-up as the Options sheet; bold when it differs from the default.
-                    // The pop-up draws its own title and ignores font weight, so we draw the title and lay
-                    // the real (nearly invisible) pop-up over it to open the menu with its checkmark.
+                    // A pop-up button draws its own title and ignores font weight, so this is a menu with
+                    // a plain SwiftUI label (which keeps the bold) around an inline picker (which keeps the checkmark).
                     let choiceTitle: String = { switch mode { case .useDefault: return "Default"; case .off: return "Off"; case .custom: return "Custom" } }()
-                    HStack(spacing:5) {
-                        Text(choiceTitle).font(.system(size:13,weight:mode == .useDefault ? .regular : .semibold))
-                        Image(systemName:"chevron.up.chevron.down").font(.system(size:9,weight:.semibold)).foregroundStyle(.secondary)
-                    }
-                    .overlay {
+                    Menu {
                         Picker(action.gestureName(inverted:model.invert), selection:overrideChoice(app:app,action:action,mode:mode)) {
                             Text("Default").tag(OverrideChoice.useDefault)
                             Text("Off").tag(OverrideChoice.off)
                             if case .custom = mode {
                                 Text("Custom").tag(OverrideChoice.custom)
-                                Divider()
-                                Text("Edit Shortcut…").tag(OverrideChoice.edit)
                             } else {
                                 Text("Custom Shortcut…").tag(OverrideChoice.custom)
                             }
-                        }.labelsHidden().pickerStyle(.menu).buttonStyle(.borderless)
-                            .frame(maxWidth:.infinity,maxHeight:.infinity)
-                            .opacity(0.011)
+                        }.labelsHidden().pickerStyle(.inline)
+                        if case .custom = mode {
+                            Divider()
+                            Button("Edit Shortcut…") { editing = ShortcutSelection(app:app,action:action) }
+                        }
+                    } label: {
+                        HStack(spacing:5) {
+                            Text(choiceTitle).font(.system(size:13,weight:mode == .useDefault ? .regular : .semibold))
+                            Image(systemName:"chevron.up.chevron.down").font(.system(size:9,weight:.semibold)).foregroundStyle(.secondary)
+                        }.contentShape(Rectangle())
                     }
+                    .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
                     .fixedSize()
                     .popUpHover()
                     // Rebuild when the shortcut sheet closes, so a cancelled "Custom Shortcut…" doesn't stay shown.
