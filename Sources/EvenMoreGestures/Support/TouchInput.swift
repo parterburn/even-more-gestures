@@ -34,7 +34,7 @@ final class FrameProcessor {
     /// Peak rotation per session, so the hold-to-repeat threshold can be tuned against real hands:
     /// log stream --level info --predicate 'subsystem == "app.evenmoregestures.mac" AND category == "rotation"'
     private static let rotationLog = Logger(subsystem: "app.evenmoregestures.mac", category: "rotation")
-    func process(device: UInt, contacts: UnsafePointer<EMGContact>?, count: Int32, timestamp: Double, generation: UInt64, rotation: Double, pinchFingers: Int32, holdRepeat: Bool) {
+    func process(device: UInt, contacts: UnsafePointer<EMGContact>?, count: Int32, timestamp: Double, generation: UInt64, rotation: Double, pinchFingers: Int32, holdRepeat: Bool = false) {
         if generation != lastGeneration {
             blocked.formUnion(down)
             engines.removeAll(keepingCapacity: true); tapRecognizers.removeAll(keepingCapacity: true); threeFingerContacts.reset(); lastGeneration = generation
