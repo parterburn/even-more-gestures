@@ -2765,5 +2765,213 @@
     "rotateEnabled": false,
     "closeEnabled": false,
     "verification": "Paul's mapping, 2026-12-02; menus read from Gemini 1.150.3 (Edit > Next Model owns \u21e7\u2318], so rotation stays off)"
+  },
+  {
+    "bundleIdentifier": "com.adobe.Photoshop",
+    "name": "Adobe Photoshop",
+    "actions": {
+      "nextTab": {
+        "menuPaths": [],
+        "shortcut": "ctrl+tab"
+      },
+      "previousTab": {
+        "menuPaths": [],
+        "shortcut": "ctrl+shift+tab"
+      },
+      "toggleLeftSidebar": {
+        "menuPaths": [],
+        "shortcut": "tab"
+      },
+      "toggleRightSidebar": {
+        "menuPaths": [],
+        "shortcut": "shift+tab"
+      }
+    },
+    "rotateEnabled": true,
+    "closeEnabled": false,
+    "verification": "Paul approved 2026-12-02. Adobe's shortcut PDF lists Control+Tab to cycle documents (it lists Shift+Cmd+` for previous; Ctrl+Shift+Tab is the reverse of Ctrl+Tab). Tab hides all panels, Shift+Tab all but the toolbar and options bar. Pinch and spread stay off: Photoshop zooms with them. Rotate replaces Photoshop's trackpad canvas rotation."
+  },
+  {
+    "bundleIdentifier": "com.adobe.illustrator",
+    "name": "Adobe Illustrator",
+    "actions": {
+      "nextTab": {
+        "menuPaths": [],
+        "shortcut": "cmd+`"
+      },
+      "previousTab": {
+        "menuPaths": [],
+        "shortcut": "cmd+shift+`"
+      },
+      "toggleLeftSidebar": {
+        "menuPaths": [],
+        "shortcut": "tab"
+      },
+      "toggleRightSidebar": {
+        "menuPaths": [],
+        "shortcut": "shift+tab"
+      }
+    },
+    "rotateEnabled": true,
+    "closeEnabled": false,
+    "verification": "Paul approved 2026-12-02. Illustrator ignores Ctrl+Tab on Mac (Adobe community); documents cycle with Cmd+` like other Mac windows. Tab / Shift+Tab hide panels as in Photoshop. Pinch and spread off: Illustrator zooms with them."
+  },
+  {
+    "bundleIdentifier": "com.adobe.InDesign",
+    "name": "Adobe InDesign",
+    "actions": {
+      "nextTab": {
+        "menuPaths": [],
+        "shortcut": "cmd+`"
+      },
+      "previousTab": {
+        "menuPaths": [],
+        "shortcut": "cmd+shift+`"
+      }
+    },
+    "rotateEnabled": true,
+    "closeEnabled": false,
+    "verification": "Paul approved 2026-12-02. Twist only: documents cycle with Cmd+`. No Tab panel toggle because Tab types into text frames. Pinch and spread off (zoom)."
+  },
+  {
+    "bundleIdentifier": "com.adobe.LightroomClassicCC7",
+    "name": "Adobe Lightroom Classic",
+    "actions": {
+      "nextTab": {
+        "menuPaths": [],
+        "shortcut": "cmd+]"
+      },
+      "previousTab": {
+        "menuPaths": [],
+        "shortcut": "cmd+["
+      },
+      "toggleLeftSidebar": {
+        "menuPaths": [],
+        "shortcut": "tab"
+      },
+      "toggleRightSidebar": {
+        "menuPaths": [],
+        "shortcut": "shift+tab"
+      }
+    },
+    "rotateEnabled": true,
+    "closeEnabled": false,
+    "verification": "Paul approved 2026-12-02. Adobe shortcut list: Cmd+] / Cmd+[ rotate the photo right / left, Tab shows/hides side panels, Shift+Tab all panels (left/right panels are F7/F8, which presets can't send). Pinch and spread off (zoom)."
+  },
+  {
+    "bundleIdentifier": "com.figma.Desktop",
+    "name": "Figma",
+    "actions": {
+      "nextTab": {
+        "menuPaths": [],
+        "shortcut": "ctrl+tab"
+      },
+      "previousTab": {
+        "menuPaths": [],
+        "shortcut": "ctrl+shift+tab"
+      },
+      "toggleLeftSidebar": {
+        "menuPaths": [],
+        "shortcut": "cmd+\\"
+      }
+    },
+    "rotateEnabled": true,
+    "closeEnabled": false,
+    "verification": "Paul approved 2026-12-02. Ctrl+Tab switches file tabs in the desktop app; Cmd+\\ shows/hides the UI. Pinch and spread off: the canvas zooms with them."
+  },
+  {
+    "bundleIdentifier": "com.bohemiancoding.sketch3",
+    "name": "Sketch",
+    "actions": {
+      "nextTab": {
+        "menuPaths": [
+          [
+            "Window",
+            "Show Next Tab"
+          ]
+        ],
+        "shortcut": "ctrl+tab"
+      },
+      "previousTab": {
+        "menuPaths": [
+          [
+            "Window",
+            "Show Previous Tab"
+          ]
+        ],
+        "shortcut": "ctrl+shift+tab"
+      },
+      "toggleLeftSidebar": {
+        "menuPaths": [],
+        "shortcut": "cmd+alt+1"
+      },
+      "toggleRightSidebar": {
+        "menuPaths": [],
+        "shortcut": "cmd+alt+2"
+      }
+    },
+    "rotateEnabled": true,
+    "closeEnabled": false,
+    "verification": "Paul approved 2026-12-02. Cmd+Option+1 layer list, Cmd+Option+2 inspector. Twist uses macOS window tabs. Pinch and spread off (zoom)."
+  },
+  {
+    "bundleIdentifier": "com.apple.FinalCut",
+    "name": "Final Cut Pro",
+    "actions": {
+      "toggleLeftSidebar": {
+        "menuPaths": [],
+        "shortcut": "ctrl+cmd+1"
+      },
+      "toggleRightSidebar": {
+        "menuPaths": [],
+        "shortcut": "cmd+4"
+      }
+    },
+    "rotateEnabled": false,
+    "closeEnabled": false,
+    "verification": "Paul approved 2026-12-02. Apple's guide: Control-Command-1 shows/hides the browser, Command-4 the inspector. Pinch and spread off: they zoom the timeline."
+  },
+  {
+    "bundleIdentifier": "com.apple.logic10",
+    "name": "Logic Pro",
+    "actions": {
+      "toggleLeftSidebar": {
+        "menuPaths": [
+          [
+            "View",
+            "Show Inspector"
+          ],
+          [
+            "View",
+            "Hide Inspector"
+          ]
+        ],
+        "shortcut": "i"
+      },
+      "toggleRightSidebar": {
+        "menuPaths": [
+          [
+            "View",
+            "Show Browser"
+          ],
+          [
+            "View",
+            "Hide Browser"
+          ],
+          [
+            "View",
+            "Show Browsers"
+          ],
+          [
+            "View",
+            "Hide Browsers"
+          ]
+        ],
+        "shortcut": "b"
+      }
+    },
+    "rotateEnabled": false,
+    "closeEnabled": false,
+    "verification": "Paul approved 2026-12-02. Menus first. Apple's Logic Pro 13 key commands list Show/Hide Browser as B (F in older versions); I is the long-standing Inspector key. Pinch and spread off (zoom)."
   }
 ]
