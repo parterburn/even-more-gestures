@@ -1,5 +1,5 @@
 {
-  "minimumBuild": 3,
+  "minimumBuild": 39,
   "presets": [
     {
       "actions": {
@@ -164,6 +164,10 @@
         "nextTab": {
           "menuPaths": [
             [
+              "Tab",
+              "Select Next Tab"
+            ],
+            [
               "Window",
               "Show Next Tab"
             ],
@@ -176,6 +180,10 @@
         },
         "previousTab": {
           "menuPaths": [
+            [
+              "Tab",
+              "Select Previous Tab"
+            ],
             [
               "Window",
               "Show Previous Tab"
@@ -237,6 +245,10 @@
         "nextTab": {
           "menuPaths": [
             [
+              "Tab",
+              "Select Next Tab"
+            ],
+            [
               "Window",
               "Show Next Tab"
             ],
@@ -249,6 +261,10 @@
         },
         "previousTab": {
           "menuPaths": [
+            [
+              "Tab",
+              "Select Previous Tab"
+            ],
             [
               "Window",
               "Show Previous Tab"
@@ -310,6 +326,10 @@
         "nextTab": {
           "menuPaths": [
             [
+              "Tab",
+              "Select Next Tab"
+            ],
+            [
               "Window",
               "Show Next Tab"
             ],
@@ -322,6 +342,10 @@
         },
         "previousTab": {
           "menuPaths": [
+            [
+              "Tab",
+              "Select Previous Tab"
+            ],
             [
               "Window",
               "Show Previous Tab"
@@ -383,6 +407,10 @@
         "nextTab": {
           "menuPaths": [
             [
+              "Tab",
+              "Select Next Tab"
+            ],
+            [
               "Window",
               "Show Next Tab"
             ],
@@ -395,6 +423,10 @@
         },
         "previousTab": {
           "menuPaths": [
+            [
+              "Tab",
+              "Select Previous Tab"
+            ],
             [
               "Window",
               "Show Previous Tab"
@@ -448,6 +480,10 @@
         "nextTab": {
           "menuPaths": [
             [
+              "Tab",
+              "Select Next Tab"
+            ],
+            [
               "Window",
               "Show Next Tab"
             ],
@@ -460,6 +496,10 @@
         },
         "previousTab": {
           "menuPaths": [
+            [
+              "Tab",
+              "Select Previous Tab"
+            ],
             [
               "Window",
               "Show Previous Tab"
@@ -513,6 +553,10 @@
         "nextTab": {
           "menuPaths": [
             [
+              "Tab",
+              "Select Next Tab"
+            ],
+            [
               "Window",
               "Show Next Tab"
             ],
@@ -525,6 +569,10 @@
         },
         "previousTab": {
           "menuPaths": [
+            [
+              "Tab",
+              "Select Previous Tab"
+            ],
             [
               "Window",
               "Show Previous Tab"
@@ -578,6 +626,10 @@
         "nextTab": {
           "menuPaths": [
             [
+              "Tab",
+              "Select Next Tab"
+            ],
+            [
               "Window",
               "Show Next Tab"
             ],
@@ -590,6 +642,10 @@
         },
         "previousTab": {
           "menuPaths": [
+            [
+              "Tab",
+              "Select Previous Tab"
+            ],
             [
               "Window",
               "Show Previous Tab"
@@ -838,6 +894,10 @@
         "nextTab": {
           "menuPaths": [
             [
+              "Tab",
+              "Select Next Tab"
+            ],
+            [
               "Window",
               "Show Next Tab"
             ],
@@ -850,6 +910,10 @@
         },
         "previousTab": {
           "menuPaths": [
+            [
+              "Tab",
+              "Select Previous Tab"
+            ],
             [
               "Window",
               "Show Previous Tab"
@@ -894,6 +958,10 @@
         "nextTab": {
           "menuPaths": [
             [
+              "Tab",
+              "Select Next Tab"
+            ],
+            [
               "Window",
               "Show Next Tab"
             ],
@@ -906,6 +974,10 @@
         },
         "previousTab": {
           "menuPaths": [
+            [
+              "Tab",
+              "Select Previous Tab"
+            ],
             [
               "Window",
               "Show Previous Tab"
@@ -929,7 +1001,7 @@
           "menuPaths": [
             [
               "File",
-              "Close Window"
+              "Close Tab"
             ]
           ],
           "shortcut": "cmd+w"
@@ -1801,10 +1873,10 @@
           "menuPaths": [
             [
               "File",
-              "Close Tab"
+              "Close"
             ]
           ],
-          "shortcut": null
+          "shortcut": "cmd+w"
         },
         "newTab": {
           "menuPaths": [
@@ -1835,7 +1907,7 @@
         }
       },
       "bundleIdentifier": "com.mitchellh.ghostty",
-      "closeEnabled": false,
+      "closeEnabled": true,
       "name": "Ghostty",
       "rotateEnabled": true
     },
@@ -1845,41 +1917,53 @@
           "menuPaths": [
             [
               "File",
-              "Close Tab"
+              "Close Current Session"
             ]
           ],
-          "shortcut": null
+          "shortcut": "cmd+w"
         },
         "newTab": {
           "menuPaths": [
             [
               "File",
-              "New Tab"
+              "New Terminal Tab"
             ]
           ],
-          "shortcut": null
+          "shortcut": "cmd+t"
         },
         "nextTab": {
           "menuPaths": [
+            [
+              "Tab",
+              "Switch to Next Tab"
+            ],
             [
               "Window",
               "Show Next Tab"
             ]
           ],
-          "shortcut": null
+          "shortcut": "ctrl+tab"
         },
         "previousTab": {
           "menuPaths": [
+            [
+              "Tab",
+              "Switch to Previous Tab"
+            ],
             [
               "Window",
               "Show Previous Tab"
             ]
           ],
-          "shortcut": null
+          "shortcut": "ctrl+shift+tab"
+        },
+        "toggleLeftSidebar": {
+          "menuPaths": [],
+          "shortcut": "cmd+\\"
         }
       },
       "bundleIdentifier": "dev.warp.Warp-Stable",
-      "closeEnabled": false,
+      "closeEnabled": true,
       "name": "Warp",
       "rotateEnabled": true
     },
@@ -2406,6 +2490,24 @@
     },
     {
       "actions": {
+        "nextTab": {
+          "menuPaths": [
+            [
+              "Window",
+              "Go to Next Conversation"
+            ]
+          ],
+          "shortcut": "ctrl+tab"
+        },
+        "previousTab": {
+          "menuPaths": [
+            [
+              "Window",
+              "Go to Previous Conversation"
+            ]
+          ],
+          "shortcut": "ctrl+shift+tab"
+        },
         "toggleLeftSidebar": {
           "menuPaths": [
             [
@@ -2418,12 +2520,25 @@
             ]
           ],
           "shortcut": null
+        },
+        "toggleRightSidebar": {
+          "menuPaths": [
+            [
+              "Conversation",
+              "Show Details"
+            ],
+            [
+              "Conversation",
+              "Hide Details"
+            ]
+          ],
+          "shortcut": "alt+cmd+i"
         }
       },
       "bundleIdentifier": "com.apple.MobileSMS",
       "closeEnabled": false,
       "name": "Messages",
-      "rotateEnabled": false
+      "rotateEnabled": true
     },
     {
       "actions": {
@@ -2498,8 +2613,106 @@
       "closeEnabled": false,
       "name": "Microsoft Excel",
       "rotateEnabled": true
+    },
+    {
+      "actions": {
+        "closeTab": {
+          "menuPaths": [],
+          "shortcut": "escape"
+        },
+        "newTab": {
+          "menuPaths": [],
+          "shortcut": "c"
+        },
+        "toggleLeftSidebar": {
+          "menuPaths": [],
+          "shortcut": "cmd+\\"
+        },
+        "toggleRightSidebar": {
+          "menuPaths": [],
+          "shortcut": "\\"
+        }
+      },
+      "bundleIdentifier": "com.cron.electron",
+      "closeEnabled": true,
+      "name": "Notion Calendar",
+      "rotateEnabled": false
+    },
+    {
+      "actions": {
+        "closeTab": {
+          "menuPaths": [],
+          "shortcut": "escape"
+        },
+        "newTab": {
+          "menuPaths": [
+            [
+              "File",
+              "New Chat"
+            ]
+          ],
+          "shortcut": "cmd+n"
+        },
+        "nextTab": {
+          "menuPaths": [
+            [
+              "View",
+              "Next Chat"
+            ]
+          ],
+          "shortcut": "cmd+shift+]"
+        },
+        "previousTab": {
+          "menuPaths": [
+            [
+              "View",
+              "Previous Chat"
+            ]
+          ],
+          "shortcut": "cmd+shift+["
+        },
+        "toggleLeftSidebar": {
+          "menuPaths": [
+            [
+              "View",
+              "Minimize Sidebar"
+            ]
+          ],
+          "shortcut": "alt+cmd+s"
+        }
+      },
+      "bundleIdentifier": "net.whatsapp.WhatsApp",
+      "closeEnabled": true,
+      "name": "WhatsApp",
+      "rotateEnabled": true
+    },
+    {
+      "actions": {
+        "newTab": {
+          "menuPaths": [
+            [
+              "File",
+              "New Chat"
+            ]
+          ],
+          "shortcut": "cmd+shift+o"
+        },
+        "toggleLeftSidebar": {
+          "menuPaths": [
+            [
+              "View",
+              "Toggle Sidebar"
+            ]
+          ],
+          "shortcut": "cmd+ctrl+s"
+        }
+      },
+      "bundleIdentifier": "com.google.GeminiMacOS",
+      "closeEnabled": false,
+      "name": "Gemini",
+      "rotateEnabled": false
     }
   ],
-  "revision": 6,
+  "revision": 7,
   "schemaVersion": 1
 }
