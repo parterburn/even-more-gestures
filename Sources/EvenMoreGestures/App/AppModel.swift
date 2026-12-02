@@ -335,6 +335,7 @@ struct InstalledApp: Identifiable {
     }
     private func handleThreeFingerTap() {
         if practice && NSApp.isActive {
+            clickLog.debug("demo 3-finger tap: hovered=\(self.practiceLinkHovered)")
             guard threeFingerTapActive else { lastEvent = "3-finger tap is off in Gestures"; return }
             if practiceLinkHovered { practiceOpenLink(newTab: true) } else { lastEvent = "Point at the link, then tap with 3 fingers" }
             return
@@ -408,6 +409,7 @@ struct InstalledApp: Identifiable {
     }
     /// A click on the demo's link: with 3 fingers down it's a middle click, which opens a new tab.
     func practiceLinkClicked() {
+        clickLog.debug("demo link clicked: threeFingerClick=\(self.threeFingerClick) threeFingersDown=\(self.input.threeFingersDown()) running=\(self.input.isRunning)")
         practiceOpenLink(newTab: threeFingerClick && input.threeFingersDown())
     }
     func practiceOpenLink(newTab: Bool) {

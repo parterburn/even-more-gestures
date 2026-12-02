@@ -10,6 +10,9 @@ enum ThreeFingerClickAction: String, CaseIterable {
     var title: String { self == .middleClick ? "Middle click" : "Option-click" }
 }
 
+/// 3-finger click and the in-app demo. Debug level: read with `log stream --level debug --predicate 'subsystem == "app.evenmoregestures.mac"'`.
+let clickLog = Logger(subsystem: "app.evenmoregestures.mac", category: "click")
+
 final class ThreeFingerContactState {
     /// Finger travel (normalized trackpad units) after which a three-finger touch counts as a
     /// drag rather than a resting press. macOS three-finger drag only presses the button once
@@ -258,7 +261,8 @@ final class ThreeFingerClickController {
         guard let tap = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap, options: .defaultTap, eventsOfInterest: CGEventMask(types), callback: { _, type, event, context in
             guard let context else { return Unmanaged.passUnretained(event) }
             return Unmanaged<ThreeFingerClickController>.fromOpaque(context).takeUnretainedValue().handle(type: type, event: event)
-        }, userInfo: Unmanaged.passUnretained(self).toOpaque()) else { return }
+        }, userInfo: Unmanaged.passUnretained(self).toOpaque()) else { clickLog.debug("click tap: create failed"); return }
+        clickLog.debug("click tap: started")
         eventTap = tap
         let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0)
         runLoopSource = source
@@ -295,7 +299,9 @@ final class ThreeFingerClickController {
         }
         switch type {
         case .leftMouseDown:
-            guard threeFingerContacts.hasThreeFingerContacts() else { return Unmanaged.passUnretained(event) }
+            let hasThree = threeFingerContacts.hasThreeFingerContacts()
+            clickLog.debug("mouseDown: threeFingers=\(hasThree) moved=\(self.threeFingerContacts.threeFingersHaveMoved())")
+            guard hasThree else { return Unmanaged.passUnretained(event) }
             // With macOS three-finger drag on, sliding three fingers makes the system press the
             // left button itself to select text or move things. That is not a click: leave it alone.
             // Read this before onPhysicalClick, which clears the contact state.
