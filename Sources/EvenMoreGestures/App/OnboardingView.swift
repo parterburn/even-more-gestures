@@ -75,9 +75,10 @@ struct PracticeView: View {
                         .help("Click with 3 fingers, or tap with 3 fingers, to open it in a new tab")
                     }
                     Text(model.lastEvent).font(.system(size:10)).foregroundStyle(.secondary)
-                }.frame(maxWidth:.infinity).padding(.vertical,24)
+                }.frame(maxWidth:.infinity)
                 if model.practiceRightSidebar { Divider(); sidebar("Right sidebar") }
-            }.animation(.easeOut(duration:0.15), value:model.practiceLeftSidebar).animation(.easeOut(duration:0.15), value:model.practiceRightSidebar)
+            }.frame(height:150) // Fixed, so showing a sidebar never resizes the demo.
+            .animation(.easeOut(duration:0.15), value:model.practiceLeftSidebar).animation(.easeOut(duration:0.15), value:model.practiceRightSidebar)
             Divider()
             HStack(spacing:12) {
                 Text("Demo controls").font(.system(size:10)).foregroundStyle(.secondary)

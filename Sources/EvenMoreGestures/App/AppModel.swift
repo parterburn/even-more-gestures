@@ -38,6 +38,14 @@ struct InstalledApp: Identifiable {
     /// The pointer is over the demo's link, so a 3-finger tap has something to middle-click.
     var practiceLinkHovered = false
     private var practiceLinkOpenedAt = Date.distantPast
+    private var practiceTabNumber = 3
+    /// The demo's tab bar fits this many; more would squeeze the names.
+    static let practiceTabLimit = 6
+    private func nextPracticeTab(_ name: String) -> String? {
+        guard practiceTabs.count < Self.practiceTabLimit else { lastEvent = "The demo holds up to \(Self.practiceTabLimit) tabs. Pinch to close one."; return nil }
+        practiceTabNumber += 1
+        return "\(name) \(practiceTabNumber)"
+    }
     @Published var issue: String?
     @Published var preview: PreviewGesture = .rotate
     @Published var rotateEnabled: Bool { didSet { save(rotateEnabled, "rotate"); input.resetGestureSessions() } }
@@ -348,7 +356,8 @@ struct InstalledApp: Identifiable {
             lastEvent = "Closed tab"
         case .pinchOut:
             if practiceUndo.shouldReopen(pid: 0), let closed = practiceClosed { practiceTabs.append(closed); lastEvent = "Reopened tab" }
-            else { practiceTabs.append("New tab"); lastEvent = "New tab" }
+            else if let tab = nextPracticeTab("Tab") { practiceTabs.append(tab); lastEvent = "New tab" }
+            else { return }
             practiceIndex = practiceTabs.count-1; practiceClosed = nil; practiceUndo.clear()
         case .swipeLeft, .swipeRight:
             // Same mapping as real apps, including Invert direction.
@@ -366,9 +375,11 @@ struct InstalledApp: Identifiable {
         guard Date().timeIntervalSince(practiceLinkOpenedAt) > 0.5 else { return }
         practiceLinkOpenedAt = Date()
         if newTab {
-            practiceTabs.append("Linked page"); lastEvent = "Link opened in a new tab"
+            guard let tab = nextPracticeTab("Link") else { return }
+            practiceTabs.append(tab); lastEvent = "Link opened in a new tab"
         } else if !practiceTabs.isEmpty {
-            practiceTabs[min(practiceIndex,practiceTabs.count-1)] = "Linked page"; lastEvent = "Link opened in this tab"
+            practiceTabNumber += 1
+            practiceTabs[min(practiceIndex,practiceTabs.count-1)] = "Link \(practiceTabNumber)"; lastEvent = "Link opened in this tab"
         }
     }
 }
