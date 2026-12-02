@@ -43,6 +43,11 @@ final class GestureEngineTests: XCTestCase {
         let diagonal = GestureEngine(); arm(diagonal,cluster(4))
         XCTAssertEqual(diagonal.process(contacts:cluster(4,x:0.65,y:0.635),timestamp:0.2),[])
     }
+    func testFourFingerSwipeFiresAfterATenthOfThePad() {
+        let e = GestureEngine(); arm(e,cluster(4))
+        XCTAssertEqual(e.process(contacts:cluster(4,x:0.42),timestamp:0.15),[])
+        XCTAssertEqual(e.process(contacts:cluster(4,x:0.39),timestamp:0.2),[.swipeLeft])
+    }
     func testSlightlyAngledFourFingerSwipeFires() {
         let e = GestureEngine(); arm(e,cluster(4))
         XCTAssertEqual(e.process(contacts:cluster(4,x:0.65,y:0.61),timestamp:0.2),[.swipeRight])

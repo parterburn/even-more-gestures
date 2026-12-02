@@ -108,7 +108,9 @@ public final class GestureEngine {
     /// Normalized trackpad units are wider than they are tall, so 1.2 here is
     /// roughly 30° from horizontal on the physical surface (1.5 was roughly 25°).
     private static let swipeAxisRatio = 1.2
-    private static let swipeDistance = 0.14
+    /// Recorded swipes on Paul's trackpad fired after 0.16-0.50 of travel at 0.14, which felt
+    /// sluggish; 0.10 fires about a third sooner while staying past the 0.06 commit point.
+    private static let swipeDistance = 0.10
     /// Travel after which a four-finger swipe survives one finger lifting early.
     private static let swipeCommitDistance = 0.06
     /// Total rotation (degrees from where the fingers landed) before holding still repeats.
