@@ -34,23 +34,25 @@ final class GestureConfigTests: XCTestCase {
         {"format":"even-more-gestures/config","version":1,
          "gestures":{"pinchFingers":3,"rotate":true},
          "apps":{"com.apple.Terminal":{"actions":{"closeTab":"default","nextTab":"Command + Shift + ]"}},
-                 "com.figma.Desktop":{"name":"Figma","actions":{"closeTab":"off"}}}}
+                 "com.example.Sketchpad":{"name":"Sketchpad","actions":{"closeTab":"off"}}}}
         ```
         - Pinch now uses three fingers.
         """
+        // Sketchpad is a made-up app so it never collides with a shipped preset (Figma became one in 1.0.1).
+        XCTAssertNil(store.preset(for: "com.example.Sketchpad"))
         let config = try GestureConfig.parse(reply)
         let changes = GestureConfig.changes(config, settings: settings, overrides: overrides(), presets: store.presets)
         XCTAssertEqual(changes.map { "\($0.section)|\($0.field)|\($0.from)|\($0.to)" }, [
             "Gestures|Fingers for pinch and spread|2|3",
-            "Figma (com.figma.Desktop)|App|Not in your list|Added",
-            "Figma (com.figma.Desktop)|Pinch in (close tab)|Default|Off",
+            "Sketchpad (com.example.Sketchpad)|App|Not in your list|Added",
+            "Sketchpad (com.example.Sketchpad)|Pinch in (close tab)|Default|Off",
             "Terminal (com.apple.Terminal)|Rotate right (next tab)|Default|⇧⌘]",
             "Terminal (com.apple.Terminal)|Pinch in (close tab)|⌘W|Default"
         ])
         let merged = GestureConfig.apply(config, to: overrides())
         XCTAssertEqual(merged["com.apple.Terminal"]?.actions, ["nextTab": .custom("cmd+shift+]")])
-        XCTAssertEqual(merged["com.figma.Desktop"]?.name, "Figma")
-        XCTAssertEqual(merged["com.figma.Desktop"]?.actions["closeTab"], .off)
+        XCTAssertEqual(merged["com.example.Sketchpad"]?.name, "Sketchpad")
+        XCTAssertEqual(merged["com.example.Sketchpad"]?.actions["closeTab"], .off)
         XCTAssertEqual(merged["com.example.App"], overrides()["com.example.App"], "Apps the import leaves out are untouched")
     }
 
