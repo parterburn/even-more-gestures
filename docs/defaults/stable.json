@@ -1,5 +1,5 @@
 {
-  "minimumBuild": 39,
+  "minimumBuild": 41,
   "presets": [
     {
       "actions": {
@@ -1781,6 +1781,34 @@
     },
     {
       "actions": {
+        "newTab": {
+          "menuPaths": [],
+          "shortcut": "cmd+n"
+        },
+        "nextTab": {
+          "menuPaths": [],
+          "shortcut": "ctrl+cmd+down"
+        },
+        "previousTab": {
+          "menuPaths": [],
+          "shortcut": "ctrl+cmd+up"
+        },
+        "toggleLeftSidebar": {
+          "menuPaths": [],
+          "shortcut": "cmd+shift+s"
+        },
+        "toggleRightSidebar": {
+          "menuPaths": [],
+          "shortcut": "cmd+shift+,"
+        }
+      },
+      "bundleIdentifier": "com.raycast.macos",
+      "closeEnabled": false,
+      "name": "Raycast",
+      "rotateEnabled": true
+    },
+    {
+      "actions": {
         "closeTab": {
           "menuPaths": [
             [
@@ -2342,6 +2370,38 @@
       "bundleIdentifier": "com.apple.mail",
       "closeEnabled": true,
       "name": "Mail",
+      "rotateEnabled": true
+    },
+    {
+      "actions": {
+        "closeTab": {
+          "menuPaths": [],
+          "shortcut": "e"
+        },
+        "newTab": {
+          "menuPaths": [],
+          "shortcut": "shift+c"
+        },
+        "nextTab": {
+          "menuPaths": [],
+          "shortcut": "tab"
+        },
+        "previousTab": {
+          "menuPaths": [],
+          "shortcut": "shift+tab"
+        },
+        "toggleLeftSidebar": {
+          "menuPaths": [],
+          "shortcut": "escape"
+        },
+        "toggleRightSidebar": {
+          "menuPaths": [],
+          "shortcut": "cmd+shift+j"
+        }
+      },
+      "bundleIdentifier": "com.superhuman.electron",
+      "closeEnabled": true,
+      "name": "Superhuman",
       "rotateEnabled": true
     },
     {
@@ -2913,6 +2973,6 @@
       "rotateEnabled": false
     }
   ],
-  "revision": 8,
+  "revision": 9,
   "schemaVersion": 1
 }
