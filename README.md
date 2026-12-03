@@ -41,9 +41,9 @@ The app uses [Sparkle](https://sparkle-project.org/) for signed, automatic app u
 
 The public update channel lives in the repository at `https://raw.githubusercontent.com/parterburn/even-more-gestures/main/docs/appcast.xml`. Releases must be Developer ID-signed, notarized, and signed with the Sparkle update key before they are added to that feed.
 
-## Pay what feels fair
+## Free, with optional tips
 
-Even More Gestures is donateware. Gumroad collects payment with its native fair-price checkout, but the app has no license key, activation, support queue, or paid-feature gate. You can also choose to [❤️ sponsor this project](https://github.com/sponsors/parterburn) through GitHub.
+Even More Gestures is free. The download is the complete app, with no license key, activation, or paid-feature gate. If it saves you time, you can [buy me a coffee](https://paularterburn.com/even-more-gestures/tip/) or [❤️ sponsor this project](https://github.com/sponsors/parterburn) through GitHub. Tips unlock nothing and are never linked to the app.
 
 ## Build from source
 

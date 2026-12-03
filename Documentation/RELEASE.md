@@ -21,7 +21,7 @@ See Apple's [API key setup](https://developer.apple.com/documentation/appstoreco
 ## Prepare and publish a release
 
 1. Set the marketing version and monotonically increasing build number.
-2. Create brief Markdown release notes.
+2. Create brief Markdown release notes from `Documentation/RELEASE_NOTES_TEMPLATE.md`. Keep its closing tip line.
 3. Run the following from a clean checkout:
 
    ```sh

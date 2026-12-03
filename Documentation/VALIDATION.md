@@ -38,7 +38,7 @@
 
 - The `0.2.25` build was accepted by Apple’s Notary service and stapled. Its GitHub Release archive is Sparkle-signed and listed in the repository appcast.
 - The repository includes a public appcast and signed defaults feed. The app reads those exact files over GitHub's raw HTTPS content service; GitHub Pages is an optional human-readable mirror.
-- The Gumroad product page uses its native fair-price checkout, with the copy and exact image files documented in `Documentation/GUMROAD.md`.
+- The product page download buttons link straight to the latest DMG. Optional tips go through `https://paularterburn.com/even-more-gestures/tip/`, which redirects to a Stripe Payment Link. The app's Settings links to the same page and has no payment code.
 
 ## Limits needing real-device validation
 
