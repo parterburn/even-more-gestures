@@ -17,9 +17,10 @@ def main() -> None:
     presets = json.loads(source.read_text())
     for preset in presets:
         preset.pop("verification", None)
-    # Build 39 (1.0) is the first that accepts single-key preset shortcuts like Notion Calendar's
-    # Esc and C. Older builds reject a whole feed containing one, so they skip it by build instead.
-    feed = {"schemaVersion": 1, "revision": revision, "minimumBuild": 39, "presets": presets}
+    # Build 41 (1.0.2) is the first that skips single-key shortcuts (Superhuman's E, Tab, ⇧C)
+    # while a text field has focus. Older builds would type those keys into the field, so they
+    # keep their current feed until Sparkle updates them. (Build 39 was the first to parse them.)
+    feed = {"schemaVersion": 1, "revision": revision, "minimumBuild": 41, "presets": presets}
     output = Path(sys.argv[2])
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(feed, indent=2, sort_keys=True, ensure_ascii=False) + "\n")
