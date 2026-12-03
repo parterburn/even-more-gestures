@@ -575,8 +575,12 @@ struct SettingsView: View {
             sectionLabel("UPDATES & ABOUT")
             VStack(alignment:.leading,spacing:9) {
                 Text("Even More Gestures \(Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "")").fontWeight(.medium)
-                Link("paularterburn.com/even-more-gestures", destination: URL(string: "https://paularterburn.com/even-more-gestures/")!)
-                    .font(.system(size:13))
+                HStack(spacing:6) {
+                    Link("paularterburn.com/even-more-gestures", destination: URL(string: "https://paularterburn.com/even-more-gestures/")!)
+                    Text("·").foregroundStyle(.secondary)
+                    // Redirects to the Stripe tip link, so the link can change without an app release.
+                    Link("Buy me a coffee", destination: URL(string: "https://paularterburn.com/even-more-gestures/tip/")!)
+                }.font(.system(size:13))
                 HStack(alignment:.firstTextBaseline) {
                     VStack(alignment:.leading,spacing:3) {
                         Text("Install updates automatically")

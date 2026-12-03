@@ -1,3 +1,5 @@
+> **Retired December 2026.** Even More Gestures is now a free direct download with optional Stripe tips at https://paularterburn.com/even-more-gestures/tip/. This page is kept for reference only.
+
 # Gumroad listing
 
 ## Product name
