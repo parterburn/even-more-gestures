@@ -1,3 +1,4 @@
+import CoreSpotlight
 import AppKit
 import SwiftUI
 import GestureCore
@@ -36,6 +37,7 @@ struct Main {
             set: { [weak self] in self?.updaterController.updater.automaticallyDownloadsUpdates = $0 }
         )
         setStatusVisible(model.showMenuIcon)
+        SpotlightIndex.indexSettings()
         let mainMenu = NSMenu()
         let appMenuItem = NSMenuItem()
         let appMenu = NSMenu()
@@ -126,6 +128,12 @@ struct Main {
     @objc private func toggleCurrentApp(_ sender: NSMenuItem) {
         guard let bundle = sender.representedObject as? String else { return }
         model.store.setEnabled(!model.store.isEnabled(bundleIdentifier:bundle),bundleIdentifier:bundle)
+    }
+    /// Choosing the "Trackpad Gestures" Spotlight result opens Settings.
+    func application(_ application: NSApplication, continue userActivity: NSUserActivity, restorationHandler: @escaping ([any NSUserActivityRestoring]) -> Void) -> Bool {
+        guard userActivity.activityType == CSSearchableItemActionType else { return false }
+        openSettings()
+        return true
     }
     @objc func openSettings() {
         model.refresh()
