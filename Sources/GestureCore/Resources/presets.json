@@ -2414,6 +2414,39 @@
     "verification": "Starter preset \u2022 physical verification pending"
   },
   {
+    "bundleIdentifier": "com.superhuman.electron",
+    "name": "Superhuman",
+    "actions": {
+      "nextTab": {
+        "menuPaths": [],
+        "shortcut": "tab"
+      },
+      "previousTab": {
+        "menuPaths": [],
+        "shortcut": "shift+tab"
+      },
+      "closeTab": {
+        "menuPaths": [],
+        "shortcut": "e"
+      },
+      "newTab": {
+        "menuPaths": [],
+        "shortcut": "shift+c"
+      },
+      "toggleLeftSidebar": {
+        "menuPaths": [],
+        "shortcut": "escape"
+      },
+      "toggleRightSidebar": {
+        "menuPaths": [],
+        "shortcut": "cmd+shift+j"
+      }
+    },
+    "rotateEnabled": true,
+    "closeEnabled": true,
+    "verification": "Paul's mapping, 2026-12-03: rotate moves between split inboxes (Tab / Shift+Tab), pinch marks done (E), spread pops out compose (Shift+C), swipe left goes back (Esc), swipe right toggles the right sidebar (Cmd+Shift+J). Keys that would type are skipped while a reply or other text field has focus (needs build 41)."
+  },
+  {
     "bundleIdentifier": "com.tinyspeck.slackmacgap",
     "name": "Slack",
     "actions": {

@@ -6,7 +6,7 @@ public struct KeyShortcut: Equatable {
     public let key: String
     public let modifiers: CGEventFlags
     /// Keys without ⌘, ⌃ or ⌥ are allowed, such as Esc or C, for apps whose shortcuts are
-    /// single keys (Notion Calendar). Settings warns that such a key also types into text fields.
+    /// single keys (Notion Calendar, Superhuman). Those that would type are skipped while a text field has focus.
     public static func parse(_ text: String) -> KeyShortcut? {
         let parts = text.lowercased().split(separator: "+", omittingEmptySubsequences: false).map(String.init)
         guard let key = parts.last, !key.isEmpty else { return nil }
@@ -22,6 +22,11 @@ public struct KeyShortcut: Equatable {
         }
         guard key.count == 1 || ["tab", "left", "right", "up", "down", "return", "escape", "space", "delete"].contains(key) else { return nil }
         return KeyShortcut(key: key, modifiers: flags)
+    }
+    /// True for a key without ⌘, ⌃ or ⌥ that a text field would take as input: a character,
+    /// Tab, Return, Space, Delete or an arrow. Esc is left out: it never types.
+    public var typesText: Bool {
+        modifiers.intersection([.maskCommand, .maskControl, .maskAlternate]).isEmpty && key != "escape"
     }
     public static func flagsFromAX(_ mask: Int) -> CGEventFlags {
         var flags: CGEventFlags = mask & 8 == 0 ? [.maskCommand] : []
@@ -67,6 +72,8 @@ public final class ActionExecutor {
     /// The modifiers the person is physically holding. After a system-wide shortcut, the
     /// modifier state is set back to these, so the shortcut's ⌘ or ⇧ doesn't stay "down".
     public var physicalModifiers: () -> CGEventFlags = { [] }
+    /// Processes whose Chromium accessibility tree this executor has asked for, so it asks once.
+    private var manualAccessibility: Set<pid_t> = []
     public init() {}
     /// True shortly after a system-wide key post. Those posts carry modifier flags into the
     /// HID system state, which would otherwise read as the person holding ⌘, ⌃, ⌥ or ⇧.
@@ -111,6 +118,9 @@ public final class ActionExecutor {
                     }
                 }
                 if !succeeded { self.cache.removeValue(forKey: cacheKey) }
+            } else if let shortcut = plan.shortcut.flatMap(KeyShortcut.parse), shortcut.typesText, self.isEditingText(app: app, pid: pid) {
+                // A single key such as E or Tab would type into the field the person is writing in.
+                succeeded = false
             } else if let shortcut = plan.shortcut.flatMap(KeyShortcut.parse), let (code, extra) = KeyboardLayout.resolve(shortcut.key) {
                 // A shortcut may be a global hotkey (macOS App Shortcuts, Chrome's ⌃G for Gemini,
                 // another app's hotkey) that never sees events posted to one process, so the caller
@@ -120,6 +130,28 @@ public final class ActionExecutor {
             }
             DispatchQueue.main.async { completion(succeeded) }
         }
+    }
+    /// True when a text role is the focused element's own role, or the element sits inside
+    /// an editable web area (Chromium's contenteditable, as in Electron mail composers).
+    public static func isTextInput(role: String?, hasEditableAncestor: Bool) -> Bool {
+        hasEditableAncestor || [kAXTextFieldRole, kAXTextAreaRole, kAXComboBoxRole].contains(role ?? "")
+    }
+    /// Whether the app's focused element takes typed text. Electron apps build their
+    /// accessibility tree only once asked through AXManualAccessibility, so the first time a
+    /// typing key would go to such an app this asks for it and reads focus again.
+    private func isEditingText(app: AXUIElement, pid: pid_t) -> Bool {
+        var focused = value(app, kAXFocusedUIElementAttribute)
+        if focused == nil, !manualAccessibility.contains(pid) {
+            manualAccessibility.insert(pid)
+            if AXUIElementSetAttributeValue(app, "AXManualAccessibility" as CFString, kCFBooleanTrue) == .success {
+                for _ in 0..<3 where focused == nil { usleep(30_000); focused = value(app, kAXFocusedUIElementAttribute) }
+            }
+        }
+        // Unknown focus lets the key through, so the gesture still works where AX says nothing.
+        guard let focused, CFGetTypeID(focused) == AXUIElementGetTypeID() else { return false }
+        let element = focused as! AXUIElement
+        return Self.isTextInput(role: value(element, kAXRoleAttribute) as? String,
+                                hasEditableAncestor: value(element, "AXEditableAncestor") != nil)
     }
     private func value(_ element: AXUIElement, _ attribute: String) -> CFTypeRef? {
         var result: CFTypeRef?

@@ -431,7 +431,7 @@ public enum GestureConfig {
         - Each app may have "name" (text), "enabled" (true/false: gestures on in that app), "removed" (true hides it from the Apps list), "actions" and "labels".
         - "actions" maps an action key to "default" (the built-in behavior), "off", or a keyboard shortcut the gesture should press.
         - "labels" maps an action key to a short name for its custom shortcut, shown in the app instead of just the keys, like "Pop out compose". One line, up to \(ShortcutLabel.maximumLength) characters. Labels only apply to actions set to a shortcut; "" clears one.
-        - Shortcuts are lowercase and joined with +: optional modifiers cmd, ctrl, alt, shift, then one key: a single character, or tab, return, escape, space, delete, left, right, up, down. Examples: "cmd+w", "cmd+shift+]", "ctrl+tab", "alt+cmd+left", "escape", "c". A key without cmd, ctrl or alt also types into text fields, so prefer a modifier unless the app uses single-key shortcuts. Function keys, mouse buttons, scripts and menu paths aren't supported.
+        - Shortcuts are lowercase and joined with +: optional modifiers cmd, ctrl, alt, shift, then one key: a single character, or tab, return, escape, space, delete, left, right, up, down. Examples: "cmd+w", "cmd+shift+]", "ctrl+tab", "alt+cmd+left", "escape", "c". A key without cmd, ctrl or alt (other than escape) is skipped while a text field has focus, so it suits apps with single-key shortcuts. Function keys, mouse buttons, scripts and menu paths aren't supported.
         - Gestures are fixed to actions: you can change what each one does in an app, but not add new gestures.
 
         ## Actions (gesture: what it does by default)

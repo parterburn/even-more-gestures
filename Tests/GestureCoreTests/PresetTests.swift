@@ -6,7 +6,7 @@ final class PresetTests: XCTestCase {
     @MainActor func testSafeDefaultsAndExplicitOverrides() throws {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString).appendingPathComponent("overrides.json")
         let store = PresetStore(file:file)
-        XCTAssertEqual(store.presets.count,65)
+        XCTAssertEqual(store.presets.count,66)
         XCTAssertNil(store.error)
         for id in ["com.apple.Terminal","com.googlecode.iterm2"] { XCTAssertNil(store.plan(action:.closeTab,bundleIdentifier:id)) }
         for id in ["com.apple.Preview","com.apple.Photos","com.apple.Maps"] { XCTAssertNil(store.plan(action:.nextTab,bundleIdentifier:id)) }
@@ -183,6 +183,24 @@ final class PresetTests: XCTestCase {
         XCTAssertNil(store.plan(action:.closeTab,bundleIdentifier:"com.raycast.macos"))
         XCTAssertEqual(KeyShortcut.parse("cmd+shift+,")?.key,",")
         XCTAssertEqual(KeyShortcut.parse("ctrl+cmd+up")?.modifiers,[.maskControl,.maskCommand])
+        // Superhuman uses single-key shortcuts: rotate moves between split inboxes, pinch marks done,
+        // spread pops out a new compose window, and Esc backs out of a thread.
+        XCTAssertEqual(store.preset(for:"com.superhuman.electron")?.name,"Superhuman")
+        let superhuman: [GestureAction: String] = [.nextTab:"tab", .previousTab:"shift+tab", .closeTab:"e", .newTab:"shift+c", .toggleLeftSidebar:"escape", .toggleRightSidebar:"cmd+shift+j"]
+        for (action, keys) in superhuman {
+            XCTAssertEqual(store.plan(action:action,bundleIdentifier:"com.superhuman.electron")?.shortcut,keys,action.rawValue)
+            XCTAssertNotNil(KeyShortcut.parse(keys),keys)
+        }
+        XCTAssertNil(store.plan(action:.reopenClosedTab,bundleIdentifier:"com.superhuman.electron"))
+        XCTAssertEqual(KeyShortcut.parse("shift+c"),KeyShortcut(key:"c",modifiers:[.maskShift]))
+        // Single keys that would type are held back while a text field has focus; Esc never types.
+        for keys in ["e","shift+c","tab","shift+tab","\\","space","left"] { XCTAssertTrue(KeyShortcut.parse(keys)!.typesText,keys) }
+        for keys in ["escape","cmd+shift+j","ctrl+tab","alt+e"] { XCTAssertFalse(KeyShortcut.parse(keys)!.typesText,keys) }
+        XCTAssertTrue(ActionExecutor.isTextInput(role:"AXTextArea",hasEditableAncestor:false))
+        XCTAssertTrue(ActionExecutor.isTextInput(role:"AXTextField",hasEditableAncestor:false))
+        XCTAssertTrue(ActionExecutor.isTextInput(role:"AXStaticText",hasEditableAncestor:true))
+        XCTAssertFalse(ActionExecutor.isTextInput(role:"AXWebArea",hasEditableAncestor:false))
+        XCTAssertFalse(ActionExecutor.isTextInput(role:nil,hasEditableAncestor:false))
     }
     @MainActor func testEnablingRemovedAppRestoresItsPreservedSettings() {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
