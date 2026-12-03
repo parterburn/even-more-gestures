@@ -6,7 +6,7 @@ final class PresetTests: XCTestCase {
     @MainActor func testSafeDefaultsAndExplicitOverrides() throws {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString).appendingPathComponent("overrides.json")
         let store = PresetStore(file:file)
-        XCTAssertEqual(store.presets.count,64)
+        XCTAssertEqual(store.presets.count,65)
         XCTAssertNil(store.error)
         for id in ["com.apple.Terminal","com.googlecode.iterm2"] { XCTAssertNil(store.plan(action:.closeTab,bundleIdentifier:id)) }
         for id in ["com.apple.Preview","com.apple.Photos","com.apple.Maps"] { XCTAssertNil(store.plan(action:.nextTab,bundleIdentifier:id)) }
@@ -172,6 +172,17 @@ final class PresetTests: XCTestCase {
             XCTAssertTrue(store.plan(action:.toggleLeftSidebar,bundleIdentifier:id)?.menuPaths.contains(["View","Show Sidebar"]) == true,id)
             XCTAssertNil(store.plan(action:.toggleLeftSidebar,bundleIdentifier:id)?.shortcut,id)
         }
+        // Raycast's AI Chat window. Raycast has no menu bar, so these are shortcuts only, and
+        // they apply to every Raycast window since presets match by app, not by window.
+        XCTAssertEqual(store.preset(for:"com.raycast.macos")?.name,"Raycast")
+        let raycast: [GestureAction: String] = [.toggleLeftSidebar:"cmd+shift+s", .toggleRightSidebar:"cmd+shift+,", .newTab:"cmd+n", .previousTab:"ctrl+cmd+up", .nextTab:"ctrl+cmd+down"]
+        for (action, keys) in raycast {
+            XCTAssertEqual(store.plan(action:action,bundleIdentifier:"com.raycast.macos")?.shortcut,keys,action.rawValue)
+            XCTAssertEqual(store.plan(action:action,bundleIdentifier:"com.raycast.macos")?.menuPaths,[],action.rawValue)
+        }
+        XCTAssertNil(store.plan(action:.closeTab,bundleIdentifier:"com.raycast.macos"))
+        XCTAssertEqual(KeyShortcut.parse("cmd+shift+,")?.key,",")
+        XCTAssertEqual(KeyShortcut.parse("ctrl+cmd+up")?.modifiers,[.maskControl,.maskCommand])
     }
     @MainActor func testEnablingRemovedAppRestoresItsPreservedSettings() {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

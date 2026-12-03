@@ -1806,6 +1806,35 @@
     "verification": "Starter preset \u2022 physical verification pending"
   },
   {
+    "bundleIdentifier": "com.raycast.macos",
+    "name": "Raycast",
+    "actions": {
+      "toggleLeftSidebar": {
+        "menuPaths": [],
+        "shortcut": "cmd+shift+s"
+      },
+      "toggleRightSidebar": {
+        "menuPaths": [],
+        "shortcut": "cmd+shift+,"
+      },
+      "nextTab": {
+        "menuPaths": [],
+        "shortcut": "ctrl+cmd+down"
+      },
+      "previousTab": {
+        "menuPaths": [],
+        "shortcut": "ctrl+cmd+up"
+      },
+      "newTab": {
+        "menuPaths": [],
+        "shortcut": "cmd+n"
+      }
+    },
+    "rotateEnabled": true,
+    "closeEnabled": false,
+    "verification": "Starter preset \u2022 physical verification pending"
+  },
+  {
     "bundleIdentifier": "com.apple.Terminal",
     "name": "Terminal",
     "actions": {
