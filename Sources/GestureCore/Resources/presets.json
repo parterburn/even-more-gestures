@@ -2444,7 +2444,7 @@
     },
     "rotateEnabled": true,
     "closeEnabled": true,
-    "verification": "Paul's mapping, 2026-12-03: rotate moves between split inboxes (Tab / Shift+Tab), pinch marks done (E), spread pops out compose (Shift+C), swipe left goes back (Esc), swipe right toggles the right sidebar (Cmd+Shift+J). Single keys also type into a reply if a gesture fires while writing."
+    "verification": "Paul's mapping, 2026-12-03: rotate moves between split inboxes (Tab / Shift+Tab), pinch marks done (E), spread pops out compose (Shift+C), swipe left goes back (Esc), swipe right toggles the right sidebar (Cmd+Shift+J). Keys that would type are skipped while a reply or other text field has focus (needs build 41)."
   },
   {
     "bundleIdentifier": "com.tinyspeck.slackmacgap",

@@ -193,6 +193,14 @@ final class PresetTests: XCTestCase {
         }
         XCTAssertNil(store.plan(action:.reopenClosedTab,bundleIdentifier:"com.superhuman.electron"))
         XCTAssertEqual(KeyShortcut.parse("shift+c"),KeyShortcut(key:"c",modifiers:[.maskShift]))
+        // Single keys that would type are held back while a text field has focus; Esc never types.
+        for keys in ["e","shift+c","tab","shift+tab","\\","space","left"] { XCTAssertTrue(KeyShortcut.parse(keys)!.typesText,keys) }
+        for keys in ["escape","cmd+shift+j","ctrl+tab","alt+e"] { XCTAssertFalse(KeyShortcut.parse(keys)!.typesText,keys) }
+        XCTAssertTrue(ActionExecutor.isTextInput(role:"AXTextArea",hasEditableAncestor:false))
+        XCTAssertTrue(ActionExecutor.isTextInput(role:"AXTextField",hasEditableAncestor:false))
+        XCTAssertTrue(ActionExecutor.isTextInput(role:"AXStaticText",hasEditableAncestor:true))
+        XCTAssertFalse(ActionExecutor.isTextInput(role:"AXWebArea",hasEditableAncestor:false))
+        XCTAssertFalse(ActionExecutor.isTextInput(role:nil,hasEditableAncestor:false))
     }
     @MainActor func testEnablingRemovedAppRestoresItsPreservedSettings() {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

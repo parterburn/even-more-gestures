@@ -645,8 +645,8 @@ struct ShortcutEditor: View {
             } else {
                 Text("Click a key to remove it.").font(.system(size:12)).foregroundStyle(.primary.opacity(0.68))
             }
-            if let keys = KeyShortcut.parse(shortcut), keys.modifiers.intersection([.maskCommand,.maskControl,.maskAlternate]).isEmpty {
-                Label("Without ⌘, ⌃ or ⌥, this key also types into text fields in \(selection.app.name).",systemImage:"exclamationmark.triangle")
+            if let keys = KeyShortcut.parse(shortcut), keys.typesText {
+                Label("Without ⌘, ⌃ or ⌥, this gesture does nothing while you’re typing in a text field in \(selection.app.name).",systemImage:"info.circle")
                     .font(.system(size:12)).foregroundStyle(.orange)
             }
             ShortcutRecorder(shortcut:$shortcut,recording:$recording).frame(width:1,height:1).accessibilityHidden(true)
