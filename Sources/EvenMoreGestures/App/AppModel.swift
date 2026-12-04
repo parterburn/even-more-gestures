@@ -83,6 +83,10 @@ struct InstalledApp: Identifiable {
     var threeFingerTapActive: Bool { threeFingerClick && threeFingerTap }
     @Published var haptics: Bool { didSet { save(haptics, "haptics") } }
     @Published var invert: Bool { didSet { save(invert, "invert"); input.resetGestureSessions() } }
+    /// Off (default): a 4-finger sideways swipe toggles sidebars, and in apps with a sidebar
+    /// gesture it no longer switches Spaces. On: sidebars toggle with a 4-finger tap on the left
+    /// or right half of the trackpad, and every swipe stays with macOS. Invert doesn't apply.
+    @Published var tapSidebars: Bool { didSet { save(tapSidebars, "tapSidebars"); input.resetGestureSessions() } }
     @Published var showHUD: Bool { didSet { save(showHUD, "hud") } }
     @Published var showMenuIcon: Bool { didSet { save(showMenuIcon, "menuIcon"); onMenuVisibility?(showMenuIcon) } }
     @Published var continuousTabbing: Bool { didSet { save(continuousTabbing, "continuousTabbing"); input.setContinuousRotation(continuousTabbing) } }
@@ -112,7 +116,7 @@ struct InstalledApp: Identifiable {
     init() {
         let defaults = UserDefaults.standard
         // Keep in step with GestureConfig.factoryDefaults, which the AI prompt uses for "reset to defaults".
-        defaults.register(defaults: ["rotate":true,"pinch":true,"left":true,"right":true,"undo":true,"threeFingerClick":true,"threeFingerTap":true,"haptics":true,"hud":true,"menuIcon":true,"rotationStep":35.0,"continuousTabbing":true,"pinchFingers":2])
+        defaults.register(defaults: ["rotate":true,"pinch":true,"left":true,"right":true,"undo":true,"threeFingerClick":true,"threeFingerTap":true,"haptics":true,"hud":true,"menuIcon":true,"rotationStep":35.0,"continuousTabbing":true,"pinchFingers":2,"tapSidebars":false])
         rotateEnabled = defaults.bool(forKey: "rotate"); pinchEnabled = defaults.bool(forKey: "pinch")
         // Left and right swipes used to be separate toggles. Keep them in step: on if either was.
         let swipe = defaults.bool(forKey: "left") || defaults.bool(forKey: "right")
@@ -124,13 +128,14 @@ struct InstalledApp: Identifiable {
         threeFingerTap = defaults.bool(forKey: "threeFingerTap")
         // 0.2.33 and earlier offered Option-click here. Three fingers now always middle-click.
         defaults.removeObject(forKey: "threeFingerClickAction")
-        invert = defaults.bool(forKey: "invert"); showHUD = defaults.bool(forKey: "hud")
+        invert = defaults.bool(forKey: "invert"); tapSidebars = defaults.bool(forKey: "tapSidebars"); showHUD = defaults.bool(forKey: "hud")
         showMenuIcon = defaults.bool(forKey: "menuIcon"); rotationStep = defaults.double(forKey: "rotationStep")
         continuousTabbing = defaults.bool(forKey: "continuousTabbing")
         showOnboarding = !defaults.bool(forKey: "onboarded")
         lastApp = NSWorkspace.shared.frontmostApplication
         input.onGesture = { [weak self] event in self?.handle(event) }
         input.onThreeFingerTap = { [weak self] in self?.handleThreeFingerTap() }
+        input.onSidebarTap = { [weak self] side in self?.handleSidebarTap(side) }
         input.shouldHandleClick = { [weak self] in self?.canHandleExternalInput() ?? false }
         input.onThreeFingerClick = { [weak self] in self?.handleDemoThreeFingerClick() }
         executor.eventMarker = ModifierTracker.syntheticEventMarker
@@ -191,6 +196,7 @@ struct InstalledApp: Identifiable {
         guard !modifierKeyHeld() else { return (false, "modifier held") }
         // In Settings a sideways swipe goes back a page, and in the demo it shows the sidebars.
         if NSApp.isActive { return (true, "EMG in front") }
+        guard !tapSidebars else { return (false, "sidebars use 4-finger taps") }
         guard let app = NSWorkspace.shared.frontmostApplication, let bundle = app.bundleIdentifier,
               store.isEnabled(bundleIdentifier: bundle) else { return (false, "app off or unknown") }
         let hasSidebar = [GestureAction.toggleLeftSidebar, .toggleRightSidebar].contains {
@@ -324,6 +330,8 @@ struct InstalledApp: Identifiable {
         // In Settings, a sideways swipe acts like going back a page.
         if NSApp.isActive && (event == .swipeLeft || event == .swipeRight) { settingsBackRequest += 1; return }
         let isSwipe = event == .swipeLeft || event == .swipeRight
+        // With tap sidebars, every sideways swipe belongs to macOS.
+        if isSwipe && tapSidebars { return }
         guard !modifierKeyHeld(), !pause.isPaused(), permission, !NSApp.isActive,
               let app = NSWorkspace.shared.frontmostApplication, let bundle = app.bundleIdentifier,
               app.processIdentifier != ProcessInfo.processInfo.processIdentifier, store.isEnabled(bundleIdentifier: bundle) else {
@@ -345,6 +353,22 @@ struct InstalledApp: Identifiable {
         case .swipeRight:
             guard rightEnabled else { return }; action = invert ? .toggleLeftSidebar : .toggleRightSidebar
         }
+        perform(action, app: app, bundle: bundle, isSwipe: isSwipe)
+    }
+    /// A 4-finger tap on one half of the trackpad: toggle that side's sidebar.
+    private func handleSidebarTap(_ side: TapSide) {
+        if practice && NSApp.isActive {
+            guard tapSidebars else { return }
+            practiceToggleSidebar(left: side == .left); return
+        }
+        guard tapSidebars, swipeEnabled, !modifierKeyHeld(), !pause.isPaused(), permission, !NSApp.isActive,
+              let app = NSWorkspace.shared.frontmostApplication, let bundle = app.bundleIdentifier,
+              app.processIdentifier != ProcessInfo.processInfo.processIdentifier, store.isEnabled(bundleIdentifier: bundle) else { return }
+        if FrameProcessor.tracing { FrameProcessor.swipeLog.info("4-finger tap \(side.rawValue, privacy: .public) → \(bundle, privacy: .public)") }
+        perform(side == .left ? .toggleLeftSidebar : .toggleRightSidebar, app: app, bundle: bundle, isSwipe: true)
+    }
+    private func perform(_ action: GestureAction, app: NSRunningApplication, bundle: String, isSwipe: Bool) {
+        let pid = app.processIdentifier
         guard let plan = store.plan(action: action, bundleIdentifier: bundle) else { return }
         let generation = routeGeneration
         let inputGeneration = EMGGeneration()
@@ -421,6 +445,10 @@ struct InstalledApp: Identifiable {
         guard Date().timeIntervalSince(pending.time) <= 0.6 else { return }
         executor.execute(plan: pending.plan, action: pending.action, pid: pending.pid, allowBackground: true) { _ in }
     }
+    private func practiceToggleSidebar(left: Bool) {
+        if left { practiceLeftSidebar.toggle(); lastEvent = practiceLeftSidebar ? "Left sidebar shown" : "Left sidebar hidden" }
+        else { practiceRightSidebar.toggle(); lastEvent = practiceRightSidebar ? "Right sidebar shown" : "Right sidebar hidden" }
+    }
     func practiceEvent(_ event: GestureEvent) {
         switch event {
         case .rotateClockwise:
@@ -438,9 +466,9 @@ struct InstalledApp: Identifiable {
             else { return }
             practiceIndex = practiceTabs.count-1; practiceClosed = nil; practiceUndo.clear()
         case .swipeLeft, .swipeRight:
+            guard !tapSidebars else { lastEvent = "Sidebars use 4-finger taps: tap on the left or right half of the trackpad."; return }
             // Same mapping as real apps, including Invert direction.
-            if (event == .swipeLeft) != invert { practiceLeftSidebar.toggle(); lastEvent = practiceLeftSidebar ? "Left sidebar shown" : "Left sidebar hidden" }
-            else { practiceRightSidebar.toggle(); lastEvent = practiceRightSidebar ? "Right sidebar shown" : "Right sidebar hidden" }
+            practiceToggleSidebar(left: (event == .swipeLeft) != invert)
         }
         practiceHaptic()
     }

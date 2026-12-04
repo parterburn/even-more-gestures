@@ -17,6 +17,8 @@ Even More Gestures is a small menu-bar app that gives your trackpad a few helpfu
 | Four-finger swipe | Toggle a left or right sidebar |
 | Three-finger click or tap | Middle-click a link to open it in a new tab, or close a browser tab |
 
+Use Spaces a lot? Switch sidebars to a four-finger tap on the left or right half of the trackpad, and four-finger swipes go back to switching Spaces.
+
 ![Even More Gestures showing ready-to-use gesture defaults](docs/images/gestures.png)
 
 Even More Gestures exists because of [BetterTouchTool](https://folivora.ai) by Andreas Hegenberg. BetterTouchTool does all of this and far more, but my setup took hours to build app by app. I wanted something I could hand to family and friends that works the moment they open it.

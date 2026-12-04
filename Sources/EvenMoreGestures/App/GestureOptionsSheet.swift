@@ -9,7 +9,7 @@ enum GestureOptions: String, Identifiable, CaseIterable {
         switch self {
         case .rotate: return "2-finger rotate"
         case .pinch: return "\(model.pinchFingerCount)-finger pinch and spread"
-        case .swipe: return "4-finger swipe"
+        case .swipe: return model.tapSidebars ? "4-finger tap" : "4-finger swipe"
         case .click: return "3-finger click"
         }
     }
@@ -73,7 +73,8 @@ enum GestureOptions: String, Identifiable, CaseIterable {
             if !model.undoEnabled { result.append("Spread always opens a new tab") }
             else if !model.showHUD { result.append("No reopen hint") }
         case .swipe:
-            if model.invert { result.append("Swipe left to toggle right sidebar") }
+            if model.tapSidebars { result.append("Tap for sidebars, swipe for Spaces") }
+            else if model.invert { result.append("Swipe left to toggle right sidebar") }
         case .click:
             if !model.threeFingerTap { result.append("Click only") }
         }
@@ -86,7 +87,7 @@ enum GestureOptions: String, Identifiable, CaseIterable {
         switch self {
         case .rotate: model.rotationStep = Self.defaultRotationStep; model.continuousTabbing = true
         case .pinch: model.pinchFingerCount = Self.defaultPinchFingers; model.undoEnabled = true; model.showHUD = true
-        case .swipe: model.invert = false
+        case .swipe: model.invert = false; model.tapSidebars = false
         case .click: model.threeFingerTap = true
         }
     }
@@ -114,7 +115,7 @@ struct GestureOptionsSheet: View {
                     Text(gesture.summary).font(.system(size:13)).foregroundStyle(.primary.opacity(0.68))
                 }
             }
-            GesturePreview(gesture:preview, pinchFingerCount:model.pinchFingerCount, isActive:true, inverted:model.invert)
+            GesturePreview(gesture:preview, pinchFingerCount:model.pinchFingerCount, isActive:true, inverted:model.invert && !model.tapSidebars, sidebarTap:model.tapSidebars)
             VStack(alignment:.leading,spacing:14) { settings }
                 .font(.system(size:13))
                 .padding(16).frame(maxWidth:.infinity,alignment:.leading).card()
@@ -124,6 +125,12 @@ struct GestureOptionsSheet: View {
                 Button("Done") { dismiss() }.buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
             }
         }.padding(24).frame(width:540)
+    }
+
+    private var sidebarCaption: String {
+        model.tapSidebars
+            ? "Tap with 4 fingers on the left half for the left sidebar, the right half for the right. 4-finger swipes switch Spaces as usual."
+            : "In apps with a sidebar gesture, this swipe no longer switches Spaces. Hold ⌘ while swiping to switch Spaces instead."
     }
 
     @ViewBuilder private var settings: some View {
@@ -151,12 +158,17 @@ struct GestureOptionsSheet: View {
                 Text("Opens a new tab").tag(ReopenMode.newTab)
             }.onHover { if $0 { preview = .spread } }
         case .swipe:
-            menuRow("Direction", nil, selection:$model.invert) {
-                Text("Swipe left to toggle left sidebar (default)").tag(false)
-                Text("Swipe left to toggle right sidebar").tag(true)
+            menuRow("Toggle sidebars with", sidebarCaption, selection:$model.tapSidebars) {
+                Text("4-finger swipe (default)").tag(false)
+                Text("4-finger tap").tag(true)
             }
-            Text("In apps with a sidebar gesture, this swipe no longer switches Spaces.\nHold ⌘ while swiping to switch Spaces instead.")
-                .font(.system(size:12)).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+            if !model.tapSidebars {
+                Divider()
+                menuRow("Direction", nil, selection:$model.invert) {
+                    Text("Swipe left to toggle left sidebar (default)").tag(false)
+                    Text("Swipe left to toggle right sidebar").tag(true)
+                }
+            }
         case .click:
             menuRow("Works with", nil, selection:$model.threeFingerTap) {
                 Text("Click + tap (default)").tag(true)
