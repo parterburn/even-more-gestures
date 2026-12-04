@@ -19,15 +19,29 @@ import AppLogic
     /// The tip for a 4-finger swipe EMG kept from switching Spaces in a full-screen app.
     func showSpacesHint(pid: Int32) {
         // Centered and solid, unlike the reopen hint: it has to catch the eye mid-swipe in a full-screen app.
-        present(SpacesHintView(), size: Self.spacesHintSize, pid: pid, duration: 5, centered: true, glass: false)
+        present(SpacesHintView(), size: Self.spacesHintSize, pid: pid, duration: 5, centered: true, glass: false, overFullScreen: true)
+        if FrameProcessor.tracing, let panel {
+            let frame = panel.frame
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak panel] in
+                guard let panel else { return }
+                FrameProcessor.swipeLog.info("Spaces tip panel at \(Int(frame.minX), privacy: .public),\(Int(frame.minY), privacy: .public) visible \(panel.isVisible, privacy: .public) on active space \(panel.isOnActiveSpace, privacy: .public) alpha \(panel.alphaValue, privacy: .public)")
+            }
+        }
     }
     private static let spacesHintSize = NSSize(width: 460, height: 96)
 
-    private func present<Content: View>(_ view: Content, size: NSSize, pid: Int32, duration: TimeInterval, centered: Bool = false, glass: Bool = true) {
+    private func present<Content: View>(_ view: Content, size: NSSize, pid: Int32, duration: TimeInterval, centered: Bool = false, glass: Bool = true, overFullScreen: Bool = false) {
         dismiss?.cancel(); panel?.close()
         let panel = NSPanel(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.level = .floating; panel.isOpaque = false; panel.backgroundColor = .clear; panel.hasShadow = false
         panel.ignoresMouseEvents = true; panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
+        if overFullScreen {
+            // Above a full-screen app and its menu bar, and on whichever Space is active,
+            // even one that's still settling after a switch.
+            panel.level = .statusBar
+            panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+            panel.hidesOnDeactivate = false
+        }
         let hosting = NSHostingView(rootView: view)
         panel.contentView = (glass ? Self.glassContainer(for: hosting, size: size) : nil) ?? hosting
         panel.setFrameOrigin(origin(pid: pid, size: size, centered: centered))
