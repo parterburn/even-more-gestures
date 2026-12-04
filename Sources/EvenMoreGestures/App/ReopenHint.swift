@@ -1,6 +1,7 @@
 import AppKit
 import SwiftUI
 import AppLogic
+import OSLog
 
 /// The "Spread to reopen" hint after a pinch closes a tab: a small glass capsule near the top of
 /// the window that lost the tab, where tabs usually sit. It never takes focus or clicks, and a bar
