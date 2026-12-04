@@ -74,13 +74,15 @@ final class ModifierTracker {
     /// system still has it down, so a release we missed (the tap was off) can't stick.
     func anyHeld() -> Bool {
         lock.lock(); defer { lock.unlock() }
-        held = held.filter { systemKeyDown(CGKeyCode($0)) }
+        dropMissedReleases()
         return !held.isEmpty
     }
 
-    /// The modifier flags the person is holding, for restoring the system state after a post.
+    /// The modifier flags the person is holding: which keys make a 4-finger swipe a sidebar
+    /// swipe, and what to restore in the system state after a post. Same rule as `anyHeld`.
     func heldFlags() -> CGEventFlags {
         lock.lock(); defer { lock.unlock() }
+        dropMissedReleases()
         var flags: CGEventFlags = []
         for key in held {
             switch key {
@@ -92,4 +94,7 @@ final class ModifierTracker {
         }
         return flags
     }
+
+    /// Call with the lock held.
+    private func dropMissedReleases() { held = held.filter { systemKeyDown(CGKeyCode($0)) } }
 }

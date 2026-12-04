@@ -6,7 +6,7 @@ import Foundation
 
 public enum GestureSettingKey: String, CaseIterable, Comparable {
     case rotate, pinch, spreadToReopen, swipeLeft, swipeRight, threeFingerClick, threeFingerTap
-    case pinchFingers, rotationDegreesPerTab, invertSidebars, continuousTabbing
+    case pinchFingers, rotationDegreesPerTab, invertSidebars, continuousTabbing, commandForSidebars
 
     public enum Kind: Equatable { case bool, int(ClosedRange<Int>), choice([String]) }
     public var kind: Kind {
@@ -29,6 +29,7 @@ public enum GestureSettingKey: String, CaseIterable, Comparable {
         case .rotationDegreesPerTab: return "Rotation per tab"
         case .invertSidebars: return "Invert sidebar direction"
         case .continuousTabbing: return "Continuous tabbing"
+        case .commandForSidebars: return "⌘ + 4-finger swipe toggles sidebars"
         }
     }
     public static func < (a: Self, b: Self) -> Bool { allCases.firstIndex(of: a)! < allCases.firstIndex(of: b)! }
@@ -102,7 +103,7 @@ public enum GestureConfig {
     public static let factoryDefaults: GestureSettings = [
         .rotate: .bool(true), .pinch: .bool(true), .spreadToReopen: .bool(true), .swipeLeft: .bool(true), .swipeRight: .bool(true),
         .threeFingerClick: .bool(true), .threeFingerTap: .bool(true), .pinchFingers: .int(2), .rotationDegreesPerTab: .int(35),
-        .invertSidebars: .bool(false), .continuousTabbing: .bool(true)
+        .invertSidebars: .bool(false), .continuousTabbing: .bool(true), .commandForSidebars: .bool(false)
     ]
 
     // MARK: Export
@@ -439,11 +440,12 @@ public enum GestureConfig {
         reopenClosedTab fires when you spread out right after closing a tab; otherwise spreading out fires newTab. With "invertSidebars": true, swiping left fires toggleRightSidebar and swiping right fires toggleLeftSidebar.
 
         ## Global "gestures" settings
-        - rotate, pinch, spreadToReopen, swipeLeft, swipeRight, threeFingerClick, threeFingerTap, invertSidebars, continuousTabbing: true or false
+        - rotate, pinch, spreadToReopen, swipeLeft, swipeRight, threeFingerClick, threeFingerTap, invertSidebars, continuousTabbing, commandForSidebars: true or false
         - continuousTabbing: true lets one rotation switch several tabs (and holding after a big turn keeps going); false switches one tab per rotation
         - pinchFingers: 2 or 3
         - rotationDegreesPerTab: whole number from 20 to 45
         - threeFingerTap only works while threeFingerClick is true; both send a middle click
+        - commandForSidebars: false (default) means a plain 4-finger swipe toggles sidebars and ⌘ + swipe switches Spaces; true means a plain swipe switches Spaces and ⌘ + swipe toggles sidebars
         - swipeLeft and swipeRight are one "4-finger swipe" toggle in the app: always set them to the same value
 
         ## Factory defaults for "gestures"

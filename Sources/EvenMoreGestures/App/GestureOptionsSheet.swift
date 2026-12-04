@@ -74,6 +74,7 @@ enum GestureOptions: String, Identifiable, CaseIterable {
             else if !model.showHUD { result.append("No reopen hint") }
         case .swipe:
             if model.invert { result.append("Swipe left to toggle right sidebar") }
+            if model.commandForSidebars { result.append("⌘ + swipe toggles sidebars") }
         case .click:
             if !model.threeFingerTap { result.append("Click only") }
         }
@@ -86,7 +87,7 @@ enum GestureOptions: String, Identifiable, CaseIterable {
         switch self {
         case .rotate: model.rotationStep = Self.defaultRotationStep; model.continuousTabbing = true
         case .pinch: model.pinchFingerCount = Self.defaultPinchFingers; model.undoEnabled = true; model.showHUD = true
-        case .swipe: model.invert = false
+        case .swipe: model.invert = false; model.commandForSidebars = false
         case .click: model.threeFingerTap = true
         }
     }
@@ -126,6 +127,12 @@ struct GestureOptionsSheet: View {
         }.padding(24).frame(width:540)
     }
 
+    private var spacesCaption: String {
+        model.commandForSidebars
+            ? "Swiping switches Spaces as usual. Hold ⌘ while swiping to toggle a sidebar."
+            : "In apps with a sidebar gesture, swiping no longer switches Spaces. Hold ⌘ while swiping to switch Spaces instead."
+    }
+
     @ViewBuilder private var settings: some View {
         switch gesture {
         case .rotate:
@@ -155,8 +162,11 @@ struct GestureOptionsSheet: View {
                 Text("Swipe left to toggle left sidebar (default)").tag(false)
                 Text("Swipe left to toggle right sidebar").tag(true)
             }
-            Text("In apps with a sidebar gesture, this swipe no longer switches Spaces.\nHold ⌘ while swiping to switch Spaces instead.")
-                .font(.system(size:12)).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+            Divider()
+            menuRow("Plain 4-finger swipe", spacesCaption, selection:$model.commandForSidebars) {
+                Text("Toggles sidebars (default)").tag(false)
+                Text("Switches Spaces").tag(true)
+            }
         case .click:
             menuRow("Works with", nil, selection:$model.threeFingerTap) {
                 Text("Click + tap (default)").tag(true)
