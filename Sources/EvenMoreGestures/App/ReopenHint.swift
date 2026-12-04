@@ -152,7 +152,6 @@ private struct ReopenHintView: View {
 
 /// Dark and high-contrast in both light and dark mode, like the system volume HUD.
 private struct SpacesHintView: View {
-    @State private var shown = false
 
     var body: some View {
         HStack(spacing: 14) {
@@ -166,10 +165,8 @@ private struct SpacesHintView: View {
         .padding(.horizontal, 24).padding(.vertical, 18)
         .background(RoundedRectangle(cornerRadius: 18).fill(.black.opacity(0.82)))
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(.white.opacity(0.15), lineWidth: 1))
-        .scaleEffect(shown ? 1 : 0.9)
-        .opacity(shown ? 1 : 0)
+        // No SwiftUI appear animation: inside EMG it could leave the view at opacity 0. The panel fades in instead.
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .onAppear { withAnimation(.spring(duration: 0.25)) { shown = true } }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Hold Command while swiping to switch Spaces, or switch sidebars to a 4-finger tap in Settings.")
     }
