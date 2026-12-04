@@ -14,6 +14,10 @@ import OSLog
 /// (iss, InstantSpaceSwitcher) work the same way. We only ever drop a whole swipe, decided on
 /// its first event, so the Dock never sees half a gesture and can't get stuck mid-transition.
 /// Vertical swipes (Mission Control, App Exposé) always pass.
+///
+/// The same tap also keeps the system's 2-finger pinch (magnify) from the front app when EMG
+/// uses that pinch there. Otherwise Safari, for one, zooms or opens Tab Overview on the same
+/// pinch that closes or opens a tab.
 final class DockSwipeGuard {
     /// Undocumented CGEvent fields and values, as used by the Dock's gesture events.
     enum Field {
@@ -25,6 +29,10 @@ final class DockSwipeGuard {
     static let dockControlType: UInt32 = 30
     /// kIOHIDEventTypeDockSwipe.
     static let dockSwipeHIDType: Int64 = 23
+    /// kIOHIDEventTypeZoom: the system's pinch, which apps receive as magnify events.
+    static let zoomHIDType: Int64 = 8
+    /// A pinch with no event for this long is over, even if its end never arrived.
+    static let pinchStaleAfter: TimeInterval = 0.3
     static let horizontalMotion: Int64 = 1
     /// IOHIDEventPhase bits that end a gesture: ended, cancelled.
     static let endingPhases: Int64 = 0x4 | 0x8
@@ -35,6 +43,8 @@ final class DockSwipeGuard {
 
     /// Whether the swipe now starting should be kept from the Dock. Called on the main thread.
     var shouldSuppress: () -> Bool = { false }
+    /// Whether the system pinch now starting should be kept from the front app. Called on the main thread.
+    var shouldSuppressPinch: () -> Bool = { false }
     var now: () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
     /// Logs each Dock swipe event's fields, to check the private constants on a new macOS.
     var verbose = UserDefaults.standard.bool(forKey: "logDockSwipes")
@@ -46,6 +56,9 @@ final class DockSwipeGuard {
     private var lastEventTime: TimeInterval = 0
     /// The decision for the swipe that just ended, for its stragglers.
     private var lastDecision = false
+    /// The decision for the system pinch in progress: nil between pinches.
+    private var suppressingPinch: Bool?
+    private var lastPinchTime: TimeInterval = 0
 
     deinit { stop() }
 
@@ -70,7 +83,7 @@ final class DockSwipeGuard {
     }
 
     func stop() {
-        suppressing = nil
+        suppressing = nil; suppressingPinch = nil
         guard let tap = eventTap else { return }
         CGEvent.tapEnable(tap: tap, enable: false)
         if let source = runLoopSource { CFRunLoopRemoveSource(CFRunLoopGetMain(), source, .commonModes) }
@@ -81,13 +94,29 @@ final class DockSwipeGuard {
     func handle(type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             // A swipe we were dropping may have reached the Dock while the tap was off; start clean.
-            suppressing = nil
+            suppressing = nil; suppressingPinch = nil
             if let eventTap { CGEvent.tapEnable(tap: eventTap, enable: true) }
             return Unmanaged.passUnretained(event)
+        }
+        if type.rawValue == Self.gestureType, event.getIntegerValueField(Field.hidType) == Self.zoomHIDType {
+            return shouldDropPinch(phase: event.getIntegerValueField(Field.phase)) ? nil : Unmanaged.passUnretained(event)
         }
         return shouldDrop(type: type.rawValue, hidType: event.getIntegerValueField(Field.hidType),
                           motion: event.getIntegerValueField(Field.swipeMotion),
                           phase: event.getIntegerValueField(Field.phase)) ? nil : Unmanaged.passUnretained(event)
+    }
+
+    /// Decides once per system pinch, on its first event, and holds that decision until the pinch
+    /// ends, so an app never sees half a pinch.
+    func shouldDropPinch(phase: Int64) -> Bool {
+        if verbose { Self.log.info("System pinch phase \(phase, privacy: .public)") }
+        let time = now()
+        if suppressingPinch != nil, time - lastPinchTime > Self.pinchStaleAfter { suppressingPinch = nil }
+        lastPinchTime = time
+        let decision = suppressingPinch ?? shouldSuppressPinch()
+        if suppressingPinch == nil, decision { Self.log.info("Kept a 2-finger pinch from the front app") }
+        suppressingPinch = phase & Self.endingPhases != 0 ? nil : decision
+        return decision
     }
 
     /// Decides once per swipe, on its first event, and holds that decision until the swipe ends,

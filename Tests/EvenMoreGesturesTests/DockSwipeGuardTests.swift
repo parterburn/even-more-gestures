@@ -69,4 +69,21 @@ final class DockSwipeGuardTests: XCTestCase {
         suppress = false
         XCTAssertTrue(swipe(guardian, motion: horizontal, phase: began) == (false, false))
     }
+
+    func testDropsWholeSystemPinchDecidedOnItsFirstEvent() {
+        var suppress = true
+        let guardian = DockSwipeGuard()
+        guardian.shouldSuppressPinch = { suppress }
+        guardian.now = { [unowned self] in self.clock }
+        clock += 0.016; XCTAssertTrue(guardian.shouldDropPinch(phase: began))
+        suppress = false
+        clock += 0.016; XCTAssertTrue(guardian.shouldDropPinch(phase: changed))
+        clock += 0.016; XCTAssertTrue(guardian.shouldDropPinch(phase: ended))
+        // The next pinch gets its own decision.
+        clock += 0.016; XCTAssertFalse(guardian.shouldDropPinch(phase: began))
+        suppress = true
+        clock += 0.016; XCTAssertFalse(guardian.shouldDropPinch(phase: changed))
+        // A pinch that never ended doesn't capture the next one.
+        clock += 1; XCTAssertTrue(guardian.shouldDropPinch(phase: began))
+    }
 }

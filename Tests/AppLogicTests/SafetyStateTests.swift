@@ -32,3 +32,19 @@ final class SafetyStateTests: XCTestCase {
         XCTAssertTrue(state.isPaused(at: start.addingTimeInterval(99999)))
     }
 }
+
+final class LimitedHintTests: XCTestCase {
+    func testShowsOncePerLaunchUpToTheLimit() {
+        var saved = 0
+        func launch() -> LimitedHint { LimitedHint(maximumShows: 3, load: { saved }, store: { saved = $0 }) }
+        for expected in 1...3 {
+            var hint = launch()
+            XCTAssertTrue(hint.shouldShow())
+            XCTAssertFalse(hint.shouldShow(), "only once per launch")
+            XCTAssertEqual(saved, expected)
+        }
+        var hint = launch()
+        XCTAssertFalse(hint.shouldShow(), "never after the limit")
+        XCTAssertEqual(saved, 3)
+    }
+}

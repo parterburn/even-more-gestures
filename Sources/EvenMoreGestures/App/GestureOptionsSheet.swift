@@ -147,7 +147,7 @@ struct GestureOptionsSheet: View {
                 Text("Stop after one tab").tag(false)
             }
         case .pinch:
-            menuRow("Fingers", model.pinchFingerCount == 2 ? "2 fingers may also zoom in some apps." : nil, selection:$model.pinchFingerCount) {
+            menuRow("Fingers", model.pinchFingerCount == 2 ? "Apps with pinch gestures won't zoom with 2 fingers. Hold ⌘ to zoom there." : nil, selection:$model.pinchFingerCount) {
                 Text("2 fingers (default)").tag(2)
                 Text("3 fingers").tag(3)
             }.onHover { if $0 { preview = .pinch } }

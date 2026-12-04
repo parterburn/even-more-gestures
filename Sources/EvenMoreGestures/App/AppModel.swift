@@ -101,6 +101,13 @@ struct InstalledApp: Identifiable {
     var onStatusChange: (() -> Void)?
     /// Shows the "Spread to reopen" hint over the app (by pid) that just closed a tab.
     var onReopenHint: ((Int32) -> Void)?
+    /// Shows the "Hold ⌘ to switch Spaces" tip over the app (by pid).
+    var onSpacesHint: ((Int32) -> Void)?
+    /// In a full-screen app a 4-finger swipe is the usual way out, so the first few times EMG
+    /// keeps one from switching Spaces there, say how to switch anyway.
+    private var spacesHint = LimitedHint(maximumShows: 3,
+                                         load: { UserDefaults.standard.integer(forKey: "spacesHintShown") },
+                                         store: { UserDefaults.standard.set($0, forKey: "spacesHintShown") })
     var onCheckForUpdates: (() -> Void)?
     private var undo = UndoWindow()
     private var pause = PauseState()
@@ -143,6 +150,9 @@ struct InstalledApp: Identifiable {
         dockSwipeGuard.shouldSuppress = { [weak self] in
             MainActor.assumeIsolated { self?.shouldKeepSwipeFromDock() ?? false }
         }
+        dockSwipeGuard.shouldSuppressPinch = { [weak self] in
+            MainActor.assumeIsolated { self?.shouldKeepPinchFromApp() ?? false }
+        }
         input.setRotationStep(rotationStep)
         input.setContinuousRotation(continuousTabbing)
         input.setPinchFingers(pinchFingerCount)
@@ -183,11 +193,31 @@ struct InstalledApp: Identifiable {
     /// shouldn't also switch Spaces with it. Where it does nothing, Spaces still switch.
     private func shouldKeepSwipeFromDock() -> Bool {
         let (keep, reason) = dockSwipeDecision()
+        // After returning: the event tap is waiting on this answer, and reading windows can be slow.
+        if keep, !NSApp.isActive { DispatchQueue.main.async { [weak self] in self?.showSpacesHintIfFullScreen() } }
         if FrameProcessor.tracing {
             let app = NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "none"
             FrameProcessor.swipeLog.info("Dock swipe \(keep ? "kept" : "passed", privacy: .public): \(reason, privacy: .public), app \(app, privacy: .public), fingers \(self.input.fingerCountDescription(), privacy: .public)")
         }
         return keep
+    }
+    private func showSpacesHintIfFullScreen() {
+        guard let app = NSWorkspace.shared.frontmostApplication else { return }
+        let fullScreen = Self.focusedWindowIsFullScreen(pid: app.processIdentifier)
+        let show = fullScreen && spacesHint.shouldShow()
+        if FrameProcessor.tracing { FrameProcessor.swipeLog.info("Spaces tip: full screen \(fullScreen, privacy: .public), showing \(show, privacy: .public)") }
+        guard show else { return }
+        onSpacesHint?(app.processIdentifier)
+    }
+    private static func focusedWindowIsFullScreen(pid: pid_t) -> Bool {
+        let app = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(app, 0.25)
+        var window: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(app, kAXFocusedWindowAttribute as CFString, &window) == .success,
+              let window, CFGetTypeID(window) == AXUIElementGetTypeID() else { return false }
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(window as! AXUIElement, "AXFullScreen" as CFString, &value) == .success else { return false }
+        return (value as? Bool) ?? false
     }
     private func dockSwipeDecision() -> (Bool, String) {
         guard input.fourFingersDown() else { return (false, "not a 4-finger touch") }
@@ -203,6 +233,14 @@ struct InstalledApp: Identifiable {
             isGestureEnabled($0) && store.plan(action: $0, bundleIdentifier: bundle) != nil
         }
         return hasSidebar ? (true, "sidebar gesture") : (false, "no sidebar gesture in this app")
+    }
+    /// The system's 2-finger pinch is starting. True when EMG uses a 2-finger pinch in the front
+    /// app, so the app shouldn't also zoom or open its tab overview. Holding a modifier (⌘ to
+    /// zoom) passes the pinch to the app, as EMG stands down then.
+    private func shouldKeepPinchFromApp() -> Bool {
+        guard pinchEnabled, pinchFingerCount == 2, canHandleExternalInput(),
+              let bundle = NSWorkspace.shared.frontmostApplication?.bundleIdentifier else { return false }
+        return [GestureAction.closeTab, .newTab].contains { store.plan(action: $0, bundleIdentifier: bundle) != nil }
     }
     func refreshPermission() {
         let current = AXIsProcessTrusted()

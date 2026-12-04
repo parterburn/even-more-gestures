@@ -13,13 +13,24 @@ import AppLogic
     private static let offsetFromWindowTop: CGFloat = 84
 
     func show(pid: Int32) {
+        present(ReopenHintView(duration: UndoWindow.duration, systemGlass: Self.hasSystemGlass), size: Self.size, pid: pid, duration: UndoWindow.duration)
+    }
+
+    /// The tip for a 4-finger swipe EMG kept from switching Spaces in a full-screen app.
+    func showSpacesHint(pid: Int32) {
+        // Centered and solid, unlike the reopen hint: it has to catch the eye mid-swipe in a full-screen app.
+        present(SpacesHintView(), size: Self.spacesHintSize, pid: pid, duration: 5, centered: true)
+    }
+    private static let spacesHintSize = NSSize(width: 540, height: 96)
+
+    private func present<Content: View>(_ view: Content, size: NSSize, pid: Int32, duration: TimeInterval, centered: Bool = false, glass: Bool = true) {
         dismiss?.cancel(); panel?.close()
-        let panel = NSPanel(contentRect: NSRect(origin: .zero, size: Self.size), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        let panel = NSPanel(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.level = .floating; panel.isOpaque = false; panel.backgroundColor = .clear; panel.hasShadow = false
         panel.ignoresMouseEvents = true; panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
-        let hosting = NSHostingView(rootView: ReopenHintView(duration: UndoWindow.duration, systemGlass: Self.hasSystemGlass))
-        panel.contentView = Self.glassContainer(for: hosting) ?? hosting
-        panel.setFrameOrigin(origin(pid: pid))
+        let hosting = NSHostingView(rootView: view)
+        panel.contentView = (glass ? Self.glassContainer(for: hosting, size: size) : nil) ?? hosting
+        panel.setFrameOrigin(origin(pid: pid, size: size, centered: centered))
         panel.alphaValue = 0
         panel.orderFrontRegardless(); self.panel = panel
         NSAnimationContext.runAnimationGroup { $0.duration = 0.12; panel.animator().alphaValue = 1 }
@@ -31,7 +42,7 @@ import AppLogic
             }
         }
         dismiss = item
-        DispatchQueue.main.asyncAfter(deadline: .now() + max(0, UndoWindow.duration - 0.15), execute: item)
+        DispatchQueue.main.asyncAfter(deadline: .now() + max(0, duration - 0.15), execute: item)
     }
 
     #if compiler(>=6.2)
@@ -42,11 +53,11 @@ import AppLogic
 
     /// The window's own Liquid Glass (NSGlassEffectView), which refracts what's behind the panel.
     /// SwiftUI's glassEffect inside a transparent panel has nothing of the window to sample and reads as flat.
-    private static func glassContainer(for content: NSView) -> NSView? {
+    private static func glassContainer(for content: NSView, size: NSSize) -> NSView? {
         #if compiler(>=6.2)
         if #available(macOS 26, *) {
             let glass = NSGlassEffectView(frame: NSRect(origin: .zero, size: size))
-            glass.cornerRadius = size.height / 2
+            glass.cornerRadius = min(size.height / 2, 18)
             glass.contentView = content
             return glass
         }
@@ -55,11 +66,10 @@ import AppLogic
     }
 
     /// Centered near the top of the app's focused window, or the top of the screen when the window can't be read.
-    private func origin(pid: Int32) -> NSPoint {
-        let size = Self.size
+    private func origin(pid: Int32, size: NSSize, centered: Bool = false) -> NSPoint {
         if let frame = Self.focusedWindowFrame(pid: pid) {
             let screen = NSScreen.screens.first { $0.frame.intersects(frame) } ?? NSScreen.main
-            var point = NSPoint(x: frame.midX - size.width / 2, y: frame.maxY - Self.offsetFromWindowTop - size.height / 2)
+            var point = NSPoint(x: frame.midX - size.width / 2, y: centered ? frame.midY - size.height / 2 : frame.maxY - Self.offsetFromWindowTop - size.height / 2)
             if let visible = screen?.visibleFrame {
                 point.x = min(max(point.x, visible.minX + 8), visible.maxX - size.width - 8)
                 point.y = min(max(point.y, visible.minY + 8), visible.maxY - size.height - 8)
@@ -67,7 +77,7 @@ import AppLogic
             return point
         }
         let visible = NSScreen.main?.visibleFrame ?? .zero
-        return NSPoint(x: visible.midX - size.width / 2, y: visible.maxY - Self.offsetFromWindowTop - size.height / 2)
+        return NSPoint(x: visible.midX - size.width / 2, y: centered ? visible.midY - size.height / 2 : visible.maxY - Self.offsetFromWindowTop - size.height / 2)
     }
 
     /// The focused window's frame in AppKit coordinates (origin bottom-left of the primary screen).
@@ -119,6 +129,29 @@ private struct ReopenHintView: View {
             withAnimation(.linear(duration: duration)) { remaining = 0 }
         }
         .accessibilityElement(children: .ignore).accessibilityLabel("Tab closed. Spread to reopen it.")
+    }
+}
+
+/// Dark and high-contrast in both light and dark mode, like the system volume HUD.
+private struct SpacesHintView: View {
+
+    var body: some View {
+        HStack(spacing: 14) {
+            Image(systemName: "command").font(.system(size: 26, weight: .semibold))
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Hold ⌘ while swiping to switch Spaces").font(.system(size: 17, weight: .semibold))
+                Text("Or switch sidebars to a 4-finger tap in Even More Gestures settings").font(.system(size: 13)).opacity(0.75)
+            }.fixedSize()
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 24).padding(.vertical, 18)
+        // Fill the whole panel, so the dark card covers the glass container instead of sitting inside it.
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(RoundedRectangle(cornerRadius: 18).fill(.black.opacity(0.82)))
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(.white.opacity(0.15), lineWidth: 1))
+        // No SwiftUI appear animation: inside EMG it could leave the view at opacity 0. The panel fades in instead.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Hold Command while swiping to switch Spaces, or switch sidebars to a 4-finger tap in Even More Gestures settings.")
     }
 }
 
