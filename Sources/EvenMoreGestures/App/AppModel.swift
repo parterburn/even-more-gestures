@@ -150,6 +150,9 @@ struct InstalledApp: Identifiable {
         dockSwipeGuard.shouldSuppress = { [weak self] in
             MainActor.assumeIsolated { self?.shouldKeepSwipeFromDock() ?? false }
         }
+        dockSwipeGuard.shouldSuppressPinch = { [weak self] in
+            MainActor.assumeIsolated { self?.shouldKeepPinchFromApp() ?? false }
+        }
         input.setRotationStep(rotationStep)
         input.setContinuousRotation(continuousTabbing)
         input.setPinchFingers(pinchFingerCount)
@@ -230,6 +233,14 @@ struct InstalledApp: Identifiable {
             isGestureEnabled($0) && store.plan(action: $0, bundleIdentifier: bundle) != nil
         }
         return hasSidebar ? (true, "sidebar gesture") : (false, "no sidebar gesture in this app")
+    }
+    /// The system's 2-finger pinch is starting. True when EMG uses a 2-finger pinch in the front
+    /// app, so the app shouldn't also zoom or open its tab overview. Holding a modifier (⌘ to
+    /// zoom) passes the pinch to the app, as EMG stands down then.
+    private func shouldKeepPinchFromApp() -> Bool {
+        guard pinchEnabled, pinchFingerCount == 2, canHandleExternalInput(),
+              let bundle = NSWorkspace.shared.frontmostApplication?.bundleIdentifier else { return false }
+        return [GestureAction.closeTab, .newTab].contains { store.plan(action: $0, bundleIdentifier: bundle) != nil }
     }
     func refreshPermission() {
         let current = AXIsProcessTrusted()
