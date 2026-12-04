@@ -3,27 +3,26 @@
     <channel>
         <title>Even More Gestures</title>
         <item>
-            <title>1.0.2</title>
-            <pubDate>Thu, 03 Dec 2026 12:25:00 -0700</pubDate>
+            <title>1.0.3</title>
+            <pubDate>Fri, 04 Dec 2026 14:32:17 -0800</pubDate>
             <link>https://paularterburn.com/even-more-gestures/</link>
-            <sparkle:version>41</sparkle:version>
-            <sparkle:shortVersionString>1.0.2</sparkle:shortVersionString>
+            <sparkle:version>42</sparkle:version>
+            <sparkle:shortVersionString>1.0.3</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <description sparkle:format="markdown"><![CDATA[# Even More Gestures 1.0.2
+            <description sparkle:format="markdown"><![CDATA[# Even More Gestures 1.0.3
 
 ## New
-- Type "trackpad" in Spotlight to find Even More Gestures. A "Trackpad Gestures" result opens Settings. Open the app once after updating so Spotlight learns about it.
-- New presets for Superhuman and Raycast's AI Chat window.
-- A "Buy me a coffee" link in Settings › General.
+- Use Spaces a lot? Switch sidebars to a four-finger tap on the left or right half of the trackpad (Settings > Gestures > 4-finger swipe > Options…), and four-finger swipes go back to switching Spaces.
+- In a full-screen app, the first few times Even More Gestures keeps a swipe from switching Spaces, a tip reminds you to hold ⌘ while swiping.
 
 ## Fixes
-- Shortcuts without ⌘, ⌃ or ⌥ (like E, ⇧C or Tab) no longer fire while you're typing in a text field, so a gesture can't type into what you're writing.
+- A two-finger pinch no longer also triggers the app's own pinch, so Safari stops zooming or opening Tab Overview when you close or reopen a tab. Hold ⌘ while pinching to zoom.
 
 ---
 
 Even More Gestures is free. If it saves you time, [buy me a coffee](https://paularterburn.com/even-more-gestures/tip/).
 ]]></description>
-            <enclosure url="https://github.com/parterburn/even-more-gestures/releases/download/v1.0.2/Even-More-Gestures-1.0.2.zip" length="4823631" type="application/octet-stream" sparkle:edSignature="PXlhl0jx6p6BfrcfURp/kKRFEU4zkcf2Foz6W6WopM/7hSjp5Nz4XZQPbqgzZdheZSOtzh2TFXkqPQ8kiyzAAQ=="/>
+            <enclosure url="https://github.com/parterburn/even-more-gestures/releases/download/v1.0.3/Even-More-Gestures-1.0.3.zip" length="4872712" type="application/octet-stream" sparkle:edSignature="8y72xdV19qlMlAsSJz2fzcd38xJOcYw4/UuZ34DhJFnjcWXAC5UWebpJ3Bl4rbNEufgA0sUW+gTVq+d+D4AeCw=="/>
         </item>
     </channel>
 </rss>
