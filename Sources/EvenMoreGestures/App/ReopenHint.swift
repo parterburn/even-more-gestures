@@ -21,7 +21,7 @@ import AppLogic
         // Centered and solid, unlike the reopen hint: it has to catch the eye mid-swipe in a full-screen app.
         present(SpacesHintView(), size: Self.spacesHintSize, pid: pid, duration: 5, centered: true)
     }
-    private static let spacesHintSize = NSSize(width: 460, height: 96)
+    private static let spacesHintSize = NSSize(width: 540, height: 96)
 
     private func present<Content: View>(_ view: Content, size: NSSize, pid: Int32, duration: TimeInterval, centered: Bool = false, glass: Bool = true) {
         dismiss?.cancel(); panel?.close()
@@ -140,7 +140,7 @@ private struct SpacesHintView: View {
             Image(systemName: "command").font(.system(size: 26, weight: .semibold))
             VStack(alignment: .leading, spacing: 4) {
                 Text("Hold ⌘ while swiping to switch Spaces").font(.system(size: 17, weight: .semibold))
-                Text("Or switch sidebars to a 4-finger tap in Settings").font(.system(size: 13)).opacity(0.75)
+                Text("Or switch sidebars to a 4-finger tap in Even More Gestures settings").font(.system(size: 13)).opacity(0.75)
             }.fixedSize()
         }
         .foregroundStyle(.white)
@@ -151,7 +151,7 @@ private struct SpacesHintView: View {
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(.white.opacity(0.15), lineWidth: 1))
         // No SwiftUI appear animation: inside EMG it could leave the view at opacity 0. The panel fades in instead.
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Hold Command while swiping to switch Spaces, or switch sidebars to a 4-finger tap in Settings.")
+        .accessibilityLabel("Hold Command while swiping to switch Spaces, or switch sidebars to a 4-finger tap in Even More Gestures settings.")
     }
 }
 
