@@ -18,18 +18,19 @@ import AppLogic
 
     /// The tip for a 4-finger swipe EMG kept from switching Spaces in a full-screen app.
     func showSpacesHint(pid: Int32) {
-        present(SpacesHintView(systemGlass: Self.hasSystemGlass), size: Self.spacesHintSize, pid: pid, duration: 4)
+        // Centered and solid, unlike the reopen hint: it has to catch the eye mid-swipe in a full-screen app.
+        present(SpacesHintView(), size: Self.spacesHintSize, pid: pid, duration: 5, centered: true, glass: false)
     }
-    private static let spacesHintSize = NSSize(width: 330, height: 58)
+    private static let spacesHintSize = NSSize(width: 460, height: 96)
 
-    private func present<Content: View>(_ view: Content, size: NSSize, pid: Int32, duration: TimeInterval) {
+    private func present<Content: View>(_ view: Content, size: NSSize, pid: Int32, duration: TimeInterval, centered: Bool = false, glass: Bool = true) {
         dismiss?.cancel(); panel?.close()
         let panel = NSPanel(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.level = .floating; panel.isOpaque = false; panel.backgroundColor = .clear; panel.hasShadow = false
         panel.ignoresMouseEvents = true; panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
         let hosting = NSHostingView(rootView: view)
-        panel.contentView = Self.glassContainer(for: hosting, size: size) ?? hosting
-        panel.setFrameOrigin(origin(pid: pid, size: size))
+        panel.contentView = (glass ? Self.glassContainer(for: hosting, size: size) : nil) ?? hosting
+        panel.setFrameOrigin(origin(pid: pid, size: size, centered: centered))
         panel.alphaValue = 0
         panel.orderFrontRegardless(); self.panel = panel
         NSAnimationContext.runAnimationGroup { $0.duration = 0.12; panel.animator().alphaValue = 1 }
@@ -65,10 +66,10 @@ import AppLogic
     }
 
     /// Centered near the top of the app's focused window, or the top of the screen when the window can't be read.
-    private func origin(pid: Int32, size: NSSize) -> NSPoint {
+    private func origin(pid: Int32, size: NSSize, centered: Bool = false) -> NSPoint {
         if let frame = Self.focusedWindowFrame(pid: pid) {
             let screen = NSScreen.screens.first { $0.frame.intersects(frame) } ?? NSScreen.main
-            var point = NSPoint(x: frame.midX - size.width / 2, y: frame.maxY - Self.offsetFromWindowTop - size.height / 2)
+            var point = NSPoint(x: frame.midX - size.width / 2, y: centered ? frame.midY - size.height / 2 : frame.maxY - Self.offsetFromWindowTop - size.height / 2)
             if let visible = screen?.visibleFrame {
                 point.x = min(max(point.x, visible.minX + 8), visible.maxX - size.width - 8)
                 point.y = min(max(point.y, visible.minY + 8), visible.maxY - size.height - 8)
@@ -76,7 +77,7 @@ import AppLogic
             return point
         }
         let visible = NSScreen.main?.visibleFrame ?? .zero
-        return NSPoint(x: visible.midX - size.width / 2, y: visible.maxY - Self.offsetFromWindowTop - size.height / 2)
+        return NSPoint(x: visible.midX - size.width / 2, y: centered ? visible.midY - size.height / 2 : visible.maxY - Self.offsetFromWindowTop - size.height / 2)
     }
 
     /// The focused window's frame in AppKit coordinates (origin bottom-left of the primary screen).
@@ -131,25 +132,28 @@ private struct ReopenHintView: View {
     }
 }
 
+/// Dark and high-contrast in both light and dark mode, like the system volume HUD.
 private struct SpacesHintView: View {
-    let systemGlass: Bool
     @State private var shown = false
 
     var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "command").font(.system(size: 14, weight: .semibold)).foregroundStyle(.secondary)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Hold ⌘ while swiping to switch Spaces").font(.system(size: 13, weight: .medium))
-                Text("Or use a 4-finger tap for sidebars in Settings").font(.system(size: 11)).foregroundStyle(.secondary)
+        HStack(spacing: 14) {
+            Image(systemName: "command").font(.system(size: 26, weight: .semibold))
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Hold ⌘ while swiping to switch Spaces").font(.system(size: 17, weight: .semibold))
+                Text("Or switch sidebars to a 4-finger tap in Settings").font(.system(size: 13)).opacity(0.75)
             }.fixedSize()
         }
-        .padding(.horizontal, 18).padding(.vertical, 9)
-        .modifier(GlassCapsule(enabled: !systemGlass))
-        .scaleEffect(shown ? 1 : 0.92)
+        .foregroundStyle(.white)
+        .padding(.horizontal, 24).padding(.vertical, 18)
+        .background(RoundedRectangle(cornerRadius: 18).fill(.black.opacity(0.82)))
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(.white.opacity(0.15), lineWidth: 1))
+        .scaleEffect(shown ? 1 : 0.9)
+        .opacity(shown ? 1 : 0)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .onAppear { withAnimation(.spring(duration: 0.22)) { shown = true } }
+        .onAppear { withAnimation(.spring(duration: 0.25)) { shown = true } }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Hold Command while swiping to switch Spaces, or use a 4-finger tap for sidebars in Settings.")
+        .accessibilityLabel("Hold Command while swiping to switch Spaces, or switch sidebars to a 4-finger tap in Settings.")
     }
 }
 
