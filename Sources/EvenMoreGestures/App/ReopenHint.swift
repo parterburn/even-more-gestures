@@ -20,7 +20,7 @@ import OSLog
     /// The tip for a 4-finger swipe EMG kept from switching Spaces in a full-screen app.
     func showSpacesHint(pid: Int32) {
         // Centered and solid, unlike the reopen hint: it has to catch the eye mid-swipe in a full-screen app.
-        present(SpacesHintView(), size: Self.spacesHintSize, pid: pid, duration: 5, centered: true, glass: false, overFullScreen: true)
+        present(SpacesHintView(), size: Self.spacesHintSize, pid: pid, duration: 5, centered: true)
         if FrameProcessor.tracing, let panel {
             let frame = panel.frame
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak panel] in
@@ -75,7 +75,7 @@ import OSLog
         #if compiler(>=6.2)
         if #available(macOS 26, *) {
             let glass = NSGlassEffectView(frame: NSRect(origin: .zero, size: size))
-            glass.cornerRadius = size.height / 2
+            glass.cornerRadius = min(size.height / 2, 18)
             glass.contentView = content
             return glass
         }
