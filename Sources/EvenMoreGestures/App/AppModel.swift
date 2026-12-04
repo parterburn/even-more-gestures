@@ -199,8 +199,11 @@ struct InstalledApp: Identifiable {
         return keep
     }
     private func showSpacesHintIfFullScreen() {
-        guard let app = NSWorkspace.shared.frontmostApplication, Self.focusedWindowIsFullScreen(pid: app.processIdentifier),
-              spacesHint.shouldShow() else { return }
+        guard let app = NSWorkspace.shared.frontmostApplication else { return }
+        let fullScreen = Self.focusedWindowIsFullScreen(pid: app.processIdentifier)
+        let show = fullScreen && spacesHint.shouldShow()
+        if FrameProcessor.tracing { FrameProcessor.swipeLog.info("Spaces tip: full screen \(fullScreen, privacy: .public), showing \(show, privacy: .public)") }
+        guard show else { return }
         onSpacesHint?(app.processIdentifier)
     }
     private static func focusedWindowIsFullScreen(pid: pid_t) -> Bool {
