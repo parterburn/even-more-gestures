@@ -86,14 +86,14 @@ final class FingerCountState {
 final class FrameProcessor {
     private var engines: [UInt: GestureEngine] = [:]
     private var tapRecognizers: [UInt: ThreeFingerTapRecognizer] = [:]
-    private var tipTapRecognizers: [UInt: FourFingerTipTapRecognizer] = [:]
+    private var sidebarTapRecognizers: [UInt: FourFingerTapRecognizer] = [:]
     private var lastGeneration: UInt64 = 0
     private var down = Set<UInt>()
     private var blocked = Set<UInt>()
     private let threeFingerContacts: ThreeFingerContactState
     var deliver: ((GestureEvent, UInt64) -> Void)?
     var deliverTap: ((UInt64) -> Void)?
-    var deliverTipTap: ((TipTapSide, UInt64) -> Void)?
+    var deliverSidebarTap: ((TapSide, UInt64) -> Void)?
     let fingerCount = FingerCountState()
     init(threeFingerContacts: ThreeFingerContactState) { self.threeFingerContacts = threeFingerContacts }
     /// Peak rotation per session, so the hold-to-repeat threshold can be tuned against real hands:
@@ -106,7 +106,7 @@ final class FrameProcessor {
         if generation != lastGeneration {
             if Self.tracing, !down.isEmpty { Self.swipeLog.info("Touch reset while fingers down; ignoring them until they lift") }
             blocked.formUnion(down)
-            engines.removeAll(keepingCapacity: true); tapRecognizers.removeAll(keepingCapacity: true); tipTapRecognizers.removeAll(keepingCapacity: true); threeFingerContacts.reset(); lastGeneration = generation
+            engines.removeAll(keepingCapacity: true); tapRecognizers.removeAll(keepingCapacity: true); sidebarTapRecognizers.removeAll(keepingCapacity: true); threeFingerContacts.reset(); lastGeneration = generation
         }
         // Five or more contacts arrive as five; only four counts as a four-finger touch.
         fingerCount.update(device: device, count: Int(count))
@@ -137,17 +137,17 @@ final class FrameProcessor {
             let tapRecognizer: ThreeFingerTapRecognizer
             if let existing = tapRecognizers[device] { tapRecognizer = existing }
             else { tapRecognizer = ThreeFingerTapRecognizer(); tapRecognizers[device] = tapRecognizer }
-            let tipTapRecognizer: FourFingerTipTapRecognizer
-            if let existing = tipTapRecognizers[device] { tipTapRecognizer = existing }
-            else { tipTapRecognizer = FourFingerTipTapRecognizer(); tipTapRecognizers[device] = tipTapRecognizer }
+            let sidebarTapRecognizer: FourFingerTapRecognizer
+            if let existing = sidebarTapRecognizers[device] { sidebarTapRecognizer = existing }
+            else { sidebarTapRecognizer = FourFingerTapRecognizer(); sidebarTapRecognizers[device] = sidebarTapRecognizer }
             let tapped = tapRecognizer.process(contacts: points, timestamp: timestamp)
-            let tipTap = tipTapRecognizer.process(contacts: points, timestamp: timestamp)
+            let sidebarTap = sidebarTapRecognizer.process(contacts: points, timestamp: timestamp)
             let events = engine.process(contacts: points, timestamp: timestamp)
-            if !events.isEmpty { tapRecognizer.cancel(); tipTapRecognizer.cancel() }
+            if !events.isEmpty { tapRecognizer.cancel(); sidebarTapRecognizer.cancel() }
             if tapped && events.isEmpty { deliverTap?(generation) }
-            if let tipTap, events.isEmpty {
-                if Self.tracing { Self.swipeLog.info("Tip-tap \(tipTap.rawValue, privacy: .public)") }
-                deliverTipTap?(tipTap, generation)
+            if let sidebarTap, events.isEmpty {
+                if Self.tracing { Self.swipeLog.info("4-finger tap \(sidebarTap.rawValue, privacy: .public)") }
+                deliverSidebarTap?(sidebarTap, generation)
             }
             return events
         }
@@ -163,8 +163,8 @@ final class FrameProcessor {
     @Published private(set) var isRunning = false
     var onGesture: ((GestureEvent) -> Void)?
     var onThreeFingerTap: (() -> Void)?
-    /// Three fingers rested and a fourth tapped beside them.
-    var onTipTap: ((TipTapSide) -> Void)?
+    /// A 4-finger tap on the left or right half of the trackpad.
+    var onSidebarTap: ((TapSide) -> Void)?
     /// A physical 3-finger press landed. The in-app demo handles it here, because a 3-finger
     /// press never reaches its link as a click.
     var onThreeFingerClick: (() -> Void)?
@@ -197,10 +197,10 @@ final class FrameProcessor {
                 self.onGesture?(event)
             }
         }
-        processor.deliverTipTap = { [weak self] side, generation in
+        processor.deliverSidebarTap = { [weak self] side, generation in
             DispatchQueue.main.async {
                 guard EMGGeneration() == generation, let self, self.isRunning else { return }
-                self.onTipTap?(side)
+                self.onSidebarTap?(side)
             }
         }
         processor.deliverTap = { [weak self] generation in

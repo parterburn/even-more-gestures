@@ -31,10 +31,10 @@ extension GestureAction {
     var gestureName: String {
         gestureName(inverted: false)
     }
-    func gestureName(inverted: Bool, tipTap: Bool = false) -> String {
+    func gestureName(inverted: Bool, sidebarTap: Bool = false) -> String {
         switch self {
-        case .toggleLeftSidebar where tipTap: return "Tip-tap left"
-        case .toggleRightSidebar where tipTap: return "Tip-tap right"
+        case .toggleLeftSidebar where sidebarTap: return "Tap left half"
+        case .toggleRightSidebar where sidebarTap: return "Tap right half"
         case .nextTab: return "Rotate right"
         case .previousTab: return "Rotate left"
         case .closeTab: return "Pinch in"
@@ -45,8 +45,10 @@ extension GestureAction {
         case .toggleRightSidebar: return inverted ? "Swipe left" : "Swipe right"
         }
     }
-    func gestureInstruction(pinchFingerCount: Int = 3, inverted: Bool = false) -> String {
+    func gestureInstruction(pinchFingerCount: Int = 3, inverted: Bool = false, sidebarTap: Bool = false) -> String {
         switch self {
+        case .toggleLeftSidebar where sidebarTap: return "Tap with 4 fingers on the left half"
+        case .toggleRightSidebar where sidebarTap: return "Tap with 4 fingers on the right half"
         case .nextTab, .previousTab: return "\(gestureName(inverted: inverted)) · 2 fingers"
         case .closeTab, .newTab, .reopenClosedTab: return "\(gestureName(inverted: inverted)) · \(pinchFingerCount) fingers"
         case .toggleLeftSidebar, .toggleRightSidebar: return "\(gestureName(inverted: inverted)) · 4 fingers"
@@ -59,6 +61,8 @@ struct ActionGestureCue: View {
     var pinchFingerCount = 3
     var isActive = true
     var inverted = false
+    /// Sidebars toggle with a 4-finger tap on one half of the trackpad instead of a swipe.
+    var sidebarTap = false
     /// An Off gesture: drawn still and in grayscale.
     var isOff = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -76,7 +80,7 @@ struct ActionGestureCue: View {
         }
         .frame(width: 46, height: 46)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(action.gestureInstruction(pinchFingerCount: pinchFingerCount, inverted: inverted))
+        .accessibilityLabel(action.gestureInstruction(pinchFingerCount: pinchFingerCount, inverted: inverted, sidebarTap: sidebarTap))
     }
 
     /// An Off gesture: a plain, still symbol in gray, not a frozen frame of the animation.
@@ -136,6 +140,19 @@ struct ActionGestureCue: View {
                         context.fill(Path(ellipseIn: CGRect(x: point.x - 4, y: point.y - 4, width: 8, height: 8)), with: .color(.accentColor))
                         context.stroke(Path(ellipseIn: CGRect(x: point.x - 4, y: point.y - 4, width: 8, height: 8)), with: .color(.white.opacity(0.65)), lineWidth: 0.7)
                     }
+                case .toggleLeftSidebar where sidebarTap, .toggleRightSidebar where sidebarTap:
+                    // The tapped half lights up as four fingers press on it.
+                    let left = action == .toggleLeftSidebar
+                    let half = CGRect(x: left ? pad.minX : center.x, y: pad.minY, width: pad.width / 2, height: pad.height)
+                    context.fill(Path(roundedRect: half.insetBy(dx: 2, dy: 2), cornerRadius: 9), with: .color(.accentColor.opacity(0.10 + 0.14 * progress)))
+                    var divider = Path(); divider.move(to: CGPoint(x: center.x, y: pad.minY + 6)); divider.addLine(to: CGPoint(x: center.x, y: pad.maxY - 6))
+                    context.stroke(divider, with: .color(.accentColor.opacity(0.3)), style: StrokeStyle(lineWidth: 1, dash: [2, 2]))
+                    let tapX = center.x + (left ? -11 : 11)
+                    let lift = (1 - progress) * 3
+                    for index in 0..<4 {
+                        let point = CGPoint(x: tapX + CGFloat(index) * 3.6 - 5.4, y: center.y - lift + CGFloat(abs(index - 1)) * 1.6)
+                        context.fill(Path(ellipseIn: CGRect(x: point.x - 2.4, y: point.y - 2.4, width: 4.8, height: 4.8)), with: .color(.primary.opacity(0.8)))
+                    }
                 case .toggleLeftSidebar, .toggleRightSidebar:
                     let left = (action == .toggleLeftSidebar) != inverted
                     let offset = (progress - 0.5) * 17 * (left ? -1 : 1)
@@ -161,6 +178,8 @@ struct GesturePreview: View {
     var compact = false
     /// Invert direction: a swipe left opens the right sidebar, and the other way round.
     var inverted = false
+    /// Sidebars toggle with a 4-finger tap on the left or right half instead of a swipe.
+    var sidebarTap = false
     // Sizes as typed properties, so the large TimelineView/Canvas body below stays easy to type-check.
     private var stageHeight: CGFloat { compact ? 104 : 133 }
     private var captionSize: CGFloat { compact ? 11 : 12 }
@@ -171,6 +190,8 @@ struct GesturePreview: View {
         switch gesture {
         case .pinch: return "Pinch with \(pinchFingerCount) fingers"
         case .spread: return "Spread with \(pinchFingerCount) fingers"
+        case .left where sidebarTap: return "Tap with 4 fingers on the left half"
+        case .right where sidebarTap: return "Tap with 4 fingers on the right half"
         default: return gesture.instruction
         }
     }
@@ -214,6 +235,26 @@ struct GesturePreview: View {
                                 var trail = Path(); trail.move(to:start); trail.addLine(to:point)
                                 ctx.stroke(trail,with:.color(.accentColor.opacity(0.38)),style:StrokeStyle(lineWidth:3,lineCap:.round))
                                 points.append(point)
+                            }
+                        case .left where sidebarTap, .right where sidebarTap:
+                            // The trackpad's two halves, the tapped one lit, and four fingers pressing on it.
+                            let left = gesture == .left
+                            let half = CGRect(x: left ? pad.minX : cx, y: pad.minY, width: pad.width/2, height: pad.height)
+                            let press = sin(progress * .pi)
+                            ctx.fill(Path(roundedRect: half.insetBy(dx: 4, dy: 4), cornerRadius: 11), with: .color(.accentColor.opacity(0.06 + 0.12 * press)))
+                            var divider = Path(); divider.move(to: CGPoint(x: cx, y: pad.minY + 10)); divider.addLine(to: CGPoint(x: cx, y: pad.maxY - 10))
+                            ctx.stroke(divider, with: .color(.secondary.opacity(0.35)), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
+                            let restingY = cy - scale * 0.06
+                            let touchY = restingY + press * scale * 0.08
+                            for i in 0..<4 {
+                                let start = CGPoint(x: half.midX + Double(i) * scale * 0.11 - scale * 0.165, y: restingY + Double(abs(i - 1)) * 3)
+                                let point = CGPoint(x: start.x, y: touchY + Double(abs(i - 1)) * 3)
+                                points.append(point)
+                            }
+                            let ripple = max(0, (progress - 0.45) / 0.55)
+                            if ripple > 0 {
+                                let radius = scale * (0.12 + ripple * 0.12)
+                                ctx.stroke(Path(ellipseIn: CGRect(x: half.midX - radius, y: touchY - radius, width: radius*2, height: radius*2)), with: .color(.accentColor.opacity(0.45 * (1-ripple))), style: StrokeStyle(lineWidth: 2))
                             }
                         case .left, .right:
                             let offset = (progress-0.5)*scale*0.45*(gesture == .left ? -1 : 1)
