@@ -38,3 +38,23 @@ public struct PauseState {
     }
     public mutating func resume() { indefinitely = false; until = nil }
 }
+
+/// A tip shown only the first few times it applies, and at most once per launch, so it teaches
+/// without nagging. The count persists through `store`.
+public struct LimitedHint {
+    public let maximumShows: Int
+    private var shownThisLaunch = false
+    private let load: () -> Int
+    private let store: (Int) -> Void
+    public init(maximumShows: Int, load: @escaping () -> Int, store: @escaping (Int) -> Void) {
+        self.maximumShows = maximumShows; self.load = load; self.store = store
+    }
+    /// True when the hint should show now; counts it as shown.
+    public mutating func shouldShow() -> Bool {
+        let count = load()
+        guard !shownThisLaunch, count < maximumShows else { return false }
+        shownThisLaunch = true
+        store(count + 1)
+        return true
+    }
+}

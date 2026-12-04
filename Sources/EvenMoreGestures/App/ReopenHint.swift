@@ -13,13 +13,23 @@ import AppLogic
     private static let offsetFromWindowTop: CGFloat = 84
 
     func show(pid: Int32) {
+        present(ReopenHintView(duration: UndoWindow.duration, systemGlass: Self.hasSystemGlass), size: Self.size, pid: pid, duration: UndoWindow.duration)
+    }
+
+    /// The tip for a 4-finger swipe EMG kept from switching Spaces in a full-screen app.
+    func showSpacesHint(pid: Int32) {
+        present(SpacesHintView(systemGlass: Self.hasSystemGlass), size: Self.spacesHintSize, pid: pid, duration: 4)
+    }
+    private static let spacesHintSize = NSSize(width: 330, height: 58)
+
+    private func present<Content: View>(_ view: Content, size: NSSize, pid: Int32, duration: TimeInterval) {
         dismiss?.cancel(); panel?.close()
-        let panel = NSPanel(contentRect: NSRect(origin: .zero, size: Self.size), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        let panel = NSPanel(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.level = .floating; panel.isOpaque = false; panel.backgroundColor = .clear; panel.hasShadow = false
         panel.ignoresMouseEvents = true; panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
-        let hosting = NSHostingView(rootView: ReopenHintView(duration: UndoWindow.duration, systemGlass: Self.hasSystemGlass))
-        panel.contentView = Self.glassContainer(for: hosting) ?? hosting
-        panel.setFrameOrigin(origin(pid: pid))
+        let hosting = NSHostingView(rootView: view)
+        panel.contentView = Self.glassContainer(for: hosting, size: size) ?? hosting
+        panel.setFrameOrigin(origin(pid: pid, size: size))
         panel.alphaValue = 0
         panel.orderFrontRegardless(); self.panel = panel
         NSAnimationContext.runAnimationGroup { $0.duration = 0.12; panel.animator().alphaValue = 1 }
@@ -31,7 +41,7 @@ import AppLogic
             }
         }
         dismiss = item
-        DispatchQueue.main.asyncAfter(deadline: .now() + max(0, UndoWindow.duration - 0.15), execute: item)
+        DispatchQueue.main.asyncAfter(deadline: .now() + max(0, duration - 0.15), execute: item)
     }
 
     #if compiler(>=6.2)
@@ -42,7 +52,7 @@ import AppLogic
 
     /// The window's own Liquid Glass (NSGlassEffectView), which refracts what's behind the panel.
     /// SwiftUI's glassEffect inside a transparent panel has nothing of the window to sample and reads as flat.
-    private static func glassContainer(for content: NSView) -> NSView? {
+    private static func glassContainer(for content: NSView, size: NSSize) -> NSView? {
         #if compiler(>=6.2)
         if #available(macOS 26, *) {
             let glass = NSGlassEffectView(frame: NSRect(origin: .zero, size: size))
@@ -55,8 +65,7 @@ import AppLogic
     }
 
     /// Centered near the top of the app's focused window, or the top of the screen when the window can't be read.
-    private func origin(pid: Int32) -> NSPoint {
-        let size = Self.size
+    private func origin(pid: Int32, size: NSSize) -> NSPoint {
         if let frame = Self.focusedWindowFrame(pid: pid) {
             let screen = NSScreen.screens.first { $0.frame.intersects(frame) } ?? NSScreen.main
             var point = NSPoint(x: frame.midX - size.width / 2, y: frame.maxY - Self.offsetFromWindowTop - size.height / 2)
@@ -119,6 +128,28 @@ private struct ReopenHintView: View {
             withAnimation(.linear(duration: duration)) { remaining = 0 }
         }
         .accessibilityElement(children: .ignore).accessibilityLabel("Tab closed. Spread to reopen it.")
+    }
+}
+
+private struct SpacesHintView: View {
+    let systemGlass: Bool
+    @State private var shown = false
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "command").font(.system(size: 14, weight: .semibold)).foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Hold ⌘ while swiping to switch Spaces").font(.system(size: 13, weight: .medium))
+                Text("Or use a 4-finger tap for sidebars in Settings").font(.system(size: 11)).foregroundStyle(.secondary)
+            }.fixedSize()
+        }
+        .padding(.horizontal, 18).padding(.vertical, 9)
+        .modifier(GlassCapsule(enabled: !systemGlass))
+        .scaleEffect(shown ? 1 : 0.92)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onAppear { withAnimation(.spring(duration: 0.22)) { shown = true } }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Hold Command while swiping to switch Spaces, or use a 4-finger tap for sidebars in Settings.")
     }
 }
 

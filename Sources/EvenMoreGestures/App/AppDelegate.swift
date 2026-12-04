@@ -30,6 +30,7 @@ struct Main {
         model.onMenuVisibility = { [weak self] shown in self?.setStatusVisible(shown) }
         model.onStatusChange = { [weak self] in self?.updateIcon() }
         model.onReopenHint = { [weak self] pid in self?.reopenHint.show(pid: pid) }
+        model.onSpacesHint = { [weak self] pid in self?.reopenHint.showSpacesHint(pid: pid) }
         model.onCheckForUpdates = { [weak self] in self?.updaterController.checkForUpdates(nil) }
         // Sparkle keeps this choice in its own defaults (SUAutomaticallyUpdate); Info.plist sets the default.
         model.autoInstallUpdatesAccess = (
