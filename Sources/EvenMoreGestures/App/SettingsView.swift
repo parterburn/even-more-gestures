@@ -412,7 +412,7 @@ struct SettingsView: View {
                 HStack(spacing:12) {
                     ActionGestureCue(action:action,pinchFingerCount:model.pinchFingerCount,isActive:model.settingsVisible,inverted:model.invert,isOff:!isLive)
                     VStack(alignment:.leading,spacing:3) {
-                        Text(action.gestureName(inverted:model.invert)).font(.system(size:13,weight:.medium))
+                        Text(action.gestureName(inverted:model.invert,tipTap:model.tipTapSidebars)).font(.system(size:13,weight:.medium))
                         if !appEnabled {
                             Text("Off for this app").font(.system(size:13)).foregroundStyle(.secondary)
                         } else if globallyEnabled {
@@ -428,7 +428,7 @@ struct SettingsView: View {
                     // a plain SwiftUI label (which keeps the bold) around an inline picker (which keeps the checkmark).
                     let choiceTitle: String = { switch mode { case .useDefault: return "Default"; case .off: return "Off"; case .custom: return "Custom" } }()
                     Menu {
-                        Picker(action.gestureName(inverted:model.invert), selection:overrideChoice(app:app,action:action,mode:mode)) {
+                        Picker(action.gestureName(inverted:model.invert,tipTap:model.tipTapSidebars), selection:overrideChoice(app:app,action:action,mode:mode)) {
                             Text("Default").tag(OverrideChoice.useDefault)
                             Text("Off").tag(OverrideChoice.off)
                             if case .custom = mode {

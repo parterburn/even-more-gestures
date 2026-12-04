@@ -9,7 +9,7 @@ enum GestureOptions: String, Identifiable, CaseIterable {
         switch self {
         case .rotate: return "2-finger rotate"
         case .pinch: return "\(model.pinchFingerCount)-finger pinch and spread"
-        case .swipe: return "4-finger swipe"
+        case .swipe: return model.tipTapSidebars ? "4-finger tip-tap" : "4-finger swipe"
         case .click: return "3-finger click"
         }
     }
@@ -73,8 +73,8 @@ enum GestureOptions: String, Identifiable, CaseIterable {
             if !model.undoEnabled { result.append("Spread always opens a new tab") }
             else if !model.showHUD { result.append("No reopen hint") }
         case .swipe:
-            if model.invert { result.append("Swipe left to toggle right sidebar") }
-            if model.commandForSidebars { result.append("⌘ + swipe toggles sidebars") }
+            if model.tipTapSidebars { result.append("Tip-tap for sidebars, swipe for Spaces") }
+            else if model.invert { result.append("Swipe left to toggle right sidebar") }
         case .click:
             if !model.threeFingerTap { result.append("Click only") }
         }
@@ -87,7 +87,7 @@ enum GestureOptions: String, Identifiable, CaseIterable {
         switch self {
         case .rotate: model.rotationStep = Self.defaultRotationStep; model.continuousTabbing = true
         case .pinch: model.pinchFingerCount = Self.defaultPinchFingers; model.undoEnabled = true; model.showHUD = true
-        case .swipe: model.invert = false; model.commandForSidebars = false
+        case .swipe: model.invert = false; model.tipTapSidebars = false
         case .click: model.threeFingerTap = true
         }
     }
@@ -127,10 +127,10 @@ struct GestureOptionsSheet: View {
         }.padding(24).frame(width:540)
     }
 
-    private var spacesCaption: String {
-        model.commandForSidebars
-            ? "Swiping switches Spaces as usual. Hold ⌘ while swiping to toggle a sidebar."
-            : "In apps with a sidebar gesture, swiping no longer switches Spaces. Hold ⌘ while swiping to switch Spaces instead."
+    private var sidebarCaption: String {
+        model.tipTapSidebars
+            ? "Rest 3 fingers, then tap a 4th to their left or right. 4-finger swipes switch Spaces as usual."
+            : "In apps with a sidebar gesture, this swipe no longer switches Spaces. Hold ⌘ while swiping to switch Spaces instead."
     }
 
     @ViewBuilder private var settings: some View {
@@ -158,14 +158,16 @@ struct GestureOptionsSheet: View {
                 Text("Opens a new tab").tag(ReopenMode.newTab)
             }.onHover { if $0 { preview = .spread } }
         case .swipe:
-            menuRow("Direction", nil, selection:$model.invert) {
-                Text("Swipe left to toggle left sidebar (default)").tag(false)
-                Text("Swipe left to toggle right sidebar").tag(true)
+            menuRow("Toggle sidebars with", sidebarCaption, selection:$model.tipTapSidebars) {
+                Text("4-finger swipe (default)").tag(false)
+                Text("4-finger tip-tap").tag(true)
             }
-            Divider()
-            menuRow("Plain 4-finger swipe", spacesCaption, selection:$model.commandForSidebars) {
-                Text("Toggles sidebars (default)").tag(false)
-                Text("Switches Spaces").tag(true)
+            if !model.tipTapSidebars {
+                Divider()
+                menuRow("Direction", nil, selection:$model.invert) {
+                    Text("Swipe left to toggle left sidebar (default)").tag(false)
+                    Text("Swipe left to toggle right sidebar").tag(true)
+                }
             }
         case .click:
             menuRow("Works with", nil, selection:$model.threeFingerTap) {

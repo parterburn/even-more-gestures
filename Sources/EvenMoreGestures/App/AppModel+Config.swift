@@ -23,7 +23,7 @@ extension AppModel {
          .threeFingerClick: .bool(threeFingerClick), .threeFingerTap: .bool(threeFingerTap),
          .pinchFingers: .int(pinchFingerCount), .rotationDegreesPerTab: .int(Int(rotationStep.rounded())),
          .invertSidebars: .bool(invert),
-         .continuousTabbing: .bool(continuousTabbing), .commandForSidebars: .bool(commandForSidebars)]
+         .continuousTabbing: .bool(continuousTabbing), .tipTapSidebars: .bool(tipTapSidebars)]
     }
     private func applySettings(_ settings: GestureSettings) {
         for key in settings.keys.sorted() {
@@ -37,7 +37,7 @@ extension AppModel {
             case (.threeFingerTap, .bool(let v)): if threeFingerTap != v { threeFingerTap = v }
             case (.invertSidebars, .bool(let v)): if invert != v { invert = v }
             case (.continuousTabbing, .bool(let v)): if continuousTabbing != v { continuousTabbing = v }
-            case (.commandForSidebars, .bool(let v)): if commandForSidebars != v { commandForSidebars = v }
+            case (.tipTapSidebars, .bool(let v)): if tipTapSidebars != v { tipTapSidebars = v }
             case (.pinchFingers, .int(let v)) where [2, 3].contains(v): if pinchFingerCount != v { pinchFingerCount = v }
             case (.rotationDegreesPerTab, .int(let v)) where (20...45).contains(v): if Int(rotationStep.rounded()) != v { rotationStep = Double(v) }
             default: break

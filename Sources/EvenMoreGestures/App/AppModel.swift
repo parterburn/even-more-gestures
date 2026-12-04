@@ -83,9 +83,10 @@ struct InstalledApp: Identifiable {
     var threeFingerTapActive: Bool { threeFingerClick && threeFingerTap }
     @Published var haptics: Bool { didSet { save(haptics, "haptics") } }
     @Published var invert: Bool { didSet { save(invert, "invert"); input.resetGestureSessions() } }
-    /// Off (default): a plain 4-finger swipe toggles sidebars and ⌘ + swipe switches Spaces.
-    /// On: a plain swipe switches Spaces and ⌘ + swipe toggles sidebars.
-    @Published var commandForSidebars: Bool { didSet { save(commandForSidebars, "commandForSidebars"); input.resetGestureSessions() } }
+    /// Off (default): a 4-finger sideways swipe toggles sidebars, and in apps with a sidebar
+    /// gesture it no longer switches Spaces. On: sidebars toggle with a 4-finger tip-tap (rest
+    /// 3 fingers, tap a 4th to their left or right) and every swipe stays with macOS.
+    @Published var tipTapSidebars: Bool { didSet { save(tipTapSidebars, "tipTapSidebars"); input.resetGestureSessions() } }
     @Published var showHUD: Bool { didSet { save(showHUD, "hud") } }
     @Published var showMenuIcon: Bool { didSet { save(showMenuIcon, "menuIcon"); onMenuVisibility?(showMenuIcon) } }
     @Published var continuousTabbing: Bool { didSet { save(continuousTabbing, "continuousTabbing"); input.setContinuousRotation(continuousTabbing) } }
@@ -115,7 +116,7 @@ struct InstalledApp: Identifiable {
     init() {
         let defaults = UserDefaults.standard
         // Keep in step with GestureConfig.factoryDefaults, which the AI prompt uses for "reset to defaults".
-        defaults.register(defaults: ["rotate":true,"pinch":true,"left":true,"right":true,"undo":true,"threeFingerClick":true,"threeFingerTap":true,"haptics":true,"hud":true,"menuIcon":true,"rotationStep":35.0,"continuousTabbing":true,"pinchFingers":2,"commandForSidebars":false])
+        defaults.register(defaults: ["rotate":true,"pinch":true,"left":true,"right":true,"undo":true,"threeFingerClick":true,"threeFingerTap":true,"haptics":true,"hud":true,"menuIcon":true,"rotationStep":35.0,"continuousTabbing":true,"pinchFingers":2,"tipTapSidebars":false])
         rotateEnabled = defaults.bool(forKey: "rotate"); pinchEnabled = defaults.bool(forKey: "pinch")
         // Left and right swipes used to be separate toggles. Keep them in step: on if either was.
         let swipe = defaults.bool(forKey: "left") || defaults.bool(forKey: "right")
@@ -127,13 +128,14 @@ struct InstalledApp: Identifiable {
         threeFingerTap = defaults.bool(forKey: "threeFingerTap")
         // 0.2.33 and earlier offered Option-click here. Three fingers now always middle-click.
         defaults.removeObject(forKey: "threeFingerClickAction")
-        invert = defaults.bool(forKey: "invert"); commandForSidebars = defaults.bool(forKey: "commandForSidebars"); showHUD = defaults.bool(forKey: "hud")
+        invert = defaults.bool(forKey: "invert"); tipTapSidebars = defaults.bool(forKey: "tipTapSidebars"); showHUD = defaults.bool(forKey: "hud")
         showMenuIcon = defaults.bool(forKey: "menuIcon"); rotationStep = defaults.double(forKey: "rotationStep")
         continuousTabbing = defaults.bool(forKey: "continuousTabbing")
         showOnboarding = !defaults.bool(forKey: "onboarded")
         lastApp = NSWorkspace.shared.frontmostApplication
         input.onGesture = { [weak self] event in self?.handle(event) }
         input.onThreeFingerTap = { [weak self] in self?.handleThreeFingerTap() }
+        input.onTipTap = { [weak self] side in self?.handleTipTap(side) }
         input.shouldHandleClick = { [weak self] in self?.canHandleExternalInput() ?? false }
         input.onThreeFingerClick = { [weak self] in self?.handleDemoThreeFingerClick() }
         executor.eventMarker = ModifierTracker.syntheticEventMarker
@@ -191,10 +193,10 @@ struct InstalledApp: Identifiable {
         guard input.fourFingersDown() else { return (false, "not a 4-finger touch") }
         guard swipeEnabled else { return (false, "swipe off") }
         guard permission, !pause.isPaused() else { return (false, "paused or no permission") }
+        guard !modifierKeyHeld() else { return (false, "modifier held") }
         // In Settings a sideways swipe goes back a page, and in the demo it shows the sidebars.
-        // Both take a plain swipe whichever way the setting points.
-        if NSApp.isActive { return modifierKeyHeld() ? (false, "modifier held") : (true, "EMG in front") }
-        guard isSidebarSwipe() else { return (false, commandForSidebars ? "⌘ not held (plain swipe switches Spaces)" : "modifier held") }
+        if NSApp.isActive { return (true, "EMG in front") }
+        guard !tipTapSidebars else { return (false, "sidebars use tip-taps") }
         guard let app = NSWorkspace.shared.frontmostApplication, let bundle = app.bundleIdentifier,
               store.isEnabled(bundleIdentifier: bundle) else { return (false, "app off or unknown") }
         let hasSidebar = [GestureAction.toggleLeftSidebar, .toggleRightSidebar].contains {
@@ -328,7 +330,9 @@ struct InstalledApp: Identifiable {
         // In Settings, a sideways swipe acts like going back a page.
         if NSApp.isActive && (event == .swipeLeft || event == .swipeRight) { settingsBackRequest += 1; return }
         let isSwipe = event == .swipeLeft || event == .swipeRight
-        guard isSwipe ? isSidebarSwipe() : !modifierKeyHeld(), !pause.isPaused(), permission, !NSApp.isActive,
+        // With tip-tap sidebars, every sideways swipe belongs to macOS.
+        if isSwipe && tipTapSidebars { return }
+        guard !modifierKeyHeld(), !pause.isPaused(), permission, !NSApp.isActive,
               let app = NSWorkspace.shared.frontmostApplication, let bundle = app.bundleIdentifier,
               app.processIdentifier != ProcessInfo.processInfo.processIdentifier, store.isEnabled(bundleIdentifier: bundle) else {
             if isSwipe, FrameProcessor.tracing { FrameProcessor.swipeLog.info("Swipe not routed (modifier, pause, permission or app off)") }
@@ -349,6 +353,22 @@ struct InstalledApp: Identifiable {
         case .swipeRight:
             guard rightEnabled else { return }; action = invert ? .toggleLeftSidebar : .toggleRightSidebar
         }
+        perform(action, app: app, bundle: bundle, isSwipe: isSwipe)
+    }
+    /// Three fingers rested and a fourth tapped beside them: toggle that side's sidebar.
+    private func handleTipTap(_ side: TipTapSide) {
+        if practice && NSApp.isActive {
+            guard tipTapSidebars else { return }
+            practiceToggleSidebar(left: side == .left); return
+        }
+        guard tipTapSidebars, swipeEnabled, !modifierKeyHeld(), !pause.isPaused(), permission, !NSApp.isActive,
+              let app = NSWorkspace.shared.frontmostApplication, let bundle = app.bundleIdentifier,
+              app.processIdentifier != ProcessInfo.processInfo.processIdentifier, store.isEnabled(bundleIdentifier: bundle) else { return }
+        if FrameProcessor.tracing { FrameProcessor.swipeLog.info("Tip-tap \(side.rawValue, privacy: .public) → \(bundle, privacy: .public)") }
+        perform(side == .left ? .toggleLeftSidebar : .toggleRightSidebar, app: app, bundle: bundle, isSwipe: true)
+    }
+    private func perform(_ action: GestureAction, app: NSRunningApplication, bundle: String, isSwipe: Bool) {
+        let pid = app.processIdentifier
         guard let plan = store.plan(action: action, bundleIdentifier: bundle) else { return }
         let generation = routeGeneration
         let inputGeneration = EMGGeneration()
@@ -398,14 +418,6 @@ struct InstalledApp: Identifiable {
         // Without Accessibility there's no tap; the demo falls back to the system state.
         return !CGEventSource.flagsState(.hidSystemState).intersection([.maskCommand, .maskAlternate, .maskControl, .maskShift]).isEmpty
     }
-    /// Whether a 4-finger sideways swipe should toggle a sidebar rather than switch Spaces,
-    /// given the keys held and the "⌘ + swipe toggles sidebars" setting.
-    private func isSidebarSwipe() -> Bool {
-        let flags: CGEventFlags = modifiers.isRunning ? modifiers.heldFlags() : CGEventSource.flagsState(.hidSystemState)
-        let held = SwipeRouting.Held(command: flags.contains(.maskCommand),
-                                     other: !flags.intersection([.maskAlternate, .maskControl, .maskShift]).isEmpty)
-        return SwipeRouting.isSidebarSwipe(held: held, commandForSidebars: commandForSidebars)
-    }
     private func canHandleExternalInput() -> Bool {
         guard !modifierKeyHeld(), !pause.isPaused(), permission, AXIsProcessTrusted(), !NSApp.isActive,
               let app = NSWorkspace.shared.frontmostApplication, let bundle = app.bundleIdentifier,
@@ -433,6 +445,10 @@ struct InstalledApp: Identifiable {
         guard Date().timeIntervalSince(pending.time) <= 0.6 else { return }
         executor.execute(plan: pending.plan, action: pending.action, pid: pending.pid, allowBackground: true) { _ in }
     }
+    private func practiceToggleSidebar(left: Bool) {
+        if left { practiceLeftSidebar.toggle(); lastEvent = practiceLeftSidebar ? "Left sidebar shown" : "Left sidebar hidden" }
+        else { practiceRightSidebar.toggle(); lastEvent = practiceRightSidebar ? "Right sidebar shown" : "Right sidebar hidden" }
+    }
     func practiceEvent(_ event: GestureEvent) {
         switch event {
         case .rotateClockwise:
@@ -450,9 +466,9 @@ struct InstalledApp: Identifiable {
             else { return }
             practiceIndex = practiceTabs.count-1; practiceClosed = nil; practiceUndo.clear()
         case .swipeLeft, .swipeRight:
+            guard !tipTapSidebars else { lastEvent = "Sidebars use tip-taps: rest 3 fingers, then tap a 4th to their left or right."; return }
             // Same mapping as real apps, including Invert direction.
-            if (event == .swipeLeft) != invert { practiceLeftSidebar.toggle(); lastEvent = practiceLeftSidebar ? "Left sidebar shown" : "Left sidebar hidden" }
-            else { practiceRightSidebar.toggle(); lastEvent = practiceRightSidebar ? "Right sidebar shown" : "Right sidebar hidden" }
+            practiceToggleSidebar(left: (event == .swipeLeft) != invert)
         }
         practiceHaptic()
     }

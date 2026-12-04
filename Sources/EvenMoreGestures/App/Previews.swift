@@ -31,8 +31,10 @@ extension GestureAction {
     var gestureName: String {
         gestureName(inverted: false)
     }
-    func gestureName(inverted: Bool) -> String {
+    func gestureName(inverted: Bool, tipTap: Bool = false) -> String {
         switch self {
+        case .toggleLeftSidebar where tipTap: return "Tip-tap left"
+        case .toggleRightSidebar where tipTap: return "Tip-tap right"
         case .nextTab: return "Rotate right"
         case .previousTab: return "Rotate left"
         case .closeTab: return "Pinch in"
