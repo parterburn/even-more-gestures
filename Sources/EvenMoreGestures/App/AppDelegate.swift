@@ -31,13 +31,6 @@ struct Main {
         model.onStatusChange = { [weak self] in self?.updateIcon() }
         model.onReopenHint = { [weak self] pid in self?.reopenHint.show(pid: pid) }
         model.onSpacesHint = { [weak self] pid in self?.reopenHint.showSpacesHint(pid: pid) }
-        // TEMP diagnostics: `-debugSpacesTipAfter 8` shows the tip over the front app 8 s after launch, with no swipe.
-        let debugDelay = UserDefaults.standard.double(forKey: "debugSpacesTipAfter")
-        if debugDelay > 0 {
-            DispatchQueue.main.asyncAfter(deadline: .now() + debugDelay) { [weak self] in
-                if let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier { self?.reopenHint.showSpacesHint(pid: pid) }
-            }
-        }
         model.onCheckForUpdates = { [weak self] in self?.updaterController.checkForUpdates(nil) }
         // Sparkle keeps this choice in its own defaults (SUAutomaticallyUpdate); Info.plist sets the default.
         model.autoInstallUpdatesAccess = (

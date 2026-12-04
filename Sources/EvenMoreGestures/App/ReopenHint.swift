@@ -1,7 +1,6 @@
 import AppKit
 import SwiftUI
 import AppLogic
-import OSLog
 
 /// The "Spread to reopen" hint after a pinch closes a tab: a small glass capsule near the top of
 /// the window that lost the tab, where tabs usually sit. It never takes focus or clicks, and a bar
@@ -21,31 +20,14 @@ import OSLog
     func showSpacesHint(pid: Int32) {
         // Centered and solid, unlike the reopen hint: it has to catch the eye mid-swipe in a full-screen app.
         present(SpacesHintView(), size: Self.spacesHintSize, pid: pid, duration: 5, centered: true)
-        if FrameProcessor.tracing, let panel {
-            let frame = panel.frame
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak panel] in
-                guard let panel else { return }
-                FrameProcessor.swipeLog.info("Spaces tip panel at \(Int(frame.minX), privacy: .public),\(Int(frame.minY), privacy: .public) visible \(panel.isVisible, privacy: .public) on active space \(panel.isOnActiveSpace, privacy: .public) alpha \(panel.alphaValue, privacy: .public)")
-                // TEMP diagnostics: what the window server has for this window.
-                let info = (CGWindowListCopyWindowInfo([.optionIncludingWindow], CGWindowID(panel.windowNumber)) as? [[String: Any]])?.first
-                FrameProcessor.swipeLog.info("Spaces tip window server: number \(panel.windowNumber, privacy: .public) occlusion visible \(panel.occlusionState.contains(.visible), privacy: .public) info \(String(describing: info), privacy: .public) app hidden \(NSApp.isHidden, privacy: .public)")
-            }
-        }
     }
     private static let spacesHintSize = NSSize(width: 460, height: 96)
 
-    private func present<Content: View>(_ view: Content, size: NSSize, pid: Int32, duration: TimeInterval, centered: Bool = false, glass: Bool = true, overFullScreen: Bool = false) {
+    private func present<Content: View>(_ view: Content, size: NSSize, pid: Int32, duration: TimeInterval, centered: Bool = false, glass: Bool = true) {
         dismiss?.cancel(); panel?.close()
         let panel = NSPanel(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.level = .floating; panel.isOpaque = false; panel.backgroundColor = .clear; panel.hasShadow = false
         panel.ignoresMouseEvents = true; panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
-        if overFullScreen {
-            // Above a full-screen app and its menu bar, and on whichever Space is active,
-            // even one that's still settling after a switch.
-            panel.level = .statusBar
-            panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
-            panel.hidesOnDeactivate = false
-        }
         let hosting = NSHostingView(rootView: view)
         panel.contentView = (glass ? Self.glassContainer(for: hosting, size: size) : nil) ?? hosting
         panel.setFrameOrigin(origin(pid: pid, size: size, centered: centered))
@@ -163,10 +145,11 @@ private struct SpacesHintView: View {
         }
         .foregroundStyle(.white)
         .padding(.horizontal, 24).padding(.vertical, 18)
+        // Fill the whole panel, so the dark card covers the glass container instead of sitting inside it.
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(RoundedRectangle(cornerRadius: 18).fill(.black.opacity(0.82)))
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(.white.opacity(0.15), lineWidth: 1))
         // No SwiftUI appear animation: inside EMG it could leave the view at opacity 0. The panel fades in instead.
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Hold Command while swiping to switch Spaces, or switch sidebars to a 4-finger tap in Settings.")
     }
