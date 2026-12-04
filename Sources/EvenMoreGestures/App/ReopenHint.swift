@@ -26,6 +26,9 @@ import OSLog
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak panel] in
                 guard let panel else { return }
                 FrameProcessor.swipeLog.info("Spaces tip panel at \(Int(frame.minX), privacy: .public),\(Int(frame.minY), privacy: .public) visible \(panel.isVisible, privacy: .public) on active space \(panel.isOnActiveSpace, privacy: .public) alpha \(panel.alphaValue, privacy: .public)")
+                // TEMP diagnostics: what the window server has for this window.
+                let info = (CGWindowListCopyWindowInfo([.optionIncludingWindow], CGWindowID(panel.windowNumber)) as? [[String: Any]])?.first
+                FrameProcessor.swipeLog.info("Spaces tip window server: number \(panel.windowNumber, privacy: .public) occlusion visible \(panel.occlusionState.contains(.visible), privacy: .public) info \(String(describing: info), privacy: .public) app hidden \(NSApp.isHidden, privacy: .public)")
             }
         }
     }
