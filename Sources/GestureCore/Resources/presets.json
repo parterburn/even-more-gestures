@@ -2526,6 +2526,19 @@
     "verification": "Starter preset \u2022 physical verification pending"
   },
   {
+    "bundleIdentifier": "com.1password.1password",
+    "name": "1Password",
+    "actions": {
+      "toggleLeftSidebar": {
+        "menuPaths": [],
+        "shortcut": "cmd+shift+d"
+      }
+    },
+    "rotateEnabled": false,
+    "closeEnabled": false,
+    "verification": "Starter preset \u2022 physical verification pending"
+  },
+  {
     "bundleIdentifier": "com.apple.iWork.Pages",
     "name": "Pages",
     "actions": {

@@ -6,7 +6,7 @@ final class PresetTests: XCTestCase {
     @MainActor func testSafeDefaultsAndExplicitOverrides() throws {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString).appendingPathComponent("overrides.json")
         let store = PresetStore(file:file)
-        XCTAssertEqual(store.presets.count,67)
+        XCTAssertEqual(store.presets.count,68)
         XCTAssertNil(store.error)
         for id in ["com.apple.Terminal","com.googlecode.iterm2"] { XCTAssertNil(store.plan(action:.closeTab,bundleIdentifier:id)) }
         for id in ["com.apple.Preview","com.apple.Photos","com.apple.Maps"] { XCTAssertNil(store.plan(action:.nextTab,bundleIdentifier:id)) }
@@ -218,6 +218,12 @@ final class PresetTests: XCTestCase {
         XCTAssertNil(store.plan(action:.closeTab,bundleIdentifier:duet))
         // Duet is its own app; the Claude desktop preset is unchanged.
         XCTAssertEqual(store.plan(action:.toggleRightSidebar,bundleIdentifier:"com.anthropic.claudefordesktop")?.shortcut,"cmd+.")
+        // 1Password 8: swipe toggles the left sidebar with cmd+shift+d; nothing else is mapped.
+        let onePassword = "com.1password.1password"
+        XCTAssertEqual(store.preset(for:onePassword)?.name,"1Password")
+        XCTAssertEqual(store.plan(action:.toggleLeftSidebar,bundleIdentifier:onePassword)?.shortcut,"cmd+shift+d")
+        XCTAssertNotNil(KeyShortcut.parse("cmd+shift+d"))
+        for action in [GestureAction.toggleRightSidebar,.nextTab,.previousTab,.newTab,.closeTab] { XCTAssertNil(store.plan(action:action,bundleIdentifier:onePassword),action.rawValue) }
     }
     @MainActor func testEnablingRemovedAppRestoresItsPreservedSettings() {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
